@@ -110,7 +110,6 @@ export default function InvoiceManagement() {
   const invoices = useMemo(() => invoiceQuery.data ?? [], [invoiceQuery.data]);
   const loading = invoiceQuery.isPending;
   const [formOpen, setFormOpen] = useState(false);
-  const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [bookingDraft, setBookingDraft] = useState<BookingInvoiceDraft | null>(null);
   const [detailInvoice, setDetailInvoice] = useState<Invoice | null>(null);
   const [detailBooking, setDetailBooking] =
@@ -142,7 +141,6 @@ export default function InvoiceManagement() {
     const draft = state.bookingInvoiceDraft;
     const draftIsCurrent = isBookingInvoiceDraftCurrent(draft);
     startTransition(() => {
-      setEditingInvoice(null);
       setBookingDraft(draftIsCurrent ? draft : null);
       setFormOpen(true);
     });
@@ -159,12 +157,14 @@ export default function InvoiceManagement() {
       Object.fromEntries(
         statuses.map((status) => [
           status,
-          invoices.filter((invoice) => invoice.status === status).length,
+          invoices.filter((invoice) => invoice.status === status && invoice.booking?.status !== "cancelled").length,
         ]),
       ) as Record<InvoiceStatus, number>,
     [invoices],
   );
-  const totalAmount = invoices.reduce(
+  const totalAmount = invoices.filter((invoice) =>
+    invoice.booking?.status !== "cancelled" && !["cancelled", "expired"].includes(invoice.status),
+  ).reduce(
     (total, invoice) => total + invoice.amount,
     0,
   );
@@ -172,14 +172,7 @@ export default function InvoiceManagement() {
   const followUpCount = counts.sent + counts.overdue + counts.partial;
 
   const openCreateForm = () => {
-    setEditingInvoice(null);
     setBookingDraft(null);
-    setFormOpen(true);
-  };
-
-  const openEditForm = (invoice: Invoice) => {
-    setBookingDraft(null);
-    setEditingInvoice(invoice);
     setFormOpen(true);
   };
 
@@ -204,9 +197,7 @@ export default function InvoiceManagement() {
 
   const handleSaved = (saved: Invoice) => {
     queryClient.setQueryData<Invoice[]>(["admin-invoices"], (current = []) =>
-      editingInvoice
-        ? current.map((invoice) => (invoice.id === saved.id ? saved : invoice))
-        : [saved, ...current],
+      [saved, ...current],
     );
   };
 
@@ -279,7 +270,6 @@ export default function InvoiceManagement() {
         description="Pantau tagihan, termin pembayaran, dan status invoice perusahaan."
       >
         <InvoiceForm
-          invoice={editingInvoice}
           initialBooking={bookingDraft}
           onClose={() => {
             setFormOpen(false);
@@ -336,9 +326,7 @@ export default function InvoiceManagement() {
       <InvoiceTable
         invoices={invoices}
         loading={loading}
-        counts={counts}
         onView={openInvoiceDetails}
-        onEdit={openEditForm}
         onRecordPayment={openPayment}
         onDelete={deleteInvoice}
       />

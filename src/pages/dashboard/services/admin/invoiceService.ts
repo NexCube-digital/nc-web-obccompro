@@ -35,6 +35,10 @@ export type Invoice = {
 	paidAt: string | null;
 	createdAt: string;
 	terms: PaymentTerm[];
+	booking?: {
+		status: "unpaid" | "dp_paid" | "fully_paid" | "rescheduled" | "completed" | "cancelled" | "expired" | "refund_requested" | "refunded";
+		cancellationReason: string | null;
+	} | null;
 };
 
 export type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "expired" | "partial" | "cancelled";

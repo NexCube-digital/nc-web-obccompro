@@ -5,11 +5,9 @@ import { toast } from "sonner";
 import {
   invoiceService,
   type Invoice,
-  type InvoiceBookingDetails,
   type InvoicePaymentMethod,
   type PriceBreakdownItem,
 } from "../../services/admin/invoiceService";
-import { sportService } from "../../services/sport/SportService";
 
 export const SERVICE_FEE_ITEM = "Biaya layanan";
 export const DISCOUNT_ITEM = "Diskon";
@@ -20,7 +18,6 @@ export function generateInvoiceNumber() {
 }
 
 type UseInvoiceSubmissionOptions = {
-  invoice?: Invoice | null;
   invoiceNumber: string;
   setInvoiceNumber: (value: string) => void;
   visibleFormSteps: { id: number }[];
@@ -30,7 +27,6 @@ type UseInvoiceSubmissionOptions = {
   clientEmail: string;
   phone: string;
   contactId: string;
-  amount: number;
   setAmount: (value: number) => void;
   serviceFee: number;
   setServiceFee: (value: number) => void;
@@ -48,14 +44,10 @@ type UseInvoiceSubmissionOptions = {
   selectedSportType: string;
   selectedFacilityName?: string;
   paymentMethod: InvoicePaymentMethod | "";
-  invoiceBooking: InvoiceBookingDetails | null;
-  loadingInvoiceBooking: boolean;
   onSaved: (invoice: Invoice) => void;
-  onClose: () => void;
 };
 
 export default function useInvoiceSubmission({
-  invoice,
   invoiceNumber,
   setInvoiceNumber,
   visibleFormSteps,
@@ -65,7 +57,6 @@ export default function useInvoiceSubmission({
   clientEmail,
   phone,
   contactId,
-  amount,
   setAmount,
   serviceFee,
   setServiceFee,
@@ -83,17 +74,13 @@ export default function useInvoiceSubmission({
   selectedSportType,
   selectedFacilityName,
   paymentMethod,
-  invoiceBooking,
-  loadingInvoiceBooking,
   onSaved,
-  onClose,
 }: UseInvoiceSubmissionOptions) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (invoice) return;
     if (!resourceId || !issueDate || !startTime || !endTime || !selectedSportType)
       return;
 
@@ -105,7 +92,7 @@ export default function useInvoiceSubmission({
         startTime,
         endTime,
         sportType: selectedSportType,
-        ...(paymentMethod && paymentMethod !== "cod"
+        ...(paymentMethod
           ? { paymentChannel: paymentMethod }
           : {}),
         ...(paymentMethod === "qris"
@@ -153,7 +140,6 @@ export default function useInvoiceSubmission({
     selectedSportType,
     selectedFacilityName,
     paymentMethod,
-    invoice,
     setAmount,
     setServiceFee,
     setDiscountAmount,
@@ -168,12 +154,10 @@ export default function useInvoiceSubmission({
         return;
       }
     }
-    if (!invoice && !paymentMethod) return;
+    if (!paymentMethod) return;
 
-    const finalInvoiceNumber = invoice
-      ? invoice.invoiceNumber
-      : invoiceNumber.trim() || generateInvoiceNumber();
-    if (!invoice) setInvoiceNumber(finalInvoiceNumber);
+    const finalInvoiceNumber = invoiceNumber.trim() || generateInvoiceNumber();
+    setInvoiceNumber(finalInvoiceNumber);
 
     const breakdown: PriceBreakdownItem[] = items.map((item) => ({
       name: item.name.trim(),
@@ -201,40 +185,6 @@ export default function useInvoiceSubmission({
 
     setSaving(true);
     try {
-      if (invoice) {
-        if (invoice.bookingId && loadingInvoiceBooking) {
-          throw new Error("Tunggu detail booking selesai dimuat.");
-        }
-        if (
-          invoiceBooking &&
-          (issueDate !== invoiceBooking.bookingDate.slice(0, 10) ||
-            startTime !== invoiceBooking.startTime ||
-            endTime !== invoiceBooking.endTime)
-        ) {
-          await sportService.rescheduleBooking(invoiceBooking.id, {
-            bookingDate: issueDate,
-            startTime,
-            endTime,
-            reason: `Jadwal diperbarui melalui edit invoice ${invoice.invoiceNumber}`,
-          });
-        }
-        const saved = await invoiceService.updateInvoice(invoice.id, {
-          clientName: clientName.trim(),
-          clientEmail: clientEmail.trim(),
-          phone,
-          amount,
-          service: service || null,
-          description: description || null,
-          priceBreakdown: savedBreakdown,
-          issueDate: issueDate || null,
-          dueDate: dueDate || null,
-        });
-        onSaved(saved);
-        toast.success("Invoice berhasil diperbarui.");
-        onClose();
-        return;
-      }
-
       const booking = await invoiceService.createBooking({
         resourceId,
         bookingDate: issueDate,

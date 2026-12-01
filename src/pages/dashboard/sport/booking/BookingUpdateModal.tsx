@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Clock3, MapPin, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
+import ThemedSelect from "../../components/common/ThemedSelect";
 import { sportService, type BookingCalendarItem, type ResourceAvailability, type SportBookingDetails } from "../../services/sport/SportService";
 import type { CourtResource } from "../../services/sport/courtService";
 import { formatBookingDate, toLocalDateKey } from "../../../../utils/formatters";
@@ -26,13 +28,18 @@ const toTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart
 function getAvailableStartTimes(availability: ResourceAvailability, durationMinutes: number, selectedDate: string, detail: SportBookingDetails) {
 	const interval = Math.max(availability.startIntervalMinutes, 1);
 	const slotsByStart = new Map(availability.slots.map((item) => [toMinutes(item.startTime), item]));
+	const existingStart = toMinutes(detail.startTime);
+	const existingEnd = toMinutes(detail.endTime);
 	return availability.slots
 		.filter((item) => {
 			const start = toMinutes(item.startTime);
-			if (selectedDate === detail.bookingDate && item.startTime === detail.startTime) return true;
 			const end = start + durationMinutes;
 			if (end > 24 * 60) return false;
 			for (let minute = start; minute < end; minute += interval) {
+				const overlapsExistingBooking = selectedDate === detail.bookingDate
+					&& minute < existingEnd
+					&& minute + interval > existingStart;
+				if (overlapsExistingBooking) continue;
 				if (slotsByStart.get(minute)?.status !== "available") return false;
 			}
 			return true;
@@ -45,6 +52,7 @@ function isPastStartTime(time: string, selectedDate: string, now: Date) {
 }
 
 export default function BookingUpdateModal({ resource, booking, detail, slotStatusLabel, bookingStatusLabel, onClose, onUpdated }: Props) {
+	const queryClient = useQueryClient();
 	const [selectedDate, setSelectedDate] = useState(() => {
 		const today = new Date();
 		today.setHours(0, 0, 0, 0);
@@ -58,6 +66,7 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 		return originalDate < today ? today : originalDate;
 	});
 	const [startTime, setStartTime] = useState(detail.startTime);
+	const [durationMinutes, setDurationMinutes] = useState(detail.durationMinutes);
 	const [reason, setReason] = useState("");
 	const [error, setError] = useState("");
 	const [availabilityError, setAvailabilityError] = useState("");
@@ -65,11 +74,22 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 	const [loadingAvailability, setLoadingAvailability] = useState(true);
 	const [saving, setSaving] = useState(false);
 	const [now, setNow] = useState(() => new Date());
+	const minimumDurationMinutes = String(detail.sportType) === "sepakbola" ? 120 : 60;
+	const availableDurationOptions = availability
+		? Array.from({ length: Math.floor((480 - minimumDurationMinutes) / 60) + 1 }, (_, index) => minimumDurationMinutes + index * 60)
+			.filter((duration) => getAvailableStartTimes(availability, duration, selectedDate, detail)
+				.some((time) => !isPastStartTime(time, selectedDate, now)))
+		: [];
 	const availableTimes = availability
-		? getAvailableStartTimes(availability, detail.durationMinutes, selectedDate, detail)
+		? getAvailableStartTimes(availability, durationMinutes, selectedDate, detail)
 		: [];
 	const selectableTimes = availableTimes.filter((time) => !isPastStartTime(time, selectedDate, now));
 	const selectedStartTime = selectableTimes.includes(startTime) ? startTime : selectableTimes[0] ?? "";
+	useEffect(() => {
+		if (availableDurationOptions.length && !availableDurationOptions.includes(durationMinutes)) {
+			setDurationMinutes(availableDurationOptions[0]!);
+		}
+	}, [availableDurationOptions, durationMinutes]);
 
 	useEffect(() => {
 		const timer = window.setInterval(() => setNow(new Date()), 30_000);
@@ -82,8 +102,6 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 			.then((result) => {
 				if (!active) return;
 				setAvailability(result);
-				const startTimes = getAvailableStartTimes(result, detail.durationMinutes, selectedDate, detail);
-				setStartTime((current) => startTimes.includes(current) ? current : startTimes[0] ?? "");
 			})
 			.catch((loadError: unknown) => {
 				if (active) setAvailabilityError(loadError instanceof Error ? loadError.message : "Jadwal pada tanggal tersebut gagal dimuat.");
@@ -96,6 +114,7 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 
 	const changeDate = (value: string) => {
 		setSelectedDate(value);
+		setStartTime("");
 		setAvailability(null);
 		setLoadingAvailability(true);
 		setAvailabilityError("");
@@ -116,10 +135,11 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 			const result = await sportService.rescheduleBooking(booking.id, {
 				bookingDate: selectedDate,
 				startTime: selectedStartTime,
-				endTime: toTime(toMinutes(selectedStartTime) + detail.durationMinutes),
+				endTime: toTime(toMinutes(selectedStartTime) + durationMinutes),
 				reason: reason.trim() || undefined,
 			});
-			toast.success(result.message);
+			await queryClient.invalidateQueries({ queryKey: ["admin-invoices"] });
+			toast.success(result.invoiceNumber ? `${result.message} No. invoice: ${result.invoiceNumber}` : result.message);
 			onUpdated();
 			onClose();
 		} catch (submitError) {
@@ -159,8 +179,19 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 						<div className="grid items-start gap-4 lg:grid-cols-[minmax(260px,0.85fr)_minmax(0,1.15fr)]">
 							<div><BookingCalendar selectedDate={selectedDate} onDateChange={changeDate} visibleMonth={visibleMonth} onVisibleMonthChange={setVisibleMonth} minDate={new Date(new Date().setHours(0, 0, 0, 0))} showClearAction={false} compact emptyDateLabel="Pilih tanggal baru" /></div>
 							<div className="min-w-0 overflow-hidden rounded-xl border border-obc-border bg-white">
-								<div className="flex items-center justify-between gap-3 border-b border-obc-border bg-[#FDFCF7] px-3 py-2.5">
-									<div className="flex min-w-0 items-center gap-2"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#E7F5D0] text-obc-green"><Clock3 size={15} /></span><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-obc-muted">Pilih jam mulai</p><p className="text-[10px] text-obc-muted">Durasi {detail.durationMinutes} menit</p></div></div>
+												<div className="flex flex-wrap items-center justify-between gap-3 border-b border-obc-border bg-[#FDFCF7] px-3 py-2.5">
+													<div className="flex min-w-0 items-center gap-2"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#E7F5D0] text-obc-green"><Clock3 size={15} /></span><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-obc-muted">Pilih jam mulai</p><p className="text-[10px] text-obc-muted">Durasi {durationMinutes / 60} jam</p></div></div>
+													<label className="flex items-center gap-2 text-[11px] font-medium text-obc-charcoal">
+														Durasi
+														<ThemedSelect
+															label="Durasi booking baru"
+															value={String(durationMinutes)}
+															options={availableDurationOptions.map((minutes) => ({ value: String(minutes), label: `${minutes / 60} jam` }))}
+															disabled={loadingAvailability || !availableDurationOptions.length}
+															onValueChange={(value) => { setDurationMinutes(Number(value)); setStartTime(""); }}
+															className="h-9 min-w-24 text-[11px]"
+														/>
+													</label>
 									{selectedStartTime && <span className="shrink-0 rounded-md bg-obc-green px-2.5 py-1 text-[12px] font-bold text-white">{selectedStartTime}</span>}
 								</div>
 								<div className="p-3">

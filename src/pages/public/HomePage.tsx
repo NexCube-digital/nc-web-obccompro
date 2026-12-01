@@ -4,7 +4,6 @@ import LandingNavbar from '../../components/layouts/LandingNavbar'
 import LandingFooter from '../../components/layouts/LandingFooter'
 import LazySection from '../../components/common/LazySectionHome'
 import ScrollReveal from '../../components/animation/ScrollReveal'
-
 const loadHero = () => import('./home/Hero')
 const loadPromoBanner = () => import('./home/PromoBanner')
 const loadTentangKami = () => import('./home/TentangKami')

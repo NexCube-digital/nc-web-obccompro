@@ -11,7 +11,6 @@ import {
   type CustomerRecord,
 } from "../../services/cms/customerService";
 import {
-  invoiceService,
   type Invoice,
   type InvoicePaymentMethod,
   type PriceBreakdownItem,
@@ -32,7 +31,6 @@ const EMPTY_CUSTOMERS: CustomerRecord[] = [];
 const EMPTY_FACILITIES: CourtResource[] = [];
 
 interface InvoiceFormProps {
-  invoice?: Invoice | null;
   initialBooking?: BookingInvoiceDraft | null;
   onClose: () => void;
   onSaved: (invoice: Invoice) => void;
@@ -47,33 +45,27 @@ export type BookingInvoiceDraft = {
 };
 
 export default function InvoiceForm({
-  invoice,
   initialBooking,
   onClose,
   onSaved,
 }: InvoiceFormProps) {
   const [activeStep, setActiveStep] = useState(1);
-  const [invoiceNumber, setInvoiceNumber] = useState(
-    invoice?.invoiceNumber ?? generateInvoiceNumber(),
-  );
-  const [clientName, setClientName] = useState(invoice?.clientName ?? "");
-  const [clientEmail, setClientEmail] = useState(invoice?.clientEmail ?? "");
-  const [phone, setPhone] = useState(invoice?.phone ?? "");
+  const [invoiceNumber, setInvoiceNumber] = useState(generateInvoiceNumber());
+  const [clientName, setClientName] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [manualClientDraft, setManualClientDraft] = useState(() => ({
-    clientName: invoice?.clientName ?? "",
-    clientEmail: invoice?.clientEmail ?? "",
-    phone: invoice?.phone ?? "",
+    clientName: "",
+    clientEmail: "",
+    phone: "",
   }));
-  const [amount, setAmount] = useState(invoice?.amount ?? 0);
-  const [paymentMethod, setPaymentMethod] = useState<InvoicePaymentMethod | "">(
-    invoice?.paymentMethod ?? "",
-  );
-  const service = invoice?.service ?? "";
-  const description = invoice?.description ?? "";
-  const initialIssueDate =
-    initialBooking?.bookingDate ?? (invoice?.issueDate ? invoice.issueDate.slice(0, 10) : "");
-  const dueDate = invoice?.dueDate ? invoice.dueDate.slice(0, 10) : "";
-  const initialPriceBreakdown = invoice?.priceBreakdown ?? [];
+  const [amount, setAmount] = useState(0);
+  const [paymentMethod, setPaymentMethod] = useState<InvoicePaymentMethod | "">("");
+  const service = "";
+  const description = "";
+  const initialIssueDate = initialBooking?.bookingDate ?? "";
+  const dueDate = "";
+  const initialPriceBreakdown: PriceBreakdownItem[] = [];
   const [serviceFee, setServiceFee] = useState(
     () => initialPriceBreakdown.find((item) => item.name === SERVICE_FEE_ITEM)?.subtotal ?? 0,
   );
@@ -131,24 +123,18 @@ export default function InvoiceForm({
     availableStartSlots,
     timePeriods,
     chooseFacility,
+    chooseSportType,
     chooseBookingDate,
     chooseDuration,
     chooseStartTime,
-    loadExistingBooking,
   } = bookingSchedule;
-  const [contactId, setContactId] = useState(invoice?.contactId ?? "");
+  const [contactId, setContactId] = useState("");
   const [clientMode, setClientMode] = useState<"manual" | "registered">(
     "manual",
   );
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const selectedRegisteredCustomer =
     customers.find((customer) => customer.id === selectedCustomerId) ?? null;
-  const [invoiceBooking, setInvoiceBooking] = useState<Awaited<
-    ReturnType<typeof invoiceService.getBookingDetails>
-  > | null>(null);
-  const [loadingInvoiceBooking, setLoadingInvoiceBooking] = useState(
-    Boolean(invoice?.bookingId),
-  );
 
   useEffect(() => {
     if (choicesQuery.error) {
@@ -170,40 +156,13 @@ export default function InvoiceForm({
     }
   }, [customersQuery.error]);
 
-  useEffect(() => {
-    if (!invoice?.bookingId) return;
-    let active = true;
-    invoiceService
-      .getBookingDetails(invoice.bookingId)
-      .then((booking) => {
-        if (active) setInvoiceBooking(booking);
-      })
-      .catch((error: unknown) => {
-        if (active)
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : "Detail booking invoice gagal dimuat.",
-          );
-      })
-      .finally(() => {
-        if (active) setLoadingInvoiceBooking(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [invoice?.bookingId]);
-
-  useEffect(() => {
-    if (invoiceBooking) loadExistingBooking(invoiceBooking);
-  }, [invoiceBooking, loadExistingBooking]);
 
   const formSteps = [
     { id: 1, title: "Data klien", subtitle: "Penerima tagihan" },
     { id: 2, title: "Detail booking", subtitle: "Lapangan dan jadwal" },
     { id: 3, title: "Informasi pembayaran", subtitle: "Metode dan ketentuan" },
   ];
-  const visibleFormSteps = invoice ? formSteps.slice(0, 2) : formSteps;
+  const visibleFormSteps = formSteps;
 
   const validateStep = (step: number) => {
     if (step === 1) {
@@ -227,21 +186,6 @@ export default function InvoiceForm({
       }
     }
     if (step === 2) {
-      if (invoice) {
-        if (invoice.bookingId && loadingInvoiceBooking) {
-          toast.error("Tunggu detail booking selesai dimuat.");
-          return false;
-        }
-        if (invoiceBooking && (!resourceId || !issueDate || !startTime || !endTime)) {
-          toast.error("Pilih lapangan, tanggal, dan waktu booking terlebih dahulu.");
-          return false;
-        }
-        if (invoiceBooking && !isRangeAvailable(startTime, durationMinutes)) {
-          toast.error("Rentang waktu ini tidak lagi tersedia. Silakan pilih slot lain.");
-          return false;
-        }
-        return true;
-      }
       if (!resourceId || !issueDate || !startTime || !endTime) {
         toast.error("Pilih lapangan, tanggal, dan slot waktu terlebih dahulu.");
         return false;
@@ -284,7 +228,6 @@ export default function InvoiceForm({
   };
 
   const { saving, handleSubmit } = useInvoiceSubmission({
-    invoice,
     invoiceNumber,
     setInvoiceNumber,
     visibleFormSteps,
@@ -294,7 +237,6 @@ export default function InvoiceForm({
     clientEmail,
     phone,
     contactId,
-    amount,
     setAmount,
     serviceFee,
     setServiceFee,
@@ -312,10 +254,7 @@ export default function InvoiceForm({
     selectedSportType,
     selectedFacilityName: selectedFacility?.name,
     paymentMethod,
-    invoiceBooking,
-    loadingInvoiceBooking,
     onSaved,
-    onClose,
   });
 
   const inputClass =
@@ -362,12 +301,15 @@ export default function InvoiceForm({
   };
 
   const bookingStepProps = {
-    isEditing: Boolean(invoice),
-    invoiceBooking,
-    loadingInvoiceBooking,
+    isEditing: false,
+    invoiceBooking: null,
+    loadingInvoiceBooking: false,
     facilities,
     facilitiesLoaded,
     resourceId,
+    selectedFacility,
+    selectedSportType,
+    onChooseSportType: chooseSportType,
     onChooseFacility: chooseFacility,
     issueDate,
     formatBookingDate,
@@ -393,8 +335,7 @@ export default function InvoiceForm({
     isRangeAvailable,
     onChooseStartTime: chooseStartTime,
   };
-  const showBookingCalendar = activeStep === 2 &&
-    (!invoice || Boolean(invoice.bookingId && invoiceBooking));
+  const showBookingCalendar = activeStep === 2;
 
   return (
     <div className="mx-auto max-w-6xl pb-8">
@@ -405,10 +346,10 @@ export default function InvoiceForm({
           </span>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-obc-green">
-              Invoice / {invoice ? "Edit" : "Baru"}
+              Invoice / Baru
             </p>
             <h2 className="mt-1 font-heading text-[21px] font-bold text-obc-charcoal sm:text-[24px]">
-              {invoice ? "Edit invoice" : "Buat invoice booking"}
+              Buat invoice booking
             </h2>
             <p className="mt-0.5 text-[12px] text-obc-muted">
               Lengkapi detail klien dan jadwal lapangan.
@@ -426,7 +367,7 @@ export default function InvoiceForm({
       </header>
       <form
         onSubmit={handleSubmit}
-        className={`grid gap-5 ${showBookingCalendar || (!invoice && activeStep === 3) ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}
+        className={`grid gap-5 ${showBookingCalendar || activeStep === 3 ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}
       >
         <div className="space-y-5">
           <div
@@ -482,14 +423,14 @@ export default function InvoiceForm({
               onPhoneChange={updateManualClientPhone}
               invoiceNumber={invoiceNumber}
               onInvoiceNumberChange={setInvoiceNumber}
-              invoiceExists={Boolean(invoice)}
+              invoiceExists={false}
               inputClass={inputClass}
             />
           )}
           {activeStep === 2 && (
             <InvoiceBookingStep view="selection" {...bookingStepProps} />
           )}
-          {activeStep === 3 && !invoice && (
+          {activeStep === 3 && (
             <PaymentMethod value={paymentMethod} onChange={setPaymentMethod} />
           )}
           <div className="flex items-center justify-between gap-3">
@@ -509,14 +450,6 @@ export default function InvoiceForm({
               >
                 Lanjutkan
               </button>
-            ) : invoice ? (
-              <button
-                type="submit"
-                disabled={saving}
-                className="h-10 rounded-lg bg-obc-green px-5 text-[13px] font-semibold text-white transition-colors hover:bg-obc-green-hover disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {saving ? "Menyimpan..." : "Simpan perubahan"}
-              </button>
             ) : (
               <p className="text-[12px] text-obc-muted">
                 Periksa ringkasan sebelum menyimpan.
@@ -527,10 +460,10 @@ export default function InvoiceForm({
         {showBookingCalendar && (
           <InvoiceBookingStep view="calendar" {...bookingStepProps} />
         )}
-        {activeStep === 3 && !invoice && (
+        {activeStep === 3 && (
           <InvoiceSummary
             invoiceNumber={invoiceNumber}
-            invoiceBooking={invoiceBooking}
+            invoiceBooking={null}
             selectedFacilityName={selectedFacility?.name ?? null}
             issueDate={issueDate}
             formatBookingDate={formatBookingDate}
@@ -542,7 +475,7 @@ export default function InvoiceForm({
             amount={amount}
             paymentMethod={paymentMethod}
             saving={saving}
-            invoiceExists={Boolean(invoice)}
+            invoiceExists={false}
             canSubmit={Boolean(resourceId && issueDate && startTime && endTime && paymentMethod)}
             onClose={onClose}
           />

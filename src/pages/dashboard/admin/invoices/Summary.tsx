@@ -102,10 +102,12 @@ export default function InvoiceSummary({
             <span className="shrink-0 font-medium text-obc-green">- {rupiah(discountAmount)}</span>
           </div>
         )}
-        <div className="flex justify-between gap-3 py-2 text-[13px]">
-          <span className="text-obc-muted">Biaya layanan</span>
-          <span className="shrink-0 font-medium">{rupiah(serviceFee)}</span>
-        </div>
+        {serviceFee > 0 && (
+          <div className="flex justify-between gap-3 py-2 text-[13px]">
+            <span className="text-obc-muted">Biaya layanan</span>
+            <span className="shrink-0 font-medium">{rupiah(serviceFee)}</span>
+          </div>
+        )}
         <div className="rounded-lg bg-[#F3F8E8] p-4">
           <span className="text-[11px] font-medium text-obc-muted">Total invoice</span>
           <p className="mt-1 font-heading text-[24px] font-bold text-obc-green">{rupiah(amount)}</p>
@@ -123,7 +125,7 @@ export default function InvoiceSummary({
           disabled={saving || !canSubmit}
           className="mt-4 h-11 w-full rounded-lg bg-obc-green text-[13px] font-semibold text-white transition-colors hover:bg-obc-green-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {saving ? "Menyimpan..." : invoiceExists ? "Simpan perubahan" : "Buat invoice"}
+          {saving ? "Menyimpan..." : "Buat invoice"}
         </button>
         <button
           type="button"

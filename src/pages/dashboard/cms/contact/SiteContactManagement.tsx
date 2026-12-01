@@ -1,18 +1,17 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { startTransition, useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AtSign,
-  Camera,
   CheckCircle2,
   LoaderCircle,
   Mail,
-  MessageCircle,
+  Phone,
   Save,
 } from "lucide-react";
 import { toast } from "sonner";
 import DashboardPageLayout from "../../components/layouts/DashboardPageLayout";
 import { getApiErrorMessage } from "../../../../services/api";
 import whatsappIcon from "../../../../assets/icon/whatsapp2.svg";
+import { InstagramLogo, TikTokLogo } from "../../../../components/common/SocialIcons";
 import { siteContentService, type SiteContactContent } from "../../services/cms/siteContentService";
 import Form from "./Form";
 
@@ -37,7 +36,17 @@ export default function SiteContactManagement() {
   const loading = contactQuery.isPending;
 
   useEffect(() => {
-    if (contactQuery.data) setContact(contactQuery.data);
+    if (contactQuery.data) {
+      startTransition(() => {
+        setContact({
+          ...EMPTY_CONTACT,
+          ...Object.fromEntries(
+            Object.entries(contactQuery.data).filter(([, value]) => typeof value === "string"),
+          ),
+          section: "site-contact",
+        });
+      });
+    }
     if (contactQuery.error) {
       toast.error(`Gagal memuat data: ${getApiErrorMessage(contactQuery.error)}`);
     }
@@ -74,7 +83,7 @@ export default function SiteContactManagement() {
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div className="flex items-start gap-4">
               <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-[#CDF178] text-[#1F3320]">
-                <MessageCircle size={22} />
+                <Phone size={22} />
               </span>
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CDF178]">
@@ -114,11 +123,11 @@ export default function SiteContactManagement() {
                 ready: Boolean(contact.whatsapp),
               },
               {
-                icon: <Camera size={15} />,
+                icon: <InstagramLogo className="size-4" />,
                 label: "Instagram",
                 ready: Boolean(contact.instagram),
               },
-              { icon: <AtSign size={15} />, label: "TikTok", ready: Boolean(contact.tiktok) },
+              { icon: <TikTokLogo className="size-4" />, label: "TikTok", ready: Boolean(contact.tiktok) },
             ].map(({ icon, label, ready }, index) => (
               <div
                 key={label}

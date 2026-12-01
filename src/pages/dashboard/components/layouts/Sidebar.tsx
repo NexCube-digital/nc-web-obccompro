@@ -56,7 +56,7 @@ const MENU: MenuItem[] = [
   { label: "Paket", category: "Data master", icon: Package, to: "/sport/paket", roles: OPERATIONAL_ROLES },
   { label: "Promo", category: "Data master", icon: BadgePercent, to: "/sport/promo", roles: OPERATIONAL_ROLES },
   { label: "Membership", category: "Data master", icon: Users, to: "/sport/membership", roles: OPERATIONAL_ROLES },
-  { label: "Invoice Management", category: "Administrasi", icon: Receipt, to: "/admin/invoices", roles: ADMIN_ROLES },
+  { label: "Invoice", category: "Administrasi", icon: Receipt, to: "/admin/invoices", roles: ADMIN_ROLES },
   { label: "Pelanggan", category: "Administrasi", icon: Users, to: "/admin/customers", roles: ADMIN_ROLES },
   { label: "Laporan", category: "Administrasi", icon: FileBarChart, to: "/laporan", roles: ADMIN_ROLES },
   {

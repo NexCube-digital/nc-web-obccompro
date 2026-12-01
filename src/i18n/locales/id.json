@@ -1,4 +1,51 @@
 {
+  "errorState": {
+    "noMessage": {
+      "title": "Belum Ada Pesan",
+      "description": "Belum ada pesan di sini. Mulai percakapan atau periksa kembali nanti.",
+      "buttonLabel": "Kirim Pesan"
+    },
+    "noInternet": {
+      "title": "Koneksi Internet Terputus",
+      "description": "Periksa koneksi Wi-Fi atau data seluler Anda, lalu coba lagi.",
+      "buttonLabel": "Coba Lagi"
+    },
+    "failedToLoad": {
+      "title": "Terjadi Kesalahan",
+      "description": "Halaman gagal dimuat. Silakan coba lagi. Hubungi dukungan jika masalah terus terjadi.",
+      "buttonLabel": "Coba Lagi"
+    },
+    "underMaintenance": {
+      "title": "Kami Segera Kembali",
+      "description": "Kami sedang melakukan pemeliharaan. Silakan kunjungi kembali beberapa saat lagi.",
+      "buttonLabel": "Muat Ulang"
+    },
+    "userRestriction": {
+      "title": "Akses Tidak Diizinkan",
+      "description": "Akun Anda tidak memiliki izin untuk membuka halaman ini. Hubungi administrator jika Anda memerlukan akses.",
+      "buttonLabel": "Kembali ke Dashboard"
+    },
+    "notFound": {
+      "title": "Halaman Tidak Ditemukan",
+      "description": "Halaman yang Anda cari tidak tersedia atau telah dipindahkan.",
+      "buttonLabel": "Kembali ke Beranda"
+    },
+    "tooManyRequests": {
+      "title": "Terlalu Banyak Permintaan",
+      "description": "Server sedang menangani banyak permintaan. Tunggu sebentar, lalu coba lagi.",
+      "buttonLabel": "Coba Lagi"
+    },
+    "noSearchResults": {
+      "title": "Hasil Tidak Ditemukan",
+      "description": "Tidak ada hasil yang cocok. Coba gunakan kata kunci lain.",
+      "buttonLabel": "Cari Lagi"
+    },
+    "empty": {
+      "title": "Belum Ada Data",
+      "description": "Belum ada data untuk ditampilkan. Silakan periksa kembali nanti.",
+      "buttonLabel": "Muat Ulang"
+    }
+  },
   "common": {
     "loading": "Memuat data...",
     "error": "Gagal memuat data",
@@ -114,9 +161,9 @@
     "title": "Satu Ekosistem, Beragam Layanan, Satu Tujuan",
     "description": "OBC Group adalah perusahaan yang didirikan pada 7 Mei 1999 di Bandung, Jawa Barat. Berawal dari Onny Barber Center, OBC terus berkembang dan mengelola berbagai unit bisnis untuk menghadirkan layanan yang bermanfaat serta melayani beragam kebutuhan masyarakat. Kini, OBC mencakup berbagai sektor, termasuk perawatan diri, olahraga, penginapan, kuliner, laundry, agribisnis, dan ruang serbaguna.",
     "visionTitle": "Visi Kami",
-    "visionText": "OBC menjadi wadah untuk mendukung keluarga dan masyarakat sekitar menuju kemandirian finansial dan tumbuh menjadi sumber daya manusia yang berkualitas.",
+    "visionText": "OBC menjadi wadah untuk membantu keluarga dan masyarakat sekitar agar mandiri secara finansial dan berkembang menjadi SDM berkualitas.",
     "missionTitle": "Misi Kami",
-    "missionText": "Menghadirkan layanan prima, nyaman, berkualitas, dan terjangkau di setiap unit OBC Group.",
+    "missionText": "Menghadirkan layanan prima yang aman, nyaman, berkualitas, dan terjangkau di seluruh unit OBC Group.",
     "seeMore": "Pelajari Lebih Lanjut Tentang Kami",
     "est": "SEJAK 7 MEI 1999"
   },
@@ -282,14 +329,14 @@
     "storyText": "Dikenal luas sebagai destinasi wisata di Indonesia pada era 1990-an, PT Onny Barber Center (OBC) resmi didirikan pada 7 Mei 1999 di Bandung, Jawa Barat. Onny Barber Center (OBC) hadir sebagai perusahaan jasa yang berkomitmen memberikan layanan bernilai bagi masyarakat dan memenuhi kebutuhan publik yang luas. Selain itu, PT OBC mengelola beberapa unit bisnis untuk memperluas cakupan layanan dan jangkauan usahanya.",
     "visionMissionTitle": "Visi & Misi OBC Group",
     "visionTitle": "Visi Kami",
-    "visionText": "OBC menjadi wadah untuk memberdayakan keluarga dan masyarakat sekitar menuju kemandirian finansial dan tumbuh menjadi sumber daya manusia yang berkualitas. OBC bercita-cita menjadi platform layanan terpadu terdepan, tepercaya, dan berkelanjutan di Indonesia, yang menghadirkan pengalaman hidup yang lebih nyaman, sehat, dan bermakna melalui beragam unit bisnis di bidang hospitality, rekreasi, olahraga, kuliner, laundry, dan agribisnis, sekaligus mendorong pembangunan ekonomi dengan memberdayakan UMKM, pelaku lokal, dan potensi daerah Bandung.",
+    "visionText": "OBC menjadi wadah untuk membantu keluarga dan masyarakat sekitar agar mandiri secara finansial dan berkembang menjadi SDM yang berkualitas. OBC menjadi platform layanan terintegrasi yang terdepan, terpercaya, dan berkelanjutan di Indonesia, menghadirkan pengalaman hidup yang lebih nyaman, sehat, dan bermakna melalui beragam unit usaha OBC Group yang mencakup hospitality, rekreasi, olahraga, kuliner, laundry, dan agribisnis, sekaligus menjadi penggerak pertumbuhan ekonomi dengan memberdayakan UMKM, pelaku lokal, dan potensi daerah Bandung.",
     "missionTitle": "Misi Kami",
     "missions": [
       "Menghadirkan layanan prima yang aman, nyaman, berkualitas, dan terjangkau di seluruh unit OBC Group.",
-      "Membangun sinergi antarunit sebagai jaringan bisnis terpadu yang memberikan kemudahan, nilai tambah, dan layanan satu pintu bagi pelanggan.",
-      "Memberdayakan keluarga, masyarakat sekitar, UMKM, petani, pengusaha lokal, dan komunitas melalui akses pasar, kemitraan, dan promosi berkelanjutan.",
-      "Mengembangkan sumber daya manusia yang profesional, berintegritas tinggi, dan melayani dengan sepenuh hati.",
-      "Menjalankan usaha dengan inovasi, etika, keberlanjutan, dan tanggung jawab sosial."
+      "Membangun sinergi antarunit sebagai satu jaringan usaha terpadu yang memberi kemudahan, nilai tambah, dan layanan satu pintu bagi pelanggan.",
+      "Memberdayakan saudara dan masyarakat sekitar, UMKM, petani, pelaku lokal, dan komunitas melalui akses pasar, kemitraan, serta promosi berkelanjutan.",
+      "Mengembangkan SDM yang profesional, berintegritas, dan menjiwai dalam memberikan pelayanan.",
+      "Menjalankan usaha secara inovatif, etis, berkelanjutan, dan bertanggung jawab sosial."
     ],
     "ctaTitle": "Beragam Bisnis, Satu OBC Group",
     "ctaDesc": "Jelajahi unit bisnis kami yang berdedikasi memenuhi beragam kebutuhan dan menciptakan pengalaman bermakna bagi masyarakat.",

@@ -12,7 +12,7 @@ export default function DashboardLayout({ children }: Props) {
   const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-obc-bg lg:flex-row">
+    <div className="fixed inset-0 flex h-dvh min-h-0 flex-col overflow-hidden bg-obc-bg lg:flex-row">
       <Sidebar
         collapsed={sidebarCollapsed}
         mobileOpen={sidebarMobileOpen}

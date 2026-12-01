@@ -92,7 +92,7 @@ export default function TrashManagement() {
               </span>
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-white/60">Retensi data</p>
-                <p className="mt-0.5 font-heading text-lg font-bold">30 hari</p>
+                <p className="mt-0.5 font-heading text-lg font-bold">90 hari</p>
               </div>
               <span className="ml-auto font-heading text-3xl font-bold text-[#CDF178]">
                 {items.length.toLocaleString("id-ID")}

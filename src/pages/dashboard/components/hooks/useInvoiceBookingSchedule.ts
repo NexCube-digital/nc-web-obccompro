@@ -83,11 +83,7 @@ export default function useInvoiceBookingSchedule({
       : selectedFacility?.sportTypes.includes("sepakbola")
         ? "sepakbola"
         : (selectedFacility?.sportTypes[0] ?? "");
-  const minimumDurationSlots = selectedFacility?.sportTypes.includes(
-    "sepakbola",
-  )
-    ? 2
-    : 1;
+  const minimumDurationSlots = selectedSportType === "sepakbola" ? 2 : 1;
   const calendarRange = useMemo(
     () => ({
       from: toDateKey(
@@ -290,16 +286,21 @@ export default function useInvoiceBookingSchedule({
   };
 
   const chooseFacility = (id: string) => {
+    const facility = facilities.find((item) => item.id === id);
+    const defaultSportType = facility?.sportTypes.includes("sepakbola")
+      ? "sepakbola"
+      : (facility?.sportTypes[0] ?? "");
     setResourceId(id);
-    setSportTypeOverride("");
+    setSportTypeOverride(defaultSportType);
     setEditingBookingSchedule(null);
-    setDurationSlots(
-      facilities
-        .find((facility) => facility.id === id)
-        ?.sportTypes.includes("sepakbola")
-        ? 2
-        : 1,
-    );
+    setDurationSlots(defaultSportType === "sepakbola" ? 2 : 1);
+    clearSelectedTime();
+  };
+
+  const chooseSportType = (sportType: string) => {
+    if (!selectedFacility?.sportTypes.includes(sportType)) return;
+    setSportTypeOverride(sportType);
+    setDurationSlots(sportType === "sepakbola" ? 2 : 1);
     clearSelectedTime();
   };
 
@@ -380,6 +381,7 @@ export default function useInvoiceBookingSchedule({
     availableStartSlots: scheduleOptions.availableStartSlots,
     timePeriods: scheduleOptions.timePeriods,
     chooseFacility,
+    chooseSportType,
     chooseBookingDate,
     chooseDuration,
     chooseStartTime,

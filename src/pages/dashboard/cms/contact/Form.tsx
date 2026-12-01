@@ -1,4 +1,6 @@
-import { MapPin, MessageCircle } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
+import { InstagramLogo, TikTokLogo } from "../../../../components/common/SocialIcons";
+import whatsappIcon from "../../../../assets/icon/whatsapp2.svg";
 import type { SiteContactContent } from "../../services/cms/siteContentService";
 
 type Props = {
@@ -16,7 +18,7 @@ export default function Form({ contact, onChange }: Props) {
       <section className="overflow-hidden rounded-xl border border-obc-border bg-white">
         <div className="flex items-start gap-3 border-b border-obc-border px-4 py-4 sm:px-5">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#E7F5D0] text-[#1F3320]">
-            <MessageCircle size={18} />
+            <Phone size={18} />
           </span>
           <div>
             <h2 className="font-heading text-[15px] font-semibold">
@@ -29,7 +31,10 @@ export default function Form({ contact, onChange }: Props) {
         </div>
         <div className="grid gap-x-5 gap-y-4 p-4 sm:grid-cols-2 sm:p-5">
           <label className={labelClass}>
-            Email resmi
+            <span className="flex items-center gap-2">
+              <Mail size={15} aria-hidden="true" />
+              Email resmi
+            </span>
             <input
               required
               type="email"
@@ -43,7 +48,16 @@ export default function Form({ contact, onChange }: Props) {
             />
           </label>
           <label className={labelClass}>
-            WhatsApp utama
+            <span className="flex items-center gap-2">
+              <img
+                src={whatsappIcon}
+                alt=""
+                aria-hidden="true"
+                className="size-4 object-contain"
+                style={{ filter: "brightness(0)" }}
+              />
+              WhatsApp utama
+            </span>
             <input
               required
               type="tel"
@@ -57,7 +71,10 @@ export default function Form({ contact, onChange }: Props) {
             />
           </label>
           <label className={labelClass}>
-            Instagram
+            <span className="flex items-center gap-2">
+              <InstagramLogo className="size-4" />
+              Instagram
+            </span>
             <input
               required
               value={contact.instagram}
@@ -69,7 +86,10 @@ export default function Form({ contact, onChange }: Props) {
             />
           </label>
           <label className={labelClass}>
-            TikTok
+            <span className="flex items-center gap-2">
+              <TikTokLogo className="size-4" />
+              TikTok
+            </span>
             <input
               required
               value={contact.tiktok}
@@ -81,7 +101,10 @@ export default function Form({ contact, onChange }: Props) {
             />
           </label>
           <label className={labelClass}>
-            Alamat utama
+            <span className="flex items-center gap-2">
+              <MapPin size={15} aria-hidden="true" />
+              Alamat utama
+            </span>
             <input
               required
               value={contact.address}

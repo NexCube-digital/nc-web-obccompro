@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Eye, Pencil, Search, Trash2, WalletCards } from "lucide-react";
+import { Eye, Search, Trash2, WalletCards } from "lucide-react";
 import Pagination from "../../components/common/Pagination";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import {
@@ -8,46 +8,44 @@ import {
   filterTabListClass,
 } from "../../components/common/filterTabStyles";
 import { useDebouncedValue } from "../../components/hooks/useDebouncedValue";
-import type { Invoice, InvoiceStatus } from "../../services/admin/invoiceService";
+import type { Invoice } from "../../services/admin/invoiceService";
 import { formatIdr as rupiah, formatShortIdDate as formatDate } from "../../../../utils/formatters";
 
 const PAGE_SIZE = 8;
-type StatusFilter = "all" | "draft" | "pending" | "success" | "failed";
+type InvoiceDisplayStatus = "draft" | "pending" | "success" | "failed" | "rescheduled" | "booking-cancelled";
+type StatusFilter = "all" | InvoiceDisplayStatus;
 
-const statusClasses: Record<Exclude<StatusFilter, "all">, string> = {
+const statusClasses: Record<InvoiceDisplayStatus, string> = {
   draft: "!bg-[#F1EFE8] !text-[#404F14]",
   pending: "!bg-[#FBF0D3] !text-[#8A6100]",
   success: "!bg-[#E7F5D0] !text-[#1F3320]",
   failed: "!bg-[#FDF2F2] !text-[#B42318]",
+  rescheduled: "!bg-[#E7F5D0] !text-[#1F3320]",
+  "booking-cancelled": "!bg-[#FDF2F2] !text-[#B42318]",
 };
 
-const displayStatus = (status: InvoiceStatus): Exclude<StatusFilter, "all"> => {
-  if (status === "draft") return "draft";
-  if (status === "paid") return "success";
-  if (status === "cancelled" || status === "expired") return "failed";
-  return "pending";
-};
-
-const statusLabel: Record<Exclude<StatusFilter, "all">, string> = {
+const statusLabel: Record<InvoiceDisplayStatus, string> = {
   draft: "Draft",
   pending: "Pending",
   success: "Success",
   failed: "Gagal",
+  rescheduled: "Reschedule",
+  "booking-cancelled": "Dibatalkan",
 };
 
-const editableStatus: Record<Exclude<StatusFilter, "all">, InvoiceStatus> = {
-  draft: "draft",
-  pending: "sent",
-  success: "paid",
-  failed: "cancelled",
+const invoiceDisplayStatus = (invoice: Invoice): InvoiceDisplayStatus => {
+  if (invoice.booking?.status === "rescheduled") return "rescheduled";
+  if (invoice.booking?.status === "cancelled") return "booking-cancelled";
+  if (invoice.status === "draft") return "draft";
+  if (invoice.status === "paid") return "success";
+  if (invoice.status === "cancelled" || invoice.status === "expired") return "failed";
+  return "pending";
 };
 
 interface InvoiceTableProps {
   invoices: Invoice[];
   loading: boolean;
-  counts: Record<InvoiceStatus, number>;
   onView: (invoice: Invoice) => void;
-  onEdit: (invoice: Invoice) => void;
   onRecordPayment: (invoice: Invoice) => void;
   onDelete: (invoice: Invoice) => void;
 }
@@ -55,9 +53,7 @@ interface InvoiceTableProps {
 export default function InvoiceTable({
   invoices,
   loading,
-  counts,
   onView,
-  onEdit,
   onRecordPayment,
   onDelete,
 }: InvoiceTableProps) {
@@ -68,9 +64,7 @@ export default function InvoiceTable({
   const filtered = useMemo(() => {
     const normalizedQuery = debouncedQuery.trim().toLowerCase();
     return invoices.filter((invoice) => {
-      const matchesStatus =
-        statusFilter === "all" ||
-        displayStatus(invoice.status) === statusFilter;
+      const matchesStatus = statusFilter === "all" || invoiceDisplayStatus(invoice) === statusFilter;
       const searchText = [
         invoice.invoiceNumber,
         invoice.clientName,
@@ -90,6 +84,10 @@ export default function InvoiceTable({
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE,
   );
+  const countForStatus = (status: StatusFilter) => {
+    if (status === "all") return invoices.length;
+    return invoices.filter((invoice) => invoiceDisplayStatus(invoice) === status).length;
+  };
 
   return (
     <section className="overflow-hidden rounded-xl border border-obc-border bg-white">
@@ -127,7 +125,7 @@ export default function InvoiceTable({
           className={`mt-4 ${filterTabListClass}`}
         >
           {(
-            ["all", "draft", "pending", "success", "failed"] as StatusFilter[]
+            ["all", "draft", "pending", "success", "failed", "rescheduled", "booking-cancelled"] as StatusFilter[]
           ).map((status) => (
             <button
               key={status}
@@ -142,15 +140,7 @@ export default function InvoiceTable({
             >
               {status === "all" ? "Semua" : statusLabel[status]}
               <span className={filterTabCountClass(statusFilter === status)}>
-                {status === "all"
-                  ? invoices.length
-                  : status === "draft"
-                    ? counts.draft
-                    : status === "pending"
-                      ? counts.sent + counts.overdue + counts.partial
-                      : status === "success"
-                        ? counts.paid
-                        : counts.cancelled + counts.expired}
+                {countForStatus(status)}
               </span>
             </button>
           ))}
@@ -205,15 +195,10 @@ export default function InvoiceTable({
                     <td className="px-5 py-3.5">
                       <ThemedSelect
                         label={`Status invoice ${invoice.invoiceNumber}`}
-                        value={editableStatus[displayStatus(invoice.status)]}
-                        options={[
-                          { value: "draft", label: "Draft" },
-                          { value: "sent", label: "Pending" },
-                          { value: "paid", label: "Success" },
-                          { value: "cancelled", label: "Gagal" },
-                        ]}
+                        value={invoiceDisplayStatus(invoice)}
+                        options={Object.entries(statusLabel).map(([value, label]) => ({ value, label }))}
                         onValueChange={() => undefined}
-                        className={`h-8 w-fit max-w-40 rounded-full border-0 px-2.5 py-1 text-[11px] font-semibold ${statusClasses[displayStatus(invoice.status)]}`}
+                        className={`h-8 w-fit max-w-40 rounded-full border-0 px-2.5 py-1 text-[11px] font-semibold ${statusClasses[invoiceDisplayStatus(invoice)]}`}
                       />
                     </td>
                     <td className="px-5 py-3.5">
@@ -226,15 +211,6 @@ export default function InvoiceTable({
                           aria-label={`Lihat ${invoice.invoiceNumber}`}
                         >
                           <Eye size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onEdit(invoice)}
-                          className="grid size-9 place-items-center rounded-lg hover:bg-[#F1EFE8]"
-                          title="Edit"
-                          aria-label={`Edit ${invoice.invoiceNumber}`}
-                        >
-                          <Pencil size={16} />
                         </button>
                         {invoice.terms.length > 0 && (
                           <button

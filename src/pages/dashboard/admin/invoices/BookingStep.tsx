@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import BookingCalendar from "../../sport/booking/BookingCalendar";
-import type { CourtResource } from "../../services/sport/courtService";
+import { sportOptions, type CourtResource } from "../../services/sport/courtService";
 import type {
   AvailabilitySlot,
   InvoiceBookingDetails,
@@ -26,6 +26,9 @@ type InvoiceBookingStepProps = {
   facilities: CourtResource[];
   facilitiesLoaded: boolean;
   resourceId: string;
+  selectedFacility: CourtResource | null;
+  selectedSportType: string;
+  onChooseSportType: (sportType: string) => void;
   onChooseFacility: (id: string) => void;
   issueDate: string;
   formatBookingDate: (value: string) => string;
@@ -60,6 +63,9 @@ export default function InvoiceBookingStep({
   facilities,
   facilitiesLoaded,
   resourceId,
+  selectedFacility,
+  selectedSportType,
+  onChooseSportType,
   onChooseFacility,
   issueDate,
   formatBookingDate,
@@ -85,6 +91,9 @@ export default function InvoiceBookingStep({
   isRangeAvailable,
   onChooseStartTime,
 }: InvoiceBookingStepProps) {
+  const availableSportOptions = sportOptions.filter(({ value }) =>
+    selectedFacility?.sportTypes.includes(value),
+  );
   const calendarUnavailableDates = invoiceBooking
     ? unavailableDateValues.filter(
         (date) => toDateKey(date) !== invoiceBooking.bookingDate.slice(0, 10),
@@ -189,6 +198,19 @@ export default function InvoiceBookingStep({
               </p>
             )}
           </div>
+          )}
+
+          {!isEditing && selectedFacility && availableSportOptions.length > 0 && (
+            <label className="mt-4 block text-[12px] font-semibold text-obc-charcoal">
+              Pilih cabang olahraga
+              <ThemedSelect
+                label="Pilih cabang olahraga"
+                value={selectedSportType}
+                options={availableSportOptions.map(({ value, label }) => ({ value, label }))}
+                onValueChange={onChooseSportType}
+                className="mt-1.5 h-10 w-full text-[13px]"
+              />
+            </label>
           )}
 
           {resourceId && issueDate && (

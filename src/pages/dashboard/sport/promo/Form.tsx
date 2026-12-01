@@ -10,10 +10,12 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import ThemedSelect from "../../components/common/ThemedSelect";
 import { getMediaUrl, mediaService } from "../../v2/media/mediaService";
+import { toLocalDateKey } from "../../../../utils/formatters";
+import PromoDateTimeField from "./DateTimeField";
 import type {
   Promo,
-  PromoDiscountType,
   PromoInput,
   PromoSport,
   PromoStatus,
@@ -40,30 +42,24 @@ const sports: PromoSport[] = [
 const inputClass =
   "mt-1 h-11 w-full rounded-lg border border-obc-border bg-[#FDFCF7] px-3 text-[13px] text-obc-charcoal outline-none transition focus:border-obc-green focus:bg-white focus:ring-2 focus:ring-[#CDF178]";
 const labelClass = "block text-[11px] font-semibold text-obc-charcoal";
-const toLocalDateTime = (value?: string) =>
-  value ? new Date(value).toISOString().slice(0, 16) : "";
+function getDateTimeParts(value?: string) {
+  if (!value) return { date: "", time: "" };
+  const dateTime = new Date(value);
+  if (Number.isNaN(dateTime.getTime())) return { date: "", time: "" };
+  const time = `${String(dateTime.getHours()).padStart(2, "0")}:${String(dateTime.getMinutes()).padStart(2, "0")}`;
+  return { date: toLocalDateKey(dateTime), time };
+}
 
 export default function PromoForm({ item, onClose, onSave }: Props) {
+  const initialStart = getDateTimeParts(item?.startDate);
+  const initialEnd = getDateTimeParts(item?.endDate);
   const [code, setCode] = useState(item?.code ?? "");
   const [name, setName] = useState(item?.name ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
-  const [discountType, setDiscountType] = useState<PromoDiscountType>(
-    item?.discountType ?? "percentage",
-  );
-  const [discountValue, setDiscountValue] = useState(
-    String(item?.discountValue ?? ""),
-  );
-  const [maxDiscount, setMaxDiscount] = useState(
-    item?.maxDiscount == null ? "" : String(item.maxDiscount),
-  );
-  const [minOrderAmount, setMinOrderAmount] = useState(
-    String(item?.minOrderAmount ?? 0),
-  );
-  const [startDate, setStartDate] = useState(toLocalDateTime(item?.startDate));
-  const [endDate, setEndDate] = useState(toLocalDateTime(item?.endDate));
-  const [quota, setQuota] = useState(
-    item?.quota == null ? "" : String(item.quota),
-  );
+  const [startDate, setStartDate] = useState(initialStart.date);
+  const [startTime, setStartTime] = useState(initialStart.time || "09:00");
+  const [endDate, setEndDate] = useState(initialEnd.date);
+  const [endTime, setEndTime] = useState(initialEnd.time || "10:00");
   const [applicableSports, setApplicableSports] = useState<PromoSport[]>(
     item?.applicableSports ?? [],
   );
@@ -88,11 +84,13 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (discountType === "percentage" && Number(discountValue) > 100) {
-      toast.error("Diskon persentase maksimal 100%.");
+    if (!startDate || !endDate) {
+      toast.error("Tanggal mulai dan berakhir wajib diisi.");
       return;
     }
-    if (new Date(endDate) <= new Date(startDate)) {
+    const startsAt = new Date(`${startDate}T${startTime}`);
+    const endsAt = new Date(`${endDate}T${endTime}`);
+    if (endsAt <= startsAt) {
       toast.error("Tanggal berakhir harus setelah tanggal mulai.");
       return;
     }
@@ -114,13 +112,17 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
         code: code.trim().toUpperCase(),
         name: name.trim(),
         description: description.trim() || null,
-        discountType,
-        discountValue: Number(discountValue),
-        maxDiscount: maxDiscount ? Number(maxDiscount) : null,
-        minOrderAmount: Number(minOrderAmount || 0),
-        startDate: new Date(startDate).toISOString(),
-        endDate: new Date(endDate).toISOString(),
-        quota: quota ? Number(quota) : null,
+        ...(item
+          ? {}
+          : {
+              discountType: "percentage" as const,
+              discountValue: 1,
+              maxDiscount: null,
+              minOrderAmount: 0,
+              quota: null,
+            }),
+        startDate: startsAt.toISOString(),
+        endDate: endsAt.toISOString(),
         applicableSports: applicableSports.length ? applicableSports : null,
         bannerUrl: savedBannerUrl,
         termsConditions: terms
@@ -141,13 +143,13 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
   };
 
   return (
-    <section className="mb-5 overflow-hidden rounded-2xl border border-obc-border bg-white shadow-[0_2px_16px_rgba(31,51,32,0.05)]">
+    <section className="mb-5 rounded-2xl border border-obc-border bg-white shadow-[0_2px_16px_rgba(31,51,32,0.05)]">
       <form
         onSubmit={submit}
         aria-labelledby="promo-form-title"
         className="flex flex-col"
       >
-        <header className="flex items-start justify-between gap-4 bg-[#1F3320] px-5 py-5 text-white sm:px-7">
+        <header className="flex items-start justify-between gap-4 rounded-t-2xl bg-[#1F3320] px-5 py-5 text-white sm:px-7">
           <div className="flex items-center gap-3">
             <span className="grid size-11 place-items-center rounded-xl bg-[#CDF178] text-[#1F3320]">
               <BadgePercent size={21} />
@@ -256,16 +258,18 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
                   </label>
                   <label className={labelClass}>
                     Status
-                    <select
-                      className={inputClass}
+                    <ThemedSelect
+                      label="Status promo"
                       value={status}
-                      onChange={(event) =>
-                        setStatus(event.target.value as PromoStatus)
+                      options={[
+                        { value: "active", label: "Aktif" },
+                        { value: "inactive", label: "Nonaktif" },
+                      ]}
+                      onValueChange={(value) =>
+                        setStatus(value as PromoStatus)
                       }
-                    >
-                      <option value="active">Aktif</option>
-                      <option value="inactive">Nonaktif</option>
-                    </select>
+                      className="mt-1 h-11 w-full text-[13px]"
+                    />
                   </label>
                   <label className={`${labelClass} sm:col-span-2`}>
                     Deskripsi
@@ -280,101 +284,29 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
                   </label>
                 </div>
               </div>
-              <div>
-                <h3 className="flex items-center gap-2 font-heading text-[13px] font-bold text-obc-charcoal">
-                  <BadgePercent size={15} className="text-obc-green" />
-                  Aturan potongan
-                </h3>
-                <div className="mt-3 grid gap-4 border-t border-obc-border pt-4 sm:grid-cols-2">
-                  <label className={labelClass}>
-                    Tipe diskon
-                    <select
-                      className={inputClass}
-                      value={discountType}
-                      onChange={(event) =>
-                        setDiscountType(event.target.value as PromoDiscountType)
-                      }
-                    >
-                      <option value="percentage">Persentase (%)</option>
-                      <option value="fixed">Nominal tetap (Rp)</option>
-                    </select>
-                  </label>
-                  <label className={labelClass}>
-                    Nilai diskon
-                    <input
-                      className={inputClass}
-                      type="number"
-                      min="1"
-                      max={discountType === "percentage" ? 100 : undefined}
-                      value={discountValue}
-                      onChange={(event) => setDiscountValue(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label className={labelClass}>
-                    Maksimal potongan (Rp)
-                    <input
-                      className={inputClass}
-                      type="number"
-                      min="1"
-                      value={maxDiscount}
-                      onChange={(event) => setMaxDiscount(event.target.value)}
-                      placeholder="Opsional"
-                    />
-                  </label>
-                  <label className={labelClass}>
-                    Minimal order (Rp)
-                    <input
-                      className={inputClass}
-                      type="number"
-                      min="0"
-                      value={minOrderAmount}
-                      onChange={(event) =>
-                        setMinOrderAmount(event.target.value)
-                      }
-                    />
-                  </label>
-                </div>
-              </div>
             </section>
             <section className="space-y-4">
               <div>
                 <h3 className="flex items-center gap-2 font-heading text-[13px] font-bold text-obc-charcoal">
                   <CalendarClock size={15} className="text-obc-green" />
-                  Masa berlaku & kuota
+                  Masa berlaku
                 </h3>
                 <div className="mt-3 grid gap-4 border-t border-obc-border pt-4">
-                  <label className={labelClass}>
-                    Mulai
-                    <input
-                      className={inputClass}
-                      type="datetime-local"
-                      value={startDate}
-                      onChange={(event) => setStartDate(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label className={labelClass}>
-                    Berakhir
-                    <input
-                      className={inputClass}
-                      type="datetime-local"
-                      value={endDate}
-                      onChange={(event) => setEndDate(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label className={labelClass}>
-                    Kuota penggunaan
-                    <input
-                      className={inputClass}
-                      type="number"
-                      min="1"
-                      value={quota}
-                      onChange={(event) => setQuota(event.target.value)}
-                      placeholder="Tanpa batas"
-                    />
-                  </label>
+                  <PromoDateTimeField
+                    label="Mulai"
+                    date={startDate}
+                    time={startTime}
+                    onDateChange={setStartDate}
+                    onTimeChange={setStartTime}
+                  />
+                  <PromoDateTimeField
+                    label="Berakhir"
+                    date={endDate}
+                    time={endTime}
+                    minDate={startDate}
+                    onDateChange={setEndDate}
+                    onTimeChange={setEndTime}
+                  />
                 </div>
               </div>
               <div>
@@ -419,23 +351,23 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
             </label>
           </div>
         </div>
-        <footer className="flex flex-col-reverse gap-2 border-t border-obc-border bg-[#FDFCF7] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-          <p className="text-[10px] text-obc-muted">
+        <footer className="flex flex-col gap-3 rounded-b-2xl border-t border-obc-border bg-[#FDFCF7] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7">
+          <p className="max-w-xl text-[10px] leading-4 text-obc-muted">
             Promo tersimpan akan langsung mengikuti status dan tanggal aktifnya.
           </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex shrink-0 justify-end gap-2">
             <button
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="h-10 rounded-lg border border-obc-border bg-white px-4 text-[12px] font-medium text-obc-charcoal hover:bg-obc-ivory"
+              className="h-10 shrink-0 whitespace-nowrap rounded-lg border border-obc-border bg-white px-4 text-[12px] font-medium text-obc-charcoal hover:bg-obc-ivory"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white hover:bg-obc-green-hover disabled:opacity-60"
+              className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white hover:bg-obc-green-hover disabled:opacity-60"
             >
               {saving ? (
                 <LoaderCircle size={15} className="animate-spin" />

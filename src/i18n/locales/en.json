@@ -1,4 +1,51 @@
 {
+  "errorState": {
+    "noMessage": {
+      "title": "No Messages Yet",
+      "description": "There are no messages here yet. Start a conversation or check back later.",
+      "buttonLabel": "Send a Message"
+    },
+    "noInternet": {
+      "title": "You Are Offline",
+      "description": "Check your Wi-Fi or mobile data connection, then try again.",
+      "buttonLabel": "Try Again"
+    },
+    "failedToLoad": {
+      "title": "Something Went Wrong",
+      "description": "The page could not be loaded. Please try again or contact support if the problem continues.",
+      "buttonLabel": "Try Again"
+    },
+    "underMaintenance": {
+      "title": "We Will Be Right Back",
+      "description": "We are performing maintenance. Please check back soon.",
+      "buttonLabel": "Refresh"
+    },
+    "userRestriction": {
+      "title": "Access Denied",
+      "description": "Your account does not have permission to view this page. Contact an administrator if you need access.",
+      "buttonLabel": "Back to Dashboard"
+    },
+    "notFound": {
+      "title": "Page Not Found",
+      "description": "The page you are looking for is unavailable or may have moved.",
+      "buttonLabel": "Back to Home"
+    },
+    "tooManyRequests": {
+      "title": "Too Many Requests",
+      "description": "Our servers are handling a high volume of requests. Wait a moment, then try again.",
+      "buttonLabel": "Try Again"
+    },
+    "noSearchResults": {
+      "title": "No Results Found",
+      "description": "We could not find a match. Try a different search term.",
+      "buttonLabel": "Search Again"
+    },
+    "empty": {
+      "title": "Nothing Here Yet",
+      "description": "There is no data to display right now. Please check back later.",
+      "buttonLabel": "Refresh"
+    }
+  },
   "common": {
     "loading": "Loading data...",
     "error": "Failed to load data",
@@ -106,9 +153,9 @@
     "title": "One Ecosystem, Diverse Services, One Goal",
     "description": "OBC Group is an enterprise founded on May 7, 1999 in Bandung, West Java. Originating from Onny Barber Center, OBC has consistently expanded and managed various business units to deliver beneficial services and serve diverse community needs. Today, OBC spans multiple sectors, including personal care, sports, hospitality, food & beverage, laundry, agribusiness, and multipurpose spaces.",
     "visionTitle": "Our Vision",
-    "visionText": "OBC serves as a platform to support families and local communities toward financial independence and growth into high-quality human resources.",
+    "visionText": "OBC is a platform that helps families and surrounding communities achieve financial independence and develop into high-quality human resources.",
     "missionTitle": "Our Mission",
-    "missionText": "Delivering prime, comfortable, high-quality, and affordable services across every unit of OBC Group.",
+    "missionText": "Delivering excellent, safe, comfortable, high-quality, and affordable services across all OBC Group units.",
     "seeMore": "Learn More About Us",
     "est": "EST MAY 7, 1999"
   },
@@ -274,14 +321,14 @@
     "storyText": "Recognized widely as a tourism destination in Indonesia during the 1990s, PT Onny Barber Center (OBC) was officially established on May 7, 1999 in Bandung, West Java. Onny Barber Center (OBC) emerged as a service enterprise committed to providing valuable services to society and fulfilling broad public needs. Additionally, PT OBC manages multiple business units, expanding its service scope and business reach.",
     "visionMissionTitle": "Vision & Mission of OBC Group",
     "visionTitle": "Our Vision",
-    "visionText": "OBC serves as a platform to empower families and surrounding communities toward financial independence and growth into high-quality human resources. OBC aspires to become the foremost, trusted, and sustainable integrated service platform in Indonesia, delivering more comfortable, healthy, and meaningful life experiences through diverse business units across hospitality, recreation, sports, culinary, laundry, and agribusiness, while driving economic development by empowering MSMEs, local actors, and Bandung's regional potential.",
+    "visionText": "OBC is a platform that helps families and surrounding communities achieve financial independence and develop into high-quality human resources. OBC aims to become Indonesia's leading, trusted, and sustainable integrated service platform, creating more comfortable, healthy, and meaningful experiences through OBC Group businesses in hospitality, recreation, sports, food, laundry, and agribusiness, while driving economic growth by empowering MSMEs, local businesses, and Bandung's regional potential.",
     "missionTitle": "Our Mission",
     "missions": [
       "Delivering prime services that are safe, comfortable, high-quality, and affordable across all OBC Group units.",
-      "Building synergy among units as an integrated business network providing convenience, added value, and one-stop service for customers.",
-      "Empowering families, surrounding communities, MSMEs, farmers, local entrepreneurs, and communities through market access, partnerships, and continuous promotion.",
-      "Developing professional, high-integrity human resources who serve from the heart.",
-      "Conducting business with innovation, ethics, sustainability, and social responsibility."
+      "Building synergy across units as one integrated business network that provides convenience, added value, and one-stop service for customers.",
+      "Empowering our people and surrounding communities, MSMEs, farmers, local businesses, and communities through market access, partnerships, and ongoing promotion.",
+      "Developing professional, principled people who are deeply committed to service.",
+      "Operating innovatively, ethically, sustainably, and with social responsibility."
     ],
     "ctaTitle": "Diverse Businesses, One OBC Group",
     "ctaDesc": "Explore our business units dedicated to meeting various needs and creating meaningful experiences for the community.",

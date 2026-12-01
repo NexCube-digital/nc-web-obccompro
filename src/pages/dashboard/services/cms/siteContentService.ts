@@ -13,8 +13,12 @@ export interface SiteContactContent {
 }
 
 async function getContent<T>(section: string): Promise<T> {
-	const response = await apiClient.get<ApiSuccess<T>>("/admin/cms/content", { params: { section } });
-	return response.data.data;
+	const response = await apiClient.get<ApiSuccess<T> | T>("/admin/cms/content", { params: { section } });
+	const body = response.data as ApiSuccess<T> | T;
+	if (typeof body === "object" && body !== null && "data" in body) {
+		return (body as ApiSuccess<T>).data;
+	}
+	return body as T;
 }
 
 async function saveContent<T>(payload: T): Promise<T> {
