@@ -1,0 +1,1 @@
+var e=`/assets/Meja%20Billiard-BI9Ent6v.webp`;export{e as t};

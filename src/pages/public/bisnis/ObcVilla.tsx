@@ -12,6 +12,7 @@ import { WhatsAppCard } from '../../../components/ui/WhatsAppCard'
 import UnitLokasi from './UnitLokasi'
 import UnitGallery from './UnitGallery'
 import heroImage from '../../../assets/images/unit-bisnis/villa.webp'
+import heroImageMobile from '../../../assets/images/unit-bisnis/villa-mobile.webp'
 import roomIcon from '../../../assets/icon/kamar.svg'
 import bathroomIcon from '../../../assets/icon/kamarmandi.svg'
 import livingRoomIcon from '../../../assets/icon/kursi.svg'
@@ -76,7 +77,10 @@ function VillaPage() {
 			<LandingNavbar />
 
 			<section className="hero-enter relative h-[360px] overflow-hidden md:h-auto md:min-h-[100svh]">
-				<img src={heroImage} alt="OBC Villa" className="hero-background-enter absolute inset-0 h-full w-full object-cover object-top md:object-center" />
+				<picture className="absolute inset-0 block">
+					<source media="(max-width: 768px)" srcSet={heroImageMobile} />
+					<img src={heroImage} alt="OBC Villa" width={1280} height={720} loading="eager" fetchPriority="high" decoding="async" className="hero-background-enter absolute inset-0 h-full w-full object-cover object-top md:object-center" />
+				</picture>
 				<div className="absolute inset-0 hidden bg-gradient-to-t from-obc-charcoal/60 via-obc-charcoal/10 to-transparent md:block" />
 				<div
 					className="absolute left-0 top-0 hidden h-full w-[72%] max-w-[763.59px] md:block lg:w-[65%] xl:w-[58%] 2xl:w-[52%]"

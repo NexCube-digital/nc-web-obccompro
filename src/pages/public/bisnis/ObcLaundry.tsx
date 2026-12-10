@@ -197,6 +197,11 @@ function LaundryPage() {
 				<img
 					src={heroImage}
 					alt="OBC Laundry"
+					width={1440}
+					height={1920}
+					loading="eager"
+					fetchPriority="high"
+					decoding="async"
 					className="hero-background-enter absolute inset-0 h-full w-full object-cover object-top min-[412px]:max-[499px]:object-[50%_35%] min-[500px]:max-[767px]:object-[50%_45%] md:object-center"
 				/>
 				<div className="absolute inset-0 hidden bg-gradient-to-t from-obc-charcoal/60 via-obc-charcoal/10 to-transparent md:block" />

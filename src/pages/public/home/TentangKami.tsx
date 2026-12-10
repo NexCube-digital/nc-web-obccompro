@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { ArrowRight } from 'lucide-react'
 import lapangF1Image from '../../../assets/images/lapang/Lapang F1.webp'
 import lapangF2Image from '../../../assets/images/lapang/Lapang F2.webp'
+import lapangF1ImageMobile from '../../../assets/images/lapang/Lapang F1-mobile.webp'
+import lapangF2ImageMobile from '../../../assets/images/lapang/Lapang F2-mobile.webp'
 import medalIcon from '../../../assets/icon/iconstack.io - (Medal Ribbons Star).svg'
 import targetArrowIcon from '../../../assets/icon/iconstack.io - (Target Arrow).svg'
 import rosetteIcon from '../../../assets/icon/iconstack.io - (Rosette Discount Check).svg'
@@ -58,22 +60,14 @@ export default function TentangKami() {
 				</div>
 
 				<div className="relative order-first h-[175px] md:order-none md:h-[420px] md:min-h-0 lg:h-[480px] lg:min-h-[460px]">
-					<img
-						className="absolute left-0 top-0 h-[62%] w-[78%] rounded-full object-cover shadow-[0_8px_24px_rgba(52,49,51,0.08)] md:left-[6%] md:h-[78%] md:w-[56%] lg:left-[18%] lg:w-[45%]"
-						src={lapangF1Image}
-						alt=""
-						aria-hidden="true"
-						loading="lazy"
-						decoding="async"
-					/>
-					<img
-						className="absolute bottom-0 right-[7%] h-[53%] w-[78%] rounded-full border-[4px] border-[#fffff7] object-cover shadow-[0_12px_36px_rgba(52,49,51,0.14)] md:bottom-[10%] md:right-[6%] md:h-[60%] md:w-[50%] md:border-[7px] lg:right-[20%] lg:w-[38%]"
-						src={lapangF2Image}
-						alt=""
-						aria-hidden="true"
-						loading="lazy"
-						decoding="async"
-					/>
+					<picture className="absolute left-0 top-0 h-[62%] w-[78%] md:left-[6%] md:h-[78%] md:w-[56%] lg:left-[18%] lg:w-[45%]">
+						<source media="(max-width: 768px)" srcSet={lapangF1ImageMobile} />
+						<img className="h-full w-full rounded-full object-cover shadow-[0_8px_24px_rgba(52,49,51,0.08)]" src={lapangF1Image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+					</picture>
+					<picture className="absolute bottom-0 right-[7%] h-[53%] w-[78%] md:bottom-[10%] md:right-[6%] md:h-[60%] md:w-[50%] lg:right-[20%] lg:w-[38%]">
+						<source media="(max-width: 768px)" srcSet={lapangF2ImageMobile} />
+						<img className="h-full w-full rounded-full border-[4px] border-[#fffff7] object-cover shadow-[0_12px_36px_rgba(52,49,51,0.14)] md:border-[7px]" src={lapangF2Image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+					</picture>
 					<div className="absolute left-[52%] top-[53px] inline-flex items-center gap-2 rounded-[100px] bg-[#0040001A] p-1.5 text-black backdrop-blur md:left-auto md:right-0 md:top-5 md:p-2 lg:left-[52%] lg:right-auto lg:p-2.5">
 						<span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-[#004000] to-[#009D00] text-white lg:h-9 lg:w-9">
 							<img src={medalIcon} alt="" aria-hidden="true" className="h-[20px] w-[20px] md:h-[22px] md:w-[22px]" />

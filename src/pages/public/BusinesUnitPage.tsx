@@ -12,6 +12,7 @@ import LazySection from '../../components/common/LazySectionHome'
 import ScrollReveal from '../../components/animation/ScrollReveal'
 import heroSignpostImage from '../../assets/images/unit-bisnis/bisnis.webp'
 import lapangF2Image from '../../assets/images/lapang/Lapang F2.webp'
+import lapangF2ImageMobile from '../../assets/images/lapang/Lapang F2-mobile.webp'
 import guestHouseLogo from '../../assets/logo/unit bisnis/gues-house.webp'
 import villaLogo from '../../assets/logo/unit bisnis/villa.webp'
 import laundryLogo from '../../assets/logo/unit bisnis/laundry.webp'
@@ -154,6 +155,11 @@ function BusinessUnitPage() {
 				<img
 					src={heroSignpostImage}
 					alt="Papan penunjuk unit bisnis OBC Group"
+					width={765}
+					height={1020}
+					loading="eager"
+					fetchPriority="high"
+					decoding="async"
 					className="hero-background-enter absolute inset-0 h-full w-full object-cover object-[25%_52%] md:object-[center_54%] md:translate-x-20 lg:translate-x-28 xl:translate-x-36 min-[700px]:max-[767px]:!object-[0%_52%] min-[700px]:max-[767px]:!translate-x-0 min-[768px]:max-[1000px]:!object-[left_54%] min-[768px]:max-[900px]:!translate-x-48 min-[901px]:max-[1000px]:!translate-x-36"
 				/>
 					<div className="absolute inset-x-0 bottom-0 h-[55%] bg-[linear-gradient(0deg,#FAFAF2_0%,rgba(250,250,242,0.9)_45%,rgba(250,250,242,0.592749)_70%,rgba(250,250,242,0)_100%)] md:inset-y-0 md:left-0 md:right-auto md:h-full md:w-[68%] md:bg-[linear-gradient(90deg,#FAFAF2_0%,#FAFAF2_38%,rgba(250,250,242,0.98)_46%,rgba(250,250,242,0.92)_54%,rgba(250,250,242,0.80)_64%,rgba(250,250,242,0.62)_74%,rgba(250,250,242,0.40)_84%,rgba(250,250,242,0.20)_92%,rgba(250,250,242,0.06)_97%,rgba(250,250,242,0)_100%)] lg:w-[62%] xl:w-[58%] 2xl:w-[55%]" />				<div className="relative z-10 flex min-h-[100svh] w-full items-end pb-[70px] pt-24 md:items-center md:pb-12">
@@ -179,7 +185,7 @@ function BusinessUnitPage() {
 			</section>
 
 			{/* Unit unggulan */}
-			<LazySection minHeight={850}>
+			<LazySection minHeight={620}>
 			<ScrollReveal>
 			<section className="mx-auto max-w-[1200px] px-10 py-14 md:px-8">
 				<div className="mb-6 flex items-center gap-4">
@@ -188,11 +194,16 @@ function BusinessUnitPage() {
 				</div>
 
 				<div className="group relative overflow-hidden rounded-[20px] md:rounded-2xl">
-					<img
-						src={lapangF2Image}
-						alt="OBC Sport Center — lapangan indoor"
-						className="h-[680px] w-full object-cover transition-transform duration-500 group-hover:scale-105 md:h-[420px]"
-					/>
+					<picture className="block">
+						<source media="(max-width: 768px)" srcSet={lapangF2ImageMobile} />
+						<img
+							src={lapangF2Image}
+							alt="OBC Sport Center — lapangan indoor"
+							loading="lazy"
+							decoding="async"
+							className="h-[680px] w-full object-cover transition-transform duration-500 group-hover:scale-105 md:h-[420px]"
+						/>
+					</picture>
 					<div className="absolute inset-0 bg-gradient-to-t from-obc-charcoal/85 via-obc-charcoal/10 to-transparent" />
 
 					<div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-[25px] md:p-8">

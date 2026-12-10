@@ -1,11 +1,12 @@
-import { Component, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import ScrollToTop from './components/common/ScrollToTop'
-import LoadingState from './components/ui/modal/LoadingState'
 import { FailedToLoadPage, NoInternetPage, PageNotFoundPage } from './components/ui/modal/ErrorState'
-import WhatsAppIcon from './components/ui/WhatsAppIcon'
+import LoadingState from './components/ui/modal/LoadingState'
 import AppRoutes from './routes/AppRoutes'
-import { Toaster } from 'sonner'
+
+const WhatsAppIcon = lazy(() => import('./components/ui/WhatsAppIcon'))
+const Toaster = lazy(() => import('sonner').then((module) => ({ default: module.Toaster })))
 
 class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false }
@@ -32,6 +33,8 @@ function NotFoundRoute() {
 function App() {
   const [isLoading, setIsLoading] = useState(true)
   const [isOnline, setIsOnline] = useState(() => navigator.onLine)
+  const [isWhatsAppEnabled, setIsWhatsAppEnabled] = useState(false)
+  const [isToasterEnabled, setIsToasterEnabled] = useState(false)
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true)
@@ -44,6 +47,28 @@ function App() {
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
     }
+  }, [])
+
+  useEffect(() => {
+    const enableToaster = () => setIsToasterEnabled(true)
+    window.addEventListener('pointerdown', enableToaster, { once: true, passive: true })
+    window.addEventListener('keydown', enableToaster, { once: true })
+
+    return () => {
+      window.removeEventListener('pointerdown', enableToaster)
+      window.removeEventListener('keydown', enableToaster)
+    }
+  }, [])
+
+  useEffect(() => {
+    const enableWhatsApp = () => setIsWhatsAppEnabled(true)
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(enableWhatsApp, { timeout: 2000 })
+      return () => window.cancelIdleCallback(idleId)
+    }
+
+    const timeoutId = window.setTimeout(enableWhatsApp, 1000)
+    return () => window.clearTimeout(timeoutId)
   }, [])
 
   return (
@@ -62,8 +87,16 @@ function App() {
       ) : (
         <NoInternetPage onAction={() => window.location.reload()} />
       )}
-      {isOnline && <WhatsAppIcon />}
-      <Toaster position="top-right" richColors duration={3000} closeButton />
+      {isOnline && isWhatsAppEnabled && (
+        <Suspense fallback={null}>
+          <WhatsAppIcon />
+        </Suspense>
+      )}
+      {isToasterEnabled && (
+        <Suspense fallback={null}>
+          <Toaster position="top-right" richColors duration={3000} closeButton />
+        </Suspense>
+      )}
     </BrowserRouter>
   )
 }

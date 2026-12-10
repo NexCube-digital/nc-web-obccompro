@@ -7,13 +7,14 @@ type GalleryVariant = 'guest-house' | 'agribisnis' | 'villa'
 
 interface UnitGalleryProps {
 	images: string[]
+	mobileImages?: (string | undefined)[]
 	unitName: string
 	badge: string
 	title: string
 	variant?: GalleryVariant
 }
 
-function UnitGallery({ images, unitName, badge, title, variant }: UnitGalleryProps) {
+function UnitGallery({ images, mobileImages, unitName, badge, title, variant }: UnitGalleryProps) {
 	const [selectedImage, setSelectedImage] = useState<string | null>(null)
 	const hasCompactHeader = variant === 'guest-house' || variant === 'villa'
 
@@ -35,6 +36,7 @@ function UnitGallery({ images, unitName, badge, title, variant }: UnitGalleryPro
 
 					<div className={`mt-6 grid grid-cols-2 gap-[10px] md:mt-8 md:grid-cols-4 md:gap-3 ${variant === 'agribisnis' ? 'w-full min-w-0' : ''}`}>
 						{images.slice(0, 8).map((image, index) => {
+							const mobileImage = mobileImages?.[index]
 							const imagePosition =
 								variant === 'agribisnis' && index === 3
 									? 'object-left'
@@ -61,13 +63,16 @@ function UnitGallery({ images, unitName, badge, title, variant }: UnitGalleryPro
 										className={`group h-full w-full overflow-hidden rounded-[20px] md:rounded-xl ${variant === 'agribisnis' ? 'min-w-0' : ''}`}
 										aria-label={`Buka gambar Momen ${unitName} ${index + 1}`}
 									>
-										<img
-											src={image}
-											alt={`Momen ${unitName} ${index + 1}`}
-											loading="lazy"
-											decoding="async"
-											className={`h-full w-full ${imagePosition} object-cover transition-transform duration-500 group-hover:scale-105`}
-										/>
+										<picture className="block h-full w-full">
+											{mobileImage && <source media="(max-width: 768px)" srcSet={mobileImage} />}
+											<img
+												src={image}
+												alt={`Momen ${unitName} ${index + 1}`}
+												loading="lazy"
+												decoding="async"
+												className={`h-full w-full ${imagePosition} object-cover transition-transform duration-500 group-hover:scale-105`}
+											/>
+										</picture>
 									</button>
 								</ScrollReveal>
 							)

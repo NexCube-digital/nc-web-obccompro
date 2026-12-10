@@ -8,6 +8,7 @@ import { WhatsAppCard } from '../../../components/ui/WhatsAppCard'
 import UnitLokasi from './UnitLokasi'
 import UnitGallery from './UnitGallery'
 import heroImage from '../../../assets/images/unit-bisnis/foodcourt.webp'
+import heroImageMobile from '../../../assets/images/unit-bisnis/foodcourt-mobile.webp'
 import foodCourtIcon from '../../../assets/icon/iconstack.io - (Food Fork Drink).svg'
 import clockIcon from '../../../assets/icon/clock.svg'
 import tableIcon from '../../../assets/icon/meja.svg'
@@ -28,6 +29,12 @@ import galleryImage5 from '../../../assets/images/unit-bisnis/foodcourt-fasilita
 import galleryImage6 from '../../../assets/images/unit-bisnis/foodcourt-fasilitas/fas6.webp'
 import galleryImage7 from '../../../assets/images/unit-bisnis/foodcourt-fasilitas/fas7.webp'
 import galleryImage8 from '../../../assets/images/unit-bisnis/foodcourt-fasilitas/fas8.webp'
+import galleryImage1Mobile from '../../../assets/images/unit-bisnis/foodcourt-fasilitas/fas1-mobile.webp'
+import galleryImage2Mobile from '../../../assets/images/unit-bisnis/foodcourt-fasilitas/fas2-mobile.webp'
+import galleryImage3Mobile from '../../../assets/images/unit-bisnis/foodcourt-fasilitas/fas3-mobile.webp'
+import galleryImage4Mobile from '../../../assets/images/unit-bisnis/foodcourt-fasilitas/fas4-mobile.webp'
+import galleryImage5Mobile from '../../../assets/images/unit-bisnis/foodcourt-fasilitas/fas5-mobile.webp'
+import galleryImage8Mobile from '../../../assets/images/unit-bisnis/foodcourt-fasilitas/fas8-mobile.webp'
 
 interface Blok {
 	name: string
@@ -139,6 +146,7 @@ const GALLERY_IMAGES = [
 	galleryImage7,
 	galleryImage8,
 ]
+const GALLERY_MOBILE_IMAGES = [galleryImage1Mobile, galleryImage2Mobile, galleryImage3Mobile, galleryImage4Mobile, galleryImage5Mobile, undefined, undefined, galleryImage8Mobile]
 
 function getFacilityIcon(label: string) {
 	const text = label.toLowerCase()
@@ -240,7 +248,10 @@ function FoodCourtPage() {
 
 			{/* Hero: mobile hanya foto (teks pindah ke bawah foto), md+ teks di atas foto (rata kanan) */}
 			<section className="hero-enter relative h-[360px] overflow-hidden min-[412px]:max-[767px]:h-[440px] md:h-auto md:min-h-[100svh]">
-				<img src={heroImage} alt="OBC Food Court" className="hero-background-enter absolute inset-0 h-full w-full object-cover object-top min-[412px]:max-[499px]:object-[50%_35%] min-[500px]:max-[767px]:object-[50%_45%] md:object-center" />
+				<picture className="absolute inset-0 block">
+					<source media="(max-width: 768px)" srcSet={heroImageMobile} />
+					<img src={heroImage} alt="OBC Food Court" width={1120} height={1493} loading="eager" fetchPriority="high" decoding="async" className="hero-background-enter absolute inset-0 h-full w-full object-cover object-top min-[412px]:max-[499px]:object-[50%_35%] min-[500px]:max-[767px]:object-[50%_45%] md:object-center" />
+				</picture>
 				<div className="absolute inset-0 hidden bg-gradient-to-t from-obc-charcoal/60 via-obc-charcoal/10 to-transparent md:block" />
 				<div className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-7 rounded-t-[28px] bg-obc-ivory md:hidden" />
 				<div
@@ -343,6 +354,7 @@ function FoodCourtPage() {
 
 			<UnitGallery
 				images={GALLERY_IMAGES}
+				mobileImages={GALLERY_MOBILE_IMAGES}
 				unitName="OBC Food Court"
 				badge={t('gallerySection.badge')}
 				title={t('gallerySection.momentsFrom', { unit: t('units.foodCourt.title') })}

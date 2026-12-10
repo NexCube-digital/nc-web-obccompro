@@ -1,0 +1,1 @@
+import{n as e}from"./api-uWarOGj8.js";var t=[`public-business-units`];async function n(){return(await e.get(`/public/tenants`)).data.data}async function r(t){return(await e.get(`/public/tenants/${encodeURIComponent(t)}`)).data.data}export{n,t as r,r as t};

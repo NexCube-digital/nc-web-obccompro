@@ -1,0 +1,1 @@
+var e=`/assets/Lapang%20F2-D_u0Czae.webp`;export{e as t};

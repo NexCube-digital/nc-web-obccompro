@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import apiClient from '../../services/api'
 import logo from '../../assets/logo/obclogo.webp'
 import lapangF1Image from '../../assets/images/lapang/Lapang F1.webp'
+import lapangF1ImageMobile from '../../assets/images/lapang/Lapang F1-mobile.webp'
 import whatsappIcon from '../../assets/icon/whatsapp2.svg'
 import { InstagramLogo, TikTokLogo } from '../common/SocialIcons'
 
@@ -146,14 +147,16 @@ function Footer() {
 			className="flex min-h-[100svh] flex-col bg-white p-0 sm:px-[34px] sm:py-[20px] sm:pb-[calc(var(--bottom-nav-height,64px)+20px)] md:block md:min-h-0 lg:pb-[20px]"
 		>
 			<div
-				className="relative mx-auto flex min-h-[100svh] w-full flex-1 flex-col overflow-hidden rounded-none bg-cover bg-center bg-no-repeat sm:rounded-[20px] md:block md:min-h-[520px] md:rounded-[25px] lg:min-h-[550px]"
-				style={{
-					backgroundColor: 'rgba(1, 38, 3, 0.84)',
-					backgroundImage: `linear-gradient(180deg, rgba(1, 38, 3, 0.84) 0%, rgba(1, 38, 3, 0.84) 100%), url(${lapangF1Image})`,
-				}}
+				className="relative mx-auto flex min-h-[100svh] w-full flex-1 flex-col overflow-hidden rounded-none sm:rounded-[20px] md:block md:min-h-[520px] md:rounded-[25px] lg:min-h-[550px]"
+				style={{ backgroundColor: 'rgba(1, 38, 3, 0.84)' }}
 			>
+				<picture className="pointer-events-none absolute inset-0 block" aria-hidden="true">
+					<source media="(max-width: 768px)" srcSet={lapangF1ImageMobile} />
+					<img src={lapangF1Image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-center" />
+				</picture>
+				<div className="pointer-events-none absolute inset-0" style={{ backgroundColor: 'rgba(1, 38, 3, 0.84)' }} />
 				{/* Tablet (md): padding atas/bawah lebih lega, konten setinggi isinya (tidak dipaksa 100svh) */}
-				<div className="mx-auto flex w-full max-w-[1246px] flex-1 flex-col justify-center px-4 pb-[clamp(10px,2.4svh,28px)] pt-[clamp(10px,2.8svh,26px)] md:block md:flex-none md:px-8 md:pb-8 md:pt-[56px] lg:px-12 lg:pb-0 lg:pt-[60px]">
+				<div className="relative z-10 mx-auto flex w-full max-w-[1246px] flex-1 flex-col justify-center px-4 pb-[clamp(10px,2.4svh,28px)] pt-[clamp(10px,2.8svh,26px)] md:block md:flex-none md:px-8 md:pb-8 md:pt-[56px] lg:px-12 lg:pb-0 lg:pt-[60px]">
 					{/*
 					 * Mobile: 2 kolom. Tablet (md): 3 kolom (Perusahaan | Unit Bisnis | Hubungi Kami) di bawah baris logo.
 					 * Desktop (lg): 4 kolom seperti semula.

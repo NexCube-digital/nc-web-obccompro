@@ -1,0 +1,1 @@
+var e=`/assets/fas5-D2YYtiiS.webp`;export{e as t};

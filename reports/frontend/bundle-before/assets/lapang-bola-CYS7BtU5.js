@@ -1,0 +1,1 @@
+var e=`/assets/lapang-bola-DF8e1dz4.webp`;export{e as t};

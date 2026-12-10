@@ -22,6 +22,13 @@
     <meta name="author" content="PT. Onny Barber Center" />
     <!-- TODO: ganti dengan domain asli OBC Group -->
     <link rel="canonical" href="https://obcgroup.com/" />
+    <link
+      rel="preload"
+      href="/src/assets/font/Poppins/Poppins-Regular-Latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
 
     <!-- Open Graph: dipakai WhatsApp, Facebook, Telegram, LinkedIn saat link dibagikan -->
     <meta property="og:type" content="website" />
@@ -50,6 +57,21 @@
       content="Grup usaha jasa di Bandung sejak 1999: Sport Center, Guest House, Villa, Penthouse, Laundry, Food Court & Coffee."
     />
     <meta name="twitter:image" content="https://obcgroup.com/obclogo.webp" />
+
+    <link
+      id="mobile-home-hero-preload"
+      rel="preload"
+      href="/src/assets/images/lapang/Meja Billiard-mobile.webp"
+      as="image"
+      type="image/webp"
+      fetchpriority="high"
+      media="not all"
+    />
+    <script>
+      if (location.pathname === '/' && window.matchMedia('(max-width: 767px)').matches) {
+        document.getElementById('mobile-home-hero-preload').media = '(max-width: 767px)'
+      }
+    </script>
 
     <!-- Structured data (JSON-LD) agar Google memahami profil perusahaan -->
     <script type="application/ld+json">

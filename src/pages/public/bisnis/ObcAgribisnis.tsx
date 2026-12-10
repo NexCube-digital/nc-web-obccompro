@@ -9,12 +9,18 @@ import { WhatsAppCard } from '../../../components/ui/WhatsAppCard'
 import UnitLokasi from './UnitLokasi'
 import UnitGallery from './UnitGallery'
 import heroImage from '../../../assets/images/unit-bisnis/agribisnis.webp'
+import heroImageMobile from '../../../assets/images/unit-bisnis/agribisnis-mobile.webp'
 import agricultureIcon from '../../../assets/icon/iconstack.io - (Agriculture Analytics).svg'
 import galleryImage1 from '../../../assets/images/unit-bisnis/agribisnis/fas1.webp'
 import galleryImage2 from '../../../assets/images/unit-bisnis/agribisnis/fas2.webp'
 import galleryImage3 from '../../../assets/images/unit-bisnis/agribisnis/fas3.webp'
 import galleryImage4 from '../../../assets/images/unit-bisnis/agribisnis/fas4.webp'
 import galleryImage5 from '../../../assets/images/unit-bisnis/agribisnis/fas5.webp'
+import galleryImage1Mobile from '../../../assets/images/unit-bisnis/agribisnis/fas1-mobile.webp'
+import galleryImage2Mobile from '../../../assets/images/unit-bisnis/agribisnis/fas2-mobile.webp'
+import galleryImage3Mobile from '../../../assets/images/unit-bisnis/agribisnis/fas3-mobile.webp'
+import galleryImage4Mobile from '../../../assets/images/unit-bisnis/agribisnis/fas4-mobile.webp'
+import galleryImage5Mobile from '../../../assets/images/unit-bisnis/agribisnis/fas5-mobile.webp'
 
 interface Area {
 	name: string
@@ -36,6 +42,7 @@ const GALLERY_IMAGES = [
 	galleryImage4,
 	galleryImage5,
 ]
+const GALLERY_MOBILE_IMAGES = [galleryImage1Mobile, galleryImage2Mobile, galleryImage3Mobile, galleryImage4Mobile, galleryImage5Mobile]
 
 function AgribisnisPage() {
 	const { t } = useTranslation()
@@ -47,7 +54,10 @@ function AgribisnisPage() {
 			<LandingNavbar />
 
 			<section className="hero-enter relative h-[360px] overflow-hidden min-[412px]:max-[767px]:h-[440px] md:h-auto md:min-h-[100svh]">
-				<img src={heroImage} alt="OBC Agribisnis" className="hero-background-enter absolute inset-0 h-full w-full object-cover object-top min-[412px]:max-[499px]:object-[50%_35%] min-[500px]:max-[767px]:object-[50%_45%] md:object-center" />
+				<picture className="absolute inset-0 block">
+					<source media="(max-width: 768px)" srcSet={heroImageMobile} />
+					<img src={heroImage} alt="OBC Agribisnis" width={1280} height={720} loading="eager" fetchPriority="high" decoding="async" className="hero-background-enter absolute inset-0 h-full w-full object-cover object-top min-[412px]:max-[499px]:object-[50%_35%] min-[500px]:max-[767px]:object-[50%_45%] md:object-center" />
+				</picture>
 				<div className="absolute inset-0 hidden bg-gradient-to-t from-obc-charcoal/60 via-obc-charcoal/10 to-transparent md:block" />
 				<div className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-7 rounded-t-[28px] bg-obc-ivory md:hidden" />
 				<div
@@ -182,6 +192,7 @@ function AgribisnisPage() {
 
 			<UnitGallery
 				images={GALLERY_IMAGES}
+				mobileImages={GALLERY_MOBILE_IMAGES}
 				unitName="OBC Agribisnis"
 				badge={t('gallerySection.badge')}
 				title={t('gallerySection.momentsFrom', { unit: t('units.agribisnis.title') })}

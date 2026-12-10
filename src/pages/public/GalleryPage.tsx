@@ -6,6 +6,7 @@ import LazySection from '../../components/common/LazySectionHome'
 import ScrollReveal from '../../components/animation/ScrollReveal'
 import ImageLightbox from '../../components/ui/modal/ImageLightbox'
 import sliderGalleryImage from '../../assets/images/slider-gallery.webp'
+import sliderGalleryImageMobile from '../../assets/images/slider-gallery-mobile.webp'
 import fallbackImage from '../../assets/no-image.webp'
 import { getPublicGalleryPhotos, type GalleryPhoto } from '../../services/Public/GalleryService'
 
@@ -113,12 +114,19 @@ function GalleryPage() {
 
 			{/* Hero slider image */}
 			<section className="hero-enter relative min-h-[100svh] overflow-hidden">
-				<FadeImage
-					src={sliderGalleryImage}
-					alt="Kolase fasilitas dan aktivitas OBC"
-					decoding="async"
-					className="absolute inset-0 h-full w-full origin-top scale-[1.15] object-cover object-top md:origin-center md:scale-100 md:object-center"
-				/>
+				<picture className="absolute inset-0 block">
+					<source media="(max-width: 768px)" srcSet={sliderGalleryImageMobile} />
+					<FadeImage
+						src={sliderGalleryImage}
+						alt="Kolase fasilitas dan aktivitas OBC"
+						width={900}
+						height={900}
+						loading="eager"
+						fetchPriority="high"
+						decoding="async"
+						className="absolute inset-0 h-full w-full origin-top scale-[1.15] object-cover object-top md:origin-center md:scale-100 md:object-center"
+					/>
+				</picture>
 
 				<div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(250,250,242,0)_0%,rgba(250,250,242,0)_55%,rgba(250,250,242,0.75)_78%,rgba(250,250,242,0.95)_100%)] md:hidden" />
 

@@ -1,14 +1,5 @@
 import type { ReactNode } from "react";
-import busyIllustration from "../../assets/errors/Property 1=Busy.svg";
-import emptyIllustration from "../../assets/errors/Property 1=Empty.svg";
-import mailIllustration from "../../assets/errors/Property 1=Mail.svg";
-import maintenanceIllustration from "../../assets/errors/Property 1=Maintenance.svg";
-import missingIllustration from "../../assets/errors/Property 1=Missing.svg";
-import noInternetIllustration from "../../assets/errors/Property 1=No Internet.svg";
-import notFoundIllustration from "../../assets/errors/Property 1=Not Found.svg";
-import permissionIllustration from "../../assets/errors/Property 1=Permission.svg";
-import restrictIllustration from "../../assets/errors/Property 1=Restrict.svg";
-import systemErrorIllustration from "../../assets/errors/Property 1=System Error.svg";
+import LazyStateIllustration from "./LazyStateIllustration";
 
 /* ---------------------------------------------------------------
  * Base: StatePage (card 544x540)
@@ -22,15 +13,11 @@ export interface StatePageProps {
   illustration?: ReactNode;
 }
 
-function StateIllustration({ src }: { src: string }) {
-  return <img src={src} alt="" className="h-[180px] w-[180px] object-contain" />;
-}
-
 function RestrictionIllustration() {
   return (
     <div className="flex items-center justify-center gap-2">
-      <StateIllustration src={permissionIllustration} />
-      <StateIllustration src={restrictIllustration} />
+      <LazyStateIllustration name="permission" />
+      <LazyStateIllustration name="restrict" />
     </div>
   );
 }
@@ -88,7 +75,7 @@ type PageProps = Pick<StatePageProps, "onAction" | "illustration">;
 export const NoMessagePage = (p: PageProps) => (
   <StatePage
     {...p}
-    illustration={p.illustration ?? <StateIllustration src={mailIllustration} />}
+    illustration={p.illustration ?? <LazyStateIllustration name="mail" />}
     title="No Messages Yet!"
     description="Looks like there’s nothing here yet. Why not start a conversation or check back later for new messages?"
     buttonLabel="Send a Message"
@@ -98,7 +85,7 @@ export const NoMessagePage = (p: PageProps) => (
 export const NoInternetPage = (p: PageProps) => (
   <StatePage
     {...p}
-    illustration={p.illustration ?? <StateIllustration src={noInternetIllustration} />}
+    illustration={p.illustration ?? <LazyStateIllustration name="noInternet" />}
     title="Oops! You're Offline"
     description="It looks like you’re not connected to the internet. Check your Wi-Fi or mobile data and try again once you’re back online."
     buttonLabel="Retry Connection"
@@ -108,7 +95,7 @@ export const NoInternetPage = (p: PageProps) => (
 export const FailedToLoadPage = (p: PageProps) => (
   <StatePage
     {...p}
-    illustration={p.illustration ?? <StateIllustration src={systemErrorIllustration} />}
+    illustration={p.illustration ?? <LazyStateIllustration name="systemError" />}
     title="Something Went Wrong"
     description="There was a system error while loading the page. Please try again later or contact support if the issue persists."
     buttonLabel="Try Again"
@@ -118,7 +105,7 @@ export const FailedToLoadPage = (p: PageProps) => (
 export const UnderMaintenancePage = (p: PageProps) => (
   <StatePage
     {...p}
-    illustration={p.illustration ?? <StateIllustration src={maintenanceIllustration} />}
+    illustration={p.illustration ?? <LazyStateIllustration name="maintenance" />}
     title="We’ll Be Right Back!"
     description="We're making some updates to keep things running smoothly. Check back soon!"
     buttonLabel="Refresh"
@@ -138,7 +125,7 @@ export const UserRestrictionPage = (p: PageProps) => (
 export const PageNotFoundPage = (p: PageProps) => (
   <StatePage
     {...p}
-    illustration={p.illustration ?? <StateIllustration src={notFoundIllustration} />}
+    illustration={p.illustration ?? <LazyStateIllustration name="notFound" />}
     title="Oops! This Page Is Missing"
     description="Looks like this page doesn’t exist or got moved. Try checking the URL or head back home."
     buttonLabel="Go Back"
@@ -148,7 +135,7 @@ export const PageNotFoundPage = (p: PageProps) => (
 export const TooManyRequestPage = (p: PageProps) => (
   <StatePage
     {...p}
-    illustration={p.illustration ?? <StateIllustration src={busyIllustration} />}
+    illustration={p.illustration ?? <LazyStateIllustration name="busy" />}
     title="Hang Tight! We're A Bit Busy"
     description="Looks like our servers are handling a lot right now. Give it a moment and try again."
     buttonLabel="Try Again"
@@ -158,7 +145,7 @@ export const TooManyRequestPage = (p: PageProps) => (
 export const NoSearchResultPage = (p: PageProps) => (
   <StatePage
     {...p}
-    illustration={p.illustration ?? <StateIllustration src={missingIllustration} />}
+    illustration={p.illustration ?? <LazyStateIllustration name="missing" />}
     title="Hmm… Nothing Here!"
     description="We couldn’t find any matches. Try a different keyword or check your spelling."
     buttonLabel="Search Again"
@@ -168,7 +155,7 @@ export const NoSearchResultPage = (p: PageProps) => (
 export const EmptyStatePage = (p: PageProps) => (
   <StatePage
     {...p}
-    illustration={p.illustration ?? <StateIllustration src={emptyIllustration} />}
+    illustration={p.illustration ?? <LazyStateIllustration name="empty" />}
     title="Nothing Here Yet!"
     description="Looks like there’s no content here right now. Check back later or try something else."
     buttonLabel="Refresh"

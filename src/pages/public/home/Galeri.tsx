@@ -8,8 +8,9 @@ import coffeeGalleryImage from '../../../assets/images/unit-bisnis/coffe-fasilit
 import foodCourtGalleryImage from '../../../assets/images/unit-bisnis/foodcourt.webp'
 import laundryGalleryImage from '../../../assets/images/unit-bisnis/laundry.webp'
 import sportsCenterGalleryImage from '../../../assets/images/lapang/Lapang F2.webp'
+import sportsCenterGalleryImageMobile from '../../../assets/images/lapang/Lapang F2-mobile.webp'
 
-const GALLERY_ITEMS = [
+const GALLERY_ITEMS: { label: string; image: string; mobileImage?: string; className: string }[] = [
 	{
 		label: 'OBC Guest House',
 		image: guestHouseGalleryImage,
@@ -33,6 +34,7 @@ const GALLERY_ITEMS = [
 	{
 		label: 'OBC Sports Center',
 		image: sportsCenterGalleryImage,
+		mobileImage: sportsCenterGalleryImageMobile,
 		className: 'md:col-span-2 md:row-span-2 md:row-start-2 md:col-start-3',
 	},
 ]
@@ -84,7 +86,10 @@ export default function Galeri() {
 						aria-label={`Buka gambar ${item.label}`}
 						onClick={() => setSelectedGalleryImage(item.image)}
 					>
-						<img src={item.image} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+						<picture className="absolute inset-0 block">
+							{item.mobileImage && <source media="(max-width: 768px)" srcSet={item.mobileImage} />}
+							<img src={item.image} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+						</picture>
 						<span className="absolute bottom-[6px] left-[8px] z-10 hidden rounded-full bg-white px-[22px] py-[8px] font-['Montserrat'] text-[14px] font-normal leading-[22px] text-[#222222] md:block md:text-[17px]">
 							{item.label}
 						</span>

@@ -1,6 +1,7 @@
 import WhatsAppLogo from '../../../assets/icon/whatsapp2.svg'
 import { useTranslation } from 'react-i18next'
 import lapangF1Image from '../../../assets/images/multifungsi/multifungsi1.webp'
+import lapangF1ImageMobile from '../../../assets/images/multifungsi/multifungsi1-mobile.webp'
 import lapangF2Image from '../../../assets/images/multifungsi/multifungsi2.webp'
 import eventIcon from '../../../assets/icon/iconstack.io - (Event).svg'
 import usePublicSiteContact from '../../../hooks/usePublicSiteContact'
@@ -24,7 +25,10 @@ export default function GedungMultifungsi() {
 					<div
 						className="group relative order-4 mt-5 h-[140px] min-w-0 overflow-hidden rounded-[24px] sm:h-[200px] md:h-[260px] lg:order-none lg:mt-0 lg:h-auto lg:min-h-[200px] lg:w-full lg:flex-1 lg:rounded-[32px]"
 					>
-						<img src={lapangF1Image} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+						<picture className="absolute inset-0 block">
+							<source media="(max-width: 768px)" srcSet={lapangF1ImageMobile} />
+							<img src={lapangF1Image} alt="" aria-hidden="true" width={1600} height={900} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+						</picture>
 						<span className={`${photoBadgeBase} lg:bottom-auto lg:left-auto lg:right-3 lg:top-3 lg:translate-x-0 lg:translate-y-0`}>
 							<span className="grid h-6 w-6 place-items-center rounded-full bg-[#0a730a] text-white max-[460px]:h-5 max-[460px]:w-5">
 								<img src={eventIcon} alt="" aria-hidden="true" className="h-[13px] w-[14px] max-[460px]:h-[11px] max-[460px]:w-[12px]" />

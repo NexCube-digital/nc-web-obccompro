@@ -1,15 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import busyIllustration from "../../../assets/errors/Property 1=Busy.svg";
-import emptyIllustration from "../../../assets/errors/Property 1=Empty.svg";
-import mailIllustration from "../../../assets/errors/Property 1=Mail.svg";
-import maintenanceIllustration from "../../../assets/errors/Property 1=Maintenance.svg";
-import missingIllustration from "../../../assets/errors/Property 1=Missing.svg";
-import noInternetIllustration from "../../../assets/errors/Property 1=No Internet.svg";
-import notFoundIllustration from "../../../assets/errors/Property 1=Not Found.svg";
-import permissionIllustration from "../../../assets/errors/Property 1=Permission.svg";
-import restrictIllustration from "../../../assets/errors/Property 1=Restrict.svg";
-import systemErrorIllustration from "../../../assets/errors/Property 1=System Error.svg";
+import LazyStateIllustration from "./LazyStateIllustration";
 
 /* ---------------------------------------------------------------
  * Base: StatePage (card 544x540)
@@ -23,15 +14,11 @@ export interface StatePageProps {
   illustration?: ReactNode;
 }
 
-function StateIllustration({ src }: { src: string }) {
-  return <img src={src} alt="" className="h-[180px] w-[180px] object-contain" />;
-}
-
 function RestrictionIllustration() {
   return (
     <div className="flex items-center justify-center gap-2">
-      <StateIllustration src={permissionIllustration} />
-      <StateIllustration src={restrictIllustration} />
+      <LazyStateIllustration name="permission" />
+      <LazyStateIllustration name="restrict" />
     </div>
   );
 }
@@ -118,19 +105,19 @@ function LocalizedStatePage({
 }
 
 export const NoMessagePage = (p: PageProps) => (
-  <LocalizedStatePage {...p} state="noMessage" fallbackIllustration={<StateIllustration src={mailIllustration} />} />
+  <LocalizedStatePage {...p} state="noMessage" fallbackIllustration={<LazyStateIllustration name="mail" />} />
 );
 
 export const NoInternetPage = (p: PageProps) => (
-  <LocalizedStatePage {...p} state="noInternet" fallbackIllustration={<StateIllustration src={noInternetIllustration} />} />
+  <LocalizedStatePage {...p} state="noInternet" fallbackIllustration={<LazyStateIllustration name="noInternet" />} />
 );
 
 export const FailedToLoadPage = (p: PageProps) => (
-  <LocalizedStatePage {...p} state="failedToLoad" fallbackIllustration={<StateIllustration src={systemErrorIllustration} />} />
+  <LocalizedStatePage {...p} state="failedToLoad" fallbackIllustration={<LazyStateIllustration name="systemError" />} />
 );
 
 export const UnderMaintenancePage = (p: PageProps) => (
-  <LocalizedStatePage {...p} state="underMaintenance" fallbackIllustration={<StateIllustration src={maintenanceIllustration} />} />
+  <LocalizedStatePage {...p} state="underMaintenance" fallbackIllustration={<LazyStateIllustration name="maintenance" />} />
 );
 
 export const UserRestrictionPage = (p: PageProps) => (
@@ -138,19 +125,19 @@ export const UserRestrictionPage = (p: PageProps) => (
 );
 
 export const PageNotFoundPage = (p: PageProps) => (
-  <LocalizedStatePage {...p} state="notFound" fallbackIllustration={<StateIllustration src={notFoundIllustration} />} />
+  <LocalizedStatePage {...p} state="notFound" fallbackIllustration={<LazyStateIllustration name="notFound" />} />
 );
 
 export const TooManyRequestPage = (p: PageProps) => (
-  <LocalizedStatePage {...p} state="tooManyRequests" fallbackIllustration={<StateIllustration src={busyIllustration} />} />
+  <LocalizedStatePage {...p} state="tooManyRequests" fallbackIllustration={<LazyStateIllustration name="busy" />} />
 );
 
 export const NoSearchResultPage = (p: PageProps) => (
-  <LocalizedStatePage {...p} state="noSearchResults" fallbackIllustration={<StateIllustration src={missingIllustration} />} />
+  <LocalizedStatePage {...p} state="noSearchResults" fallbackIllustration={<LazyStateIllustration name="missing" />} />
 );
 
 export const EmptyStatePage = (p: PageProps) => (
-  <LocalizedStatePage {...p} state="empty" fallbackIllustration={<StateIllustration src={emptyIllustration} />} />
+  <LocalizedStatePage {...p} state="empty" fallbackIllustration={<LazyStateIllustration name="empty" />} />
 );
 
 /* ---------------------------------------------------------------

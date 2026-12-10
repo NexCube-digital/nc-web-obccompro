@@ -1,9 +1,6 @@
-import { StrictMode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.tsx'
-import './i18n';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -16,10 +13,13 @@ const queryClient = new QueryClient({
   },
 })
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+const mountApp = async () => {
+  const [, { default: App }] = await Promise.all([import('./i18n'), import('./App.tsx')])
+  createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <App />
-    </QueryClientProvider>
-  </StrictMode>,
-)
+    </QueryClientProvider>,
+  )
+}
+
+void mountApp()

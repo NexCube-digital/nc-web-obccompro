@@ -1,6 +1,7 @@
 import TransitionLink from '../common/TransitionLink'
 import { useTranslation } from 'react-i18next'
 import sportCenterImage from '../../assets/images/lapang/Lapang F2.webp'
+import sportCenterImageMobile from '../../assets/images/lapang/Lapang F2-mobile.webp'
 import guestHouseImage from '../../assets/images/unit-bisnis/guesthouse.webp'
 import villaImage from '../../assets/images/unit-bisnis/villa.webp'
 import laundryImage from '../../assets/images/unit-bisnis/laundry.webp'
@@ -13,10 +14,11 @@ export interface UnitBisnisItem {
 	category: string
 	title: string
 	image: string
+	 mobileImage?: string
 }
 
 const unitItems: UnitBisnisItem[] = [
-	{ slug: 'sport-center', category: 'Sport & Event Space', title: 'OBC Sports Center', image: sportCenterImage },
+	{ slug: 'sport-center', category: 'Sport & Event Space', title: 'OBC Sports Center', image: sportCenterImage, mobileImage: sportCenterImageMobile },
 	{ slug: 'guest-house', category: 'Hospitality & Accommodation', title: 'OBC Guest House', image: guestHouseImage },
 	{ slug: 'villa', category: 'Hospitality & Accommodation', title: 'OBC Villa', image: villaImage },
 	{ slug: 'laundry', category: 'Laundry Services', title: 'OBC Laundry', image: laundryImage },
@@ -58,13 +60,16 @@ export function UnitBisnis({ excludeSlug, title = 'Jelajahi Unit Bisnis OBC Grou
 						className="group w-full overflow-hidden rounded-[15px] border border-[#0040004D] bg-[#FFFFF7]"
 					>
 						<div className="h-[120px] w-full overflow-hidden md:h-[187px]">
-							<img
-								src={unit.image}
-								alt={unit.title}
-								loading="lazy"
-								decoding="async"
-								className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-							/>
+							<picture className="block h-full w-full">
+								{unit.mobileImage && <source media="(max-width: 768px)" srcSet={unit.mobileImage} />}
+								<img
+									src={unit.image}
+									alt={unit.title}
+									loading="lazy"
+									decoding="async"
+									className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+								/>
+							</picture>
 						</div>
 
 						{/* Teks: pill kategori di atas, judul di bawah, rata kiri */}

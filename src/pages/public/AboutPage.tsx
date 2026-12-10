@@ -8,16 +8,18 @@ import storyImageOne from '../../assets/images/lapang/lapang-bola.webp'
 import storyImageTwo from '../../assets/images/lapang/pickebal.webp'
 import storyImageThree from '../../assets/images/lapang/Lapang F2.webp'
 import storyImageFour from '../../assets/images/lapang/Lapang F1.webp'
+import storyImageThreeMobile from '../../assets/images/lapang/Lapang F2-mobile.webp'
+import storyImageFourMobile from '../../assets/images/lapang/Lapang F1-mobile.webp'
 import { ArrowUpRight } from 'lucide-react'
 import targetArrowIcon from '../../assets/icon/iconstack.io - (Target Arrow).svg'
 import rosetteIcon from '../../assets/icon/iconstack.io - (Rosette Discount Check).svg'
 
 // Foto galeri "Cerita Kami" (ganti path sesuai aset di /public atau src/assets)
-const STORY_IMAGES: { src: string; alt: string }[] = [
+const STORY_IMAGES: { src: string; mobileSrc?: string; alt: string }[] = [
 	{ src: storyImageOne, alt: 'Perlengkapan olahraga di unit layanan OBC' },
 	{ src: storyImageTwo, alt: 'Lapangan futsal OBC' },
-	{ src: storyImageThree, alt: 'Area villa OBC' },
-	{ src: storyImageFour, alt: 'Fasilitas villa OBC' },
+	{ src: storyImageThree, mobileSrc: storyImageThreeMobile, alt: 'Area villa OBC' },
+	{ src: storyImageFour, mobileSrc: storyImageFourMobile, alt: 'Fasilitas villa OBC' },
 ]
 
 const STORY_IMAGE_POSITION = [
@@ -39,6 +41,11 @@ function AboutPage() {
 				<img
 					src={heroImage}
 					alt="Lapangan futsal OBC"
+					width={1679}
+					height={937}
+					loading="eager"
+					fetchPriority="high"
+					decoding="async"
 					className="hero-background-enter absolute inset-0 h-full w-full object-cover"
 				/>
 				<div className="absolute inset-0 bg-black/25" />
@@ -79,12 +86,16 @@ function AboutPage() {
 								key={img.src}
 								className={`aspect-square w-full overflow-hidden rounded-2xl shadow-[0_4px_16px_rgba(52,49,51,0.12)] transition-transform duration-300 hover:scale-[1.01] ${STORY_IMAGE_POSITION[i]}`}
 							>
-								<img
-									src={img.src}
-									alt={img.alt}
-									loading="lazy"
-									className="h-full w-full scale-[1.25] object-cover"
-								/>
+								<picture className="block h-full w-full">
+									{img.mobileSrc && <source media="(max-width: 768px)" srcSet={img.mobileSrc} />}
+									<img
+										src={img.src}
+										alt={img.alt}
+										loading="lazy"
+										decoding="async"
+										className="h-full w-full scale-[1.25] object-cover"
+									/>
+								</picture>
 							</div>
 						))}
 					</div>

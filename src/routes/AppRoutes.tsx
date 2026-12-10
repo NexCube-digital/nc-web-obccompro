@@ -1,4 +1,4 @@
-import { lazy, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
 import { Navigate, Route, useNavigate } from 'react-router-dom'
 import { UserRestrictionPage } from '../components/ui/modal/ErrorState'
 import { authService } from '../services/auth'
@@ -27,6 +27,8 @@ export function lazyPreload<T extends ComponentType>(factory: () => Promise<{ de
 	return Component
 }
 
+const ProtectedProviders = lazy(() => import('./ProtectedProviders'))
+
 const ALL_STAFF_ROLES: StaffRole[] = ['super_admin', 'admin', 'marketing', 'sport']
 const ADMIN_ROLES: StaffRole[] = ['super_admin', 'admin']
 const OPERATIONAL_ROLES: StaffRole[] = ['super_admin', 'admin', 'sport']
@@ -54,7 +56,11 @@ function RequireAuth({ children, allowedRoles }: { children: ReactNode; allowedR
 		return <UserRestrictionPage onAction={() => navigate('/dashboard', { replace: true })} />
 	}
 
-	return <>{children}</>
+	return (
+		<Suspense fallback={null}>
+			<ProtectedProviders>{children}</ProtectedProviders>
+		</Suspense>
+	)
 }
 
 const HomePage = lazyPreload(() => import('../pages/public/HomePage'))

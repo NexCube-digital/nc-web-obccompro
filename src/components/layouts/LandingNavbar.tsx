@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Heart, LayoutDashboard, LogIn, Menu, X } from 'lucide
 import TransitionLink, { navigateWithTransition } from '../common/TransitionLink'
 import { scrollToContact } from '../common/scrollToContact'
 import logo from '../../assets/logo/obclogo.webp'
+import logoMobile from '../../assets/logo/obclogo-mobile.webp'
 import internetIcon from '../../assets/icon/internet.svg'
 import shareIcon from '../../assets/icon/bagikan.svg'
 import { authService } from '../../services/auth'
@@ -56,6 +57,7 @@ function LandingNavbar() {
 	const langRef = useRef<HTMLDivElement>(null)
 	const navigate = useNavigate()
 	const { pathname } = useLocation()
+	const isMobileViewport = window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768
 	const isLoggedIn = Boolean(authService.getCurrentSession())
 	const closeMenu = () => setOpen(false)
 	const changeLanguage = (language: string) => {
@@ -173,7 +175,16 @@ function LandingNavbar() {
 							closeMenu()
 						}}
 					>
-						<img className="block h-[60px] w-[100px] object-contain" src={logo} alt="OBC" />
+						<img
+							className="block h-[60px] w-[100px] object-contain"
+							src={isMobileViewport ? logoMobile : logo}
+							width={100}
+							height={60}
+							loading="eager"
+							fetchPriority="high"
+							decoding="async"
+							alt="OBC"
+						/>
 					</TransitionLink>
 
 					{/* Menu tengah (desktop) */}

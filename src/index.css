@@ -87,6 +87,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
   }
 }
 
+@media (max-width: 767px) {
+  .hero-enter .hero-background-enter,
+  .hero-enter .hero-content-enter,
+  .hero-enter .hero-controls-enter {
+    animation: none;
+  }
+}
+
 /* Reveal section saat scroll: naik 24px + fade, easing lembut (ease-out expo) */
 .reveal-hidden {
   opacity: 0;
@@ -157,7 +165,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 @font-face {
   font-family: "Poppins";
-  src: url("./assets/font/Poppins/Poppins-Regular.woff2") format("truetype");
+  src: url("./assets/font/Poppins/Poppins-Regular-Latin.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -165,7 +173,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 @font-face {
   font-family: "Poppins";
-  src: url("./assets/font/Poppins/Poppins-Medium.woff2") format("truetype");
+  src: url("./assets/font/Poppins/Poppins-Medium-Latin.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -173,7 +181,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 @font-face {
   font-family: "Poppins";
-  src: url("./assets/font/Poppins/Poppins-SemiBold.woff2") format("truetype");
+  src: url("./assets/font/Poppins/Poppins-SemiBold-Latin.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -181,7 +189,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 @font-face {
   font-family: "Poppins";
-  src: url("./assets/font/Poppins/Poppins-Bold.woff2") format("truetype");
+  src: url("./assets/font/Poppins/Poppins-Bold-Latin.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -189,7 +197,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 @font-face {
   font-family: "Montserrat";
-  src: url("./assets/font/Montserrat/Montserrat-VariableFont_wght.woff2") format("truetype");
+  src: url("./assets/font/Montserrat/Montserrat-Latin.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -197,7 +205,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 @font-face {
   font-family: "Caveat";
-  src: url("./assets/font/Caveat/Caveat-Bold.woff2") format("truetype");
+  src: url("./assets/font/Caveat/Caveat-Bold-Latin.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;

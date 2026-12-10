@@ -4,11 +4,14 @@ import { ArrowUpRight, Play } from 'lucide-react'
 import ModalVideo from '../../../components/ui/modal/ModalVideo'
 import ImageLightbox from '../../../components/ui/modal/ImageLightbox'
 import lapangF2Image from '../../../assets/images/lapang/Lapang F1.webp'
+import lapangF2ImageMobile from '../../../assets/images/lapang/Lapang F1-mobile.webp'
 import sepakbola from '../../../assets/images/lapang/lapang-bola.webp'
 import lapangF1Image from '../../../assets/images/lapang/Lapang F2.webp'
+import lapangF1ImageMobile from '../../../assets/images/lapang/Lapang F2-mobile.webp'
 import billiardImage from '../../../assets/images/lapang/Meja Billiard.webp'
 import tenismeja from '../../../assets/images/lapang/pingpong.webp'
 import academyRedImage from '../../../assets/images/lapang/academy.webp'
+import academyRedImageMobile from '../../../assets/images/lapang/academy-mobile.webp'
 import pickeball from '../../../assets/images/lapang/pickebal2.webp'
 import volleyballIcon from '../../../assets/icon/iconstack.io - (Volleyball 2).svg'
 import basketballIcon from '../../../assets/icon/iconstack.io - (Ic Fluent Sport Basketball 24 Filled).svg'
@@ -20,6 +23,7 @@ import baseballCapIcon from '../../../assets/icon/iconstack.io - (Baseball Cap F
 
 export type SportCardProps = {
 	image: string
+	mobileImage?: string
 	badge: string // label kiri atas
 	icon: React.ReactNode // ikon kecil kanan atas
 	items: string[] // list bullet di bawah gambar
@@ -29,7 +33,7 @@ export type SportCardProps = {
 	price?: string // teks harga yang muncul saat hover (opsional)
 }
 
-function SportCard({ image, badge, icon, items, videoUrl, onCardClick, imgHeight = 'h-[230px]', price }: SportCardProps) {
+function SportCard({ image, mobileImage, badge, icon, items, videoUrl, onCardClick, imgHeight = 'h-[230px]', price }: SportCardProps) {
 	const { t } = useTranslation()
 	return (
 		
@@ -50,13 +54,16 @@ function SportCard({ image, badge, icon, items, videoUrl, onCardClick, imgHeight
 			<div className={`relative w-full ${imgHeight}`}>
 				{/* Pembungkus overflow-hidden hanya untuk gambar, supaya lipatan badge tidak terpotong */}
 				<div className="h-full w-full overflow-hidden rounded-t-2xl">
-					<img
-						className="h-full w-full scale-[1.025] object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-100"
-						src={image}
-						alt={badge}
-						loading="lazy"
-						decoding="async"
-					/>
+					<picture className="block h-full w-full">
+						{mobileImage && <source media="(max-width: 768px)" srcSet={mobileImage} />}
+						<img
+							className="h-full w-full scale-[1.025] object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-100"
+							src={image}
+							alt={badge}
+							loading="lazy"
+							decoding="async"
+						/>
+					</picture>
 				</div>
 
 				
@@ -109,6 +116,7 @@ function SportCard({ image, badge, icon, items, videoUrl, onCardClick, imgHeight
 const sportRow1: SportCardProps[] = [
 	{
 		image: lapangF2Image,
+		mobileImage: lapangF2ImageMobile,
 		badge: 'Lapang F2 -  1 Olahraga di 1 waktu',
 		icon: <img src={volleyballIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
 		items: ['Futsal 1', 'Badminton', 'Pickleball'],
@@ -116,6 +124,7 @@ const sportRow1: SportCardProps[] = [
 	},
 	{
 		image: lapangF1Image,
+		mobileImage: lapangF1ImageMobile,
 		badge: 'Lapang F2 -  1 Olahraga di 1 waktu',
 		icon: <img src={basketballIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
 		items: ['Futsal 2', 'Basket'],
@@ -149,6 +158,7 @@ const sportRow2: SportCardProps[] = [
 	},
 	{
 		image: academyRedImage,
+		mobileImage: academyRedImageMobile,
 		badge: 'OBC Academy',
 		icon: <img src={baseballCapIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
 		items: ['L/P Usia 6-16 Tahun', 'Free Trial 2X'],

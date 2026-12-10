@@ -2,15 +2,19 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { scrollToContact } from '../../../components/common/scrollToContact'
 import billiardImage from '../../../assets/images/lapang/Meja Billiard.webp'
+import billiardImageMobile from '../../../assets/images/lapang/Meja Billiard-mobile.webp'
 import courtOneImage from '../../../assets/images/lapang/Lapang F1.webp'
+import courtOneImageMobile from '../../../assets/images/lapang/Lapang F1-mobile.webp'
 import courtTwoImage from '../../../assets/images/lapang/Lapang F2.webp'
+import courtTwoImageMobile from '../../../assets/images/lapang/Lapang F2-mobile.webp'
 import guestHouseImage from '../../../assets/images/unit-bisnis/fasilitas-guest/fas2.webp'
+import guestHouseImageMobile from '../../../assets/images/unit-bisnis/fasilitas-guest/fas2-mobile.webp'
 
 const heroSlides = [
-	{ key: 'obc', image: billiardImage, primaryLink: 'https://sport.obcgroup.id/', secondaryLink: '#layanan' },
-	{ key: 'sportCenter', image: courtOneImage, primaryLink: 'https://sport.obcgroup.id/', secondaryLink: '#fasilitas' },
-	{ key: 'eventSpace', image: courtTwoImage, primaryLink: '#event-space', secondaryLink: '#kontak' },
-	{ key: 'guestHouse', image: guestHouseImage, primaryLink: '#kontak', secondaryLink: '#layanan' },
+	{ key: 'obc', image: billiardImage, imageMobile: billiardImageMobile, width: 1448, height: 1086, primaryLink: 'https://sport.obcgroup.id/', secondaryLink: '#layanan' },
+	{ key: 'sportCenter', image: courtOneImage, imageMobile: courtOneImageMobile, width: 1440, height: 1078, primaryLink: 'https://sport.obcgroup.id/', secondaryLink: '#fasilitas' },
+	{ key: 'eventSpace', image: courtTwoImage, imageMobile: courtTwoImageMobile, width: 1086, height: 1448, primaryLink: '#event-space', secondaryLink: '#kontak' },
+	{ key: 'guestHouse', image: guestHouseImage, imageMobile: guestHouseImageMobile, width: 1360, height: 765, primaryLink: '#kontak', secondaryLink: '#layanan' },
 ] as const
 
 export default function Hero() {
@@ -23,22 +27,26 @@ export default function Hero() {
 			title: t(`${key}.title`),
 			description: t(`${key}.description`),
 			image: slide.image,
+			imageMobile: slide.imageMobile,
+							width: slide.width,
+							height: slide.height,
 			primaryBtn: { text: t(`${key}.primaryBtn`), link: slide.primaryLink },
 			secondaryBtn: { text: t(`${key}.secondaryBtn`), link: slide.secondaryLink },
 		}
 	})
 	const activeHeroSlide = translatedHeroSlides[heroIndex]
 	const nextHeroIndex = translatedHeroSlides.length > 0 ? (heroIndex + 1) % translatedHeroSlides.length : 0
+	const isMobile = window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768
 
 	useEffect(() => {
-		if (translatedHeroSlides.length < 2) return
+		if (isMobile || translatedHeroSlides.length < 2) return
 		const advanceTimer = window.setTimeout(() => {
 			setPreviousHeroIndex(heroIndex)
 			setHeroIndex(nextHeroIndex)
 		}, 7000)
 
 		return () => window.clearTimeout(advanceTimer)
-	}, [heroIndex, nextHeroIndex, translatedHeroSlides.length])
+	}, [heroIndex, isMobile, nextHeroIndex, translatedHeroSlides.length])
 
 	useEffect(() => {
 		if (previousHeroIndex === null) return
@@ -74,23 +82,31 @@ export default function Hero() {
 			{/* Crossfade background images */}
 			{translatedHeroSlides.map((slide, index) => {
 				const isActive = index === heroIndex
-				const shouldLoad = isActive || index === previousHeroIndex || index === nextHeroIndex
+				const shouldLoad = isMobile
+					? isActive
+					: isActive || index === previousHeroIndex || index === nextHeroIndex
+
+				if (!shouldLoad) return null
 
 				return (
-					<img
-						key={index}
-						src={shouldLoad ? slide.image : undefined}
-						alt=""
-						loading={shouldLoad ? 'eager' : 'lazy'}
-						decoding="async"
-						fetchPriority={isActive && heroIndex === 0 ? 'high' : 'auto'}
-						className={`absolute inset-0 h-full w-full object-cover object-[center_68%] transition-opacity duration-1000 ease-in-out ${
-							index === 0 ? 'hero-background-enter' : ''
-						} ${
-							isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
-						}`}
-						aria-hidden={!isActive}
-					/>
+					<picture key={index} className="absolute inset-0 block">
+						<source media="(max-width: 768px)" srcSet={slide.imageMobile} />
+						<img
+							src={slide.image}
+							alt=""
+							width={slide.width}
+							height={slide.height}
+							loading={isActive ? 'eager' : 'lazy'}
+							decoding="async"
+							fetchPriority={isActive && heroIndex === 0 ? 'high' : 'auto'}
+							className={`absolute inset-0 h-full w-full object-cover object-[center_68%] transition-opacity duration-1000 ease-in-out ${
+								index === 0 ? 'hero-background-enter' : ''
+							} ${
+								isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
+							}`}
+							aria-hidden={!isActive}
+						/>
+					</picture>
 				)
 			})}
 

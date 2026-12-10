@@ -1,9 +1,12 @@
 import { Suspense, lazy, useEffect, useRef, type ReactNode } from 'react'
+import { preload } from 'react-dom'
 
 import LandingNavbar from '../../components/layouts/LandingNavbar'
 import LandingFooter from '../../components/layouts/LandingFooter'
 import LazySection from '../../components/common/LazySectionHome'
 import ScrollReveal from '../../components/animation/ScrollReveal'
+import heroImage from '../../assets/images/lapang/Meja Billiard.webp'
+import heroImageMobile from '../../assets/images/lapang/Meja Billiard-mobile.webp'
 const loadHero = () => import('./home/Hero')
 const loadPromoBanner = () => import('./home/PromoBanner')
 const loadTentangKami = () => import('./home/TentangKami')
@@ -48,7 +51,6 @@ const HeroFallback = () => (
 
 /*
  * Memuat chunk section satu per satu saat browser idle (setelah hero tampil),
- * supaya saat user scroll, chunk sudah siap dan tidak ada jeda loading.
  */
 function usePreloadSections() {
 	useEffect(() => {
@@ -66,8 +68,10 @@ function usePreloadSections() {
 		const run = async () => {
 			await loadHero().catch(() => {})
 
-			// Hanya prefetch section yang paling relevan di awal.
-			// Ini menjaga performa tanpa membebani browser dengan preloading semua section sekaligus.
+			const isMobile = window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768
+			if (isMobile) return
+
+			// Desktop tetap prefetch beberapa section awal. Mobile menunggu dekat viewport.
 			for (const load of sectionLoaders.slice(0, 3)) {
 				if (cancelled) return
 				await new Promise<void>((resolve) => schedule(resolve))
@@ -96,6 +100,7 @@ function SmoothImages({ children }: { children: ReactNode }) {
 		if (!root) return
 
 		const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+		const isMobile = window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768
 		const handled = new WeakSet<HTMLImageElement>()
 		const timers: number[] = []
 
@@ -105,8 +110,8 @@ function SmoothImages({ children }: { children: ReactNode }) {
 
 			img.decoding = 'async'
 
-			// Gambar yang sudah siap tidak perlu diapa-apakan
-			if (prefersReduced || (img.complete && img.naturalWidth > 0)) return
+			// Mobile tidak perlu fade DOM + MutationObserver; tampilkan gambar langsung.
+			if (isMobile || prefersReduced || (img.complete && img.naturalWidth > 0)) return
 
 			img.style.opacity = '0'
 			img.style.transition = `opacity ${IMAGE_FADE_MS}ms ${IMAGE_FADE_EASING}`
@@ -118,7 +123,6 @@ function SmoothImages({ children }: { children: ReactNode }) {
 				// Frame berikutnya supaya opacity 0 sempat dirender sebelum fade dimulai
 				requestAnimationFrame(() => {
 					img.style.opacity = ''
-					// Kembalikan transition bawaan (mis. hover scale) setelah fade selesai
 					timers.push(
 						window.setTimeout(() => {
 							img.style.transition = ''
@@ -135,6 +139,8 @@ function SmoothImages({ children }: { children: ReactNode }) {
 		}
 
 		root.querySelectorAll('img').forEach(prepare)
+
+		if (isMobile) return () => {}
 
 		// Tangkap gambar yang baru muncul belakangan (komponen lazy / render ulang)
 		const observer = new MutationObserver((mutations) => {
@@ -161,13 +167,6 @@ function SmoothImages({ children }: { children: ReactNode }) {
 	)
 }
 
-/*
- * Satu pembungkus untuk semua section:
- * LazySection (render saat mendekati layar)
- *  -> Suspense (loading chunk tidak menyembunyikan halaman lain)
- *  -> ScrollReveal (fade + naik halus saat masuk layar)
- *  -> SmoothImages (gambar fade-in setelah di-decode)
- */
 function Section({ minHeight, className = '', children }: { minHeight: number; className?: string; children: ReactNode }) {
 	return (
 		<LazySection minHeight={minHeight} className={className}>
@@ -181,6 +180,8 @@ function Section({ minHeight, className = '', children }: { minHeight: number; c
 }
 
 function HomePage() {
+	const isMobile = window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768
+	preload(isMobile ? heroImageMobile : heroImage, { as: 'image', fetchPriority: 'high' })
 	usePreloadSections()
 
 	return (
@@ -195,7 +196,7 @@ function HomePage() {
 				</Suspense>
 
 				{/* 2. Promo Banner */}
-				<Section minHeight={200}>
+				<Section minHeight={isMobile ? 281 : 477}>
 					<PromoBanner />
 				</Section>
 

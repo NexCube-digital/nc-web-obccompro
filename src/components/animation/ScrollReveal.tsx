@@ -27,19 +27,19 @@ export default function ScrollReveal({
 	className = '',
 }: ScrollRevealProps) {
 	const ref = useRef<HTMLDivElement>(null)
-	const [state, setState] = useState<RevealState>('hidden')
+	const shouldShowImmediately =
+		typeof window !== 'undefined' &&
+		(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+			(window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768) ||
+			!('IntersectionObserver' in window))
+	const [state, setState] = useState<RevealState>(shouldShowImmediately ? 'done' : 'hidden')
 
 	useEffect(() => {
 		const element = ref.current
 		if (!element) return
 
-		const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
-		// Tanpa animasi: reduced motion atau browser tanpa IntersectionObserver
-		if (prefersReduced || !('IntersectionObserver' in window)) {
-			setState('done')
-			return
-		}
+		// Tanpa animasi: mobile, reduced motion, atau browser tanpa IntersectionObserver
+		if (shouldShowImmediately) return
 
 		let raf1 = 0
 		let raf2 = 0
@@ -63,7 +63,7 @@ export default function ScrollReveal({
 			cancelAnimationFrame(raf1)
 			cancelAnimationFrame(raf2)
 		}
-	}, [])
+	}, [shouldShowImmediately])
 
 	const stateClass =
 		state === 'hidden' ? 'reveal-hidden' : state === 'showing' ? 'reveal-show' : ''

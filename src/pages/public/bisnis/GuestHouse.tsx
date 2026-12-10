@@ -28,6 +28,8 @@ import galleryImage5 from '../../../assets/images/unit-bisnis/fasilitas-guest/fa
 import galleryImage6 from '../../../assets/images/unit-bisnis/villa.webp'
 import galleryImage7 from '../../../assets/images/unit-bisnis/fasilitas-guest/fas7.webp'
 import galleryImage8 from '../../../assets/images/unit-bisnis/fasilitas-guest/fas8.webp'
+import galleryImage3Mobile from '../../../assets/images/unit-bisnis/fasilitas-guest/fas3-mobile.webp'
+import galleryImage4Mobile from '../../../assets/images/unit-bisnis/fasilitas-guest/fas4-mobile.webp'
 
 interface RoomType {
 	name: string
@@ -83,6 +85,7 @@ const GALLERY_IMAGES = [
 	galleryImage7,
 	galleryImage8,
 ]
+const GALLERY_MOBILE_IMAGES = [undefined, undefined, galleryImage3Mobile, galleryImage4Mobile]
 
 function GuestHousePage() {
 	const { t } = useTranslation()
@@ -101,6 +104,11 @@ function GuestHousePage() {
 				<img
 					src={heroImage}
 					alt="Fasad OBC Guest House"
+					width={1117}
+					height={1409}
+					loading="eager"
+					fetchPriority="high"
+					decoding="async"
 					className="hero-background-enter absolute inset-0 h-full w-full object-cover object-top min-[412px]:max-[499px]:object-[50%_35%] min-[500px]:max-[767px]:object-[50%_45%] md:object-center"
 				/>
 
@@ -266,6 +274,7 @@ function GuestHousePage() {
 
 			<UnitGallery
 				images={GALLERY_IMAGES}
+				mobileImages={GALLERY_MOBILE_IMAGES}
 				unitName="OBC Guest House"
 				badge={t('units.guestHouse.galleryBadge')}
 				title={t('units.guestHouse.galleryTitle')}
