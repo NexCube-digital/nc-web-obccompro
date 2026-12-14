@@ -68,7 +68,8 @@ export default function CmsSectionForm({ section, pages, fixedType, onCancel, on
 				await cmsSectionService.updateSection(section.id, payload);
 				toast.success("Section berhasil diperbarui.");
 			} else {
-				const { status: _status, ...createPayload } = payload;
+				const createPayload = { ...payload };
+				delete createPayload.status;
 				await cmsSectionService.createSection(createPayload);
 				toast.success("Section berhasil dibuat.");
 			}

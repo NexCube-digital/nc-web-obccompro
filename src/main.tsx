@@ -13,6 +13,11 @@ const queryClient = new QueryClient({
   },
 })
 
+const mobileHomeHeroPreload = document.getElementById('mobile-home-hero-preload')
+if (location.pathname === '/' && window.matchMedia('(max-width: 767px)').matches) {
+  mobileHomeHeroPreload?.setAttribute('media', '(max-width: 767px)')
+}
+
 const mountApp = async () => {
   const [, { default: App }] = await Promise.all([import('./i18n'), import('./App.tsx')])
   createRoot(document.getElementById('root')!).render(

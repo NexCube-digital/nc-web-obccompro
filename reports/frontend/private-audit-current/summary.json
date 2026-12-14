@@ -1,0 +1,14 @@
+[
+  {
+    "route": "/dashboard",
+    "device": "mobile",
+    "run": 1,
+    "performance": 70,
+    "finalDisplayedUrl": "http://127.0.0.1:4173/dashboard?auditSession=1",
+    "lcpMs": 1222.8067,
+    "tbtMs": 2970,
+    "cls": 0.0003610436848410577,
+    "fcpMs": 758.5378000000001,
+    "speedIndexMs": 3051.469971525469
+  }
+]

@@ -68,7 +68,7 @@ export default function StaffAuthBridge() {
 			}
 
 			try {
-				storeAuthSession(message.session, message.rememberMe === true);
+				storeAuthSession(message.session);
 				stopHandshake();
 				opener.postMessage({ type: "OBC_STAFF_SESSION_STORED" }, event.origin);
 				window.close();

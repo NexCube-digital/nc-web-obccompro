@@ -91,10 +91,6 @@ export default function Kontak() {
 	const [tab, setTab] = useState<Tab>("Semua");
 	const [page, setPage] = useState(1);
 
-	useEffect(() => {
-		loadContacts();
-	}, []);
-
 	const loadContacts = async () => {
 		try {
 			setLoading(true);
@@ -117,6 +113,10 @@ export default function Kontak() {
 			setLoading(false);
 		}
 	};
+
+	useEffect(() => {
+		void loadContacts();
+	}, []);
 
 	const counts = useMemo(
 		() => ({

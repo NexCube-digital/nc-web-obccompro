@@ -16,9 +16,7 @@ type LazySectionProps = {
 export default function LazySection({
 	minHeight = 400,
 	className = '',
-	rootMargin = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
-		? '250px 0px'
-		: '700px 0px',
+	rootMargin = '700px 0px',
 	children,
 }: LazySectionProps) {
 	const ref = useRef<HTMLDivElement>(null)

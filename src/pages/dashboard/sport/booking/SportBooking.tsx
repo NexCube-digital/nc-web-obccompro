@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import DashboardLayout from "../../components/layouts/DashboardLayout";
@@ -20,9 +20,13 @@ export default function SportBooking() {
   useEffect(() => {
     let active = true;
     courtService.getResources()
-      .then((items) => { if (active) setResources(items); })
+      .then((items) => {
+        if (active) startTransition(() => setResources(items));
+      })
       .catch((error: unknown) => { if (active) toast.error(error instanceof Error ? error.message : "Data lapang gagal dimuat."); })
-      .finally(() => { if (active) setResourcesLoading(false); });
+      .finally(() => {
+        if (active) startTransition(() => setResourcesLoading(false));
+      });
     return () => { active = false; };
   }, []);
 

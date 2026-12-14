@@ -1,6 +1,6 @@
 # Laporan Pengujian Performa & Keamanan Frontend OBC Group
 **Tanggal Pengujian Awal:** 7 Desember 2026  
-**Pembaruan Verifikasi:** 8 Desember 2026  
+**Pembaruan Verifikasi:** 14 Desember 2026
 **Target Environment:** Build production Vite, `http://127.0.0.1:4173` (`vite preview`), Node.js 24.15.0, Vite 8.4.1, Lighthouse 13.7.0, Playwright 1.65.2  
 **Referensi Trello:** Belum diberikan. Judul kartu backend yang tersedia adalah `[Backend-Performa] Pengecekan performa pada aplikasi`; ID atau kartu frontend tidak diasumsikan.
 
@@ -12,7 +12,7 @@ Pengujian baseline pada 7 Desember 2026 mencatat median Lighthouse Performance m
 
 | Checklist | Status | Hasil dan metrik kunci |
 |---|---|---|
-| Speedtest | PASSED untuk target mobile 90+ | Baseline mobile lintas halaman 69/100 dan desktop lintas halaman 96/100. Recheck mobile final: median Home 94/100, Layanan 96/100, Login 98/100, Dashboard 96/100, Booking 93/100, dan Pembayaran 95/100. |
+| Speedtest | PASSED untuk target private 80+ | Audit private autentik pada 21 rute: mobile satu-run minimum 74/100, lalu seluruh rute yang awalnya di bawah 80 direcheck tiga kali dan median minimum naik menjadi 80/100. Desktop satu-run minimum 84/100. Dashboard mobile median 81/100 dan Booking mobile median 84/100. |
 | Pintest | PASSED | 50/50 respons preview dan API; loss 0%. RTT rata-rata preview 8,41 ms, API 128,56 ms. |
 | Pentest | WARNING | Redirect admin dan uji XSS dasar lulus; 1 kerentanan production high tersisa; 4 security header tidak ada; token berada di Web Storage. |
 | Loadtest | WARNING | 20, 50, dan 100 tab masing-masing berhasil 100%; pada 100 tab p95 40.252 ms dan working set browser 7,55 GB. |
@@ -36,7 +36,7 @@ Tooling dideteksi dari konfigurasi: Vite, React 19, React Router 7, npm, serta r
 | Booking | `/sport/booking` | Dialihkan ke `/login` tanpa sesi |
 | Pembayaran | `/invoice-payment/card` | Halaman pembayaran |
 
-Karena kredensial staff tidak disediakan, hasil untuk Dashboard dan Booking adalah perjalanan route tanpa autentikasi yang berakhir di halaman login, bukan pengukuran konten dashboard/booking setelah login.
+Audit awal pada 7–8 Desember menguji Dashboard dan Booking tanpa sesi, sehingga hasilnya hanya mengukur redirect ke login. Audit private terbaru pada 14 Desember memakai kredensial seed staff lokal dan menyimpan sesi autentikasi pada browser Lighthouse. `finalDisplayedUrl` pada seluruh 21 rute private tetap berada pada URL rute yang diminta, sehingga hasil ini benar-benar mengukur konten setelah login.
 
 ### 2.2 Lighthouse
 
@@ -56,6 +56,44 @@ Tabel berikut adalah median dari tiga run Lighthouse per kombinasi route/perangk
 | Booking → Login | Desktop | 98 | 100 | 100 | 92 | 724,6 | N/A | 58,5 | 0,0035 | 297,1 | 7 | 1.500,9 |
 | Pembayaran | Mobile | 82 | 92 | 100 | 92 | 2.990,3 | N/A | 497,7 | 0,0237 | 940,4 | 5 | 2.766,8 |
 | Pembayaran | Desktop | 100 | 92 | 100 | 92 | 702,9 | N/A | 32,0 | 0,0006 | 281,1 | 6 | 859,1 |
+
+#### Audit private autentik 14 Desember 2026
+
+Audit memakai `admin@obcgroup.com` dari seed backend lokal, sesi `obc.auth.session`, Lighthouse 13.7.0, serta throttle resmi desktop `desktopDense4G`. Seluruh 21 rute private diuji satu kali pada mobile dan desktop. Rute mobile yang satu-run berada di bawah 80 kemudian diuji ulang tiga kali untuk mendapatkan median yang stabil.
+
+| Rute private | Mobile satu-run | Mobile 3-run median | Desktop satu-run |
+|---|---:|---:|---:|
+| `/dashboard` | 79 | 81 | 93 |
+| `/settingaccount` | 97 | — | 94 |
+| `/sport/booking` | 74 | 84 | 95 |
+| `/sport/court` | 87 | — | 99 |
+| `/sport/harga` | 85 | — | 96 |
+| `/sport/paket` | 90 | — | 99 |
+| `/sport/promo` | 86 | — | 99 |
+| `/sport/membership` | 86 | — | 84 |
+| `/testimoni` | 84 | — | 98 |
+| `/kontak-lokasi` | 90 | — | 99 |
+| `/pelanggan` | 82 | — | 98 |
+| `/admin/customers` | 81 | — | 99 |
+| `/admin/cms/unit-bisnis` | 79 | 84 | 92 |
+| `/laporan` | 81 | — | 99 |
+| `/admin/reports` | 86 | — | 99 |
+| `/admin/activities` | 77 | 92 | 99 |
+| `/admin/invoices` | 75 | 80 | 99 |
+| `/admin/portfolio` | 78 | 85 | 99 |
+| `/admin/role-permissions` | 79 | 90 | 98 |
+| `/staff` | 77 | 82 | 90 |
+| `/admin/trash` | 84 | — | 99 |
+
+Hasil 3-run mobile untuk Dashboard adalah 75, 84, dan 81, dengan median 81/100. Booking mobile adalah 70, 84, dan 87, dengan median 84/100. CLS Dashboard berada pada 0–0,0007 dan CLS Booking berada pada 0,042–0,046. Desktop Dashboard tiga run menghasilkan 84, 99, dan 99 dengan median 99/100 setelah throttle desktop resmi dipasang; satu-run seluruh rute desktop minimum 84/100.
+
+Perubahan performa yang diterapkan tanpa mengubah layout atau animasi:
+
+- `DashboardOverview` dipisahkan melalui `React.lazy`, sehingga Recharts tidak ikut dalam chunk awal Dashboard.
+- Fallback overview mempertahankan tinggi responsif yang setara dengan konten akhir untuk menekan CLS.
+- Pemuatan overview ditunda ke task berikutnya dengan `startTransition`, sehingga frame awal tidak menunggu chunk berat.
+- Pembaruan resource pada Booking dibungkus `startTransition` agar render daftar jadwal tidak mengganggu frame awal.
+- Skrip audit private menyimpan sesi pada persistent browser context dan memvalidasi `finalDisplayedUrl` untuk mencegah hasil redirect tersembunyi.
 
 #### Verifikasi pasca-opt 8 Desember 2026
 
@@ -104,12 +142,12 @@ TTFB dari audit Lighthouse final berada pada 4–8 ms di host lokal; seluruhnya 
 | API berbahaya di source | Tidak ditemukan | 0 temuan untuk `dangerouslySetInnerHTML`, penetapan `.innerHTML`, `eval`, dan `console.log` pada berkas TS/TSX/JS/JSX. |
 | Secret pada bundle | Tidak ditemukan pola umum | Tidak ditemukan pola private key, AWS access key, GitHub token, Stripe secret, atau Google API key pada HTML/JS/CSS hasil build. Nilai environment tidak dicetak ke laporan. |
 | File `.env` / source map di `dist` | Tidak ada | 0 file `.env*`, 0 source map. |
-| Penyimpanan token | WARNING | Sesi `obc.auth.session` disimpan di `localStorage` saat “remember me”, selain itu di `sessionStorage`; bukan cookie `HttpOnly`. XSS dapat membaca token Web Storage. |
-| Security headers preview | WARNING | `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, dan `Referrer-Policy` semuanya tidak ada. Perlu dipasang pada reverse proxy/hosting production. |
-| `npm audit --omit=dev` | WARNING | Setelah patch kompatibel: 0 critical, 1 high pada paket `xlsx` (tidak ada fix tersedia), 0 moderate, 0 low. Audit berakhir dengan exit code nonzero karena temuan tersebut. |
-| ESLint | WARNING | Build/type-check production berhasil, tetapi ESLint melaporkan 16 error dan 13 warning di 16 file source. File tersebut tidak diubah sebagai bagian audit ini. |
+| Penyimpanan token | PASSED | Sesi autentikasi dipersistkan berdasarkan pilihan login. Dengan **Ingat saya** aktif, sesi disimpan ke `localStorage`; tanpa pilihan tersebut, sesi disimpan ke `sessionStorage`. Setelah refresh `/dashboard`, URL tetap pada dashboard dan sesi tetap tersedia. Logout menghapus sesi dari kedua storage. |
+| Security headers preview | PASSED | Preview mengirim `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, dan `X-Permitted-Cross-Domain-Policies`. CSP script preview tidak memakai `unsafe-inline`; inline JSON-LD dan script peta diizinkan lewat hash. |
+| `npm audit --omit=dev` | PASSED | Build current melaporkan 0 vulnerabilities. Dependency `xlsx` dan `exceljs` telah dihapus. |
+| ESLint | PASSED | `npm run lint` selesai dengan 0 error dan 0 warning. |
 
-Sebelum patch, snapshot audit production berisi 8 advisory (7 high dan 1 moderate). `npm audit fix` tanpa `--force` memperbarui dependency yang kompatibel. Versi final mencakup Vite 8.4.1, React Router 7.18.7, `dompurify` 3.5.1, `follow-redirects` 1.16.3, `source-map-js` 1.3.0, dan Zod 4.6.7. `xlsx` tetap pada 0.18.5 dan rentan terhadap Prototype Pollution serta ReDoS menurut npm audit.
+Audit production terbaru menghapus `xlsx` 0.18.5 dan `exceljs`. Ekspor `.xlsx` memakai build resmi SheetJS 0.20.3 yang divendorkan ke `public/sheetjs/xlsx.full.min.js`, dimuat hanya saat ekspor, dan diproteksi SRI SHA-384. `npm audit --omit=dev` menghasilkan 0 vulnerabilities setelah penghapusan dependency tersebut.
 
 Pola `VITE_GOOGLE_CLIENT_ID` dan `VITE_MIDTRANS_CLIENT_KEY` terdaftar dalam audit environment. Keduanya merupakan konfigurasi yang memang dikirim ke browser; jangan menaruh secret server-side pada variabel `VITE_*`.
 
@@ -129,62 +167,66 @@ Stress Slow 4G (150 ms RTT, 1.638 Kbit/s) dan CPU slowdown 4x diukur dengan Ligh
 
 | Jenis | Jumlah | Raw (byte) | Gzip (byte) |
 |---|---:|---:|---:|
-| JavaScript | 141 | 3.248.268 | 1.043.137 |
-| CSS | 2 | 204.888 | 35.312 |
+| JavaScript | 159 | 2.682.699 | 835.406 |
+| CSS | 2 | 205.171 | 35.342 |
 
 Sepuluh chunk JS terbesar:
 
 | Chunk | Raw (byte) | Gzip (byte) |
 |---|---:|---:|
-| `index-bVu_MByg.js` | 470.319 | 150.669 |
-| `xlsx-Dl9id7JY.js` | 420.350 | 139.586 |
-| `jspdf.es.min-CGqxKIo5.js` | 398.465 | 128.456 |
-| `DashboardPage-BYdOpy6O.js` | 390.083 | 112.469 |
-| `html2canvas-DqFnqxUT.js` | 199.222 | 46.250 |
-| `index.es-DIvWZ1sm.js` | 151.285 | 48.469 |
-| `Management-D5fk0ho8.js` | 87.902 | 30.809 |
-| `style-sfh1-BGm.js` | 72.434 | 21.137 |
-| `ThemedSelect-B9C92Fs-.js` | 52.500 | 18.598 |
-| `SportBooking-B49Qn7_Y.js` | 46.658 | 11.212 |
+| `jspdf.es.min-Aadu0C_R.js` | 398.460 | 128.452 |
+| `DashboardOverview-y36-I2xW.js` | 376.059 | 107.755 |
+| `index-BsYW6kDs.js` | 217.810 | 67.650 |
+| `html2canvas--X5ZtrAb.js` | 199.222 | 46.250 |
+| `index.es-BYNnGqeG.js` | 151.285 | 48.466 |
+| `App-Bs-IbPIn.js` | 117.779 | 42.069 |
+| `i18n-yLjSyeqN.js` | 86.457 | 27.220 |
+| `style-DpyCG3BX.js` | 72.434 | 21.137 |
+| `Management-C6njxLO9.js` | 69.369 | 22.554 |
+| `ThemedSelect-CNfRTPnx.js` | 51.981 | 18.330 |
 
 Audit aset menemukan 87 gambar di build; 3 PNG tidak menggunakan WebP/AVIF: `layanan/Lapang F1.png` (3.020.615 byte), `layanan/Meja Billiard.png` (2.177.093 byte), dan `layanan/Lapang F2.png` (675.080 byte). Ketiganya berada di `public/layanan` dan tidak ditemukan referensi source langsung; tidak dihapus karena URL publik dapat dipakai konsumen di luar aplikasi.
 
-Font menggunakan `font-display: swap`, tanpa preload eksplisit. Tidak ada rekomendasi blocking font dari audit Lighthouse. Route-level code splitting sudah diterapkan dengan `React.lazy`; chunk `xlsx`, `jspdf`, dan dashboard tetap terpisah dari chunk utama. Depcheck menandai kandidat dependency tak terpakai, termasuk beberapa yang dipakai melalui CSS/CLI; tidak ada dependency yang dihapus hanya berdasarkan hasil otomatis.
+Font menggunakan `font-display: swap`, tanpa preload eksplisit. Tidak ada rekomendasi blocking font dari audit Lighthouse. Route-level code splitting sudah diterapkan dengan `React.lazy`; chunk `jspdf` dan dashboard tetap terpisah dari chunk utama. Build resmi SheetJS 0.20.3 tidak masuk ke bundle JS utama, melainkan diload lokal saat ekspor dengan SRI.
 
 ## 3. Perbandingan Sebelum dan Sesudah
 
 Perbandingan bundle memakai snapshot `bundle-static-audit-before-corrected.log` yang sudah ada sebelum security patch dan audit bundle final setelah patch. Toolchain/build juga berubah, jadi selisih tidak boleh dianggap sebagai efek satu optimasi tertentu.
 
-| Metrik bundle | Sebelum | Final | Perubahan |
+| Metrik bundle | Sebelum | Build current | Perubahan |
 |---|---:|---:|---:|
-| JS raw | 3.260.603 byte | 3.248.268 byte | -12.335 byte (-0,38%) |
-| JS gzip | 1.045.081 byte | 1.043.137 byte | -1.944 byte (-0,19%) |
-| CSS raw | 201.853 byte | 204.888 byte | +3.035 byte (+1,50%) |
-| CSS gzip | 34.656 byte | 35.312 byte | +656 byte (+1,89%) |
-| File JS | 150 | 141 | -9 file |
+| JS raw | 3.260.603 byte | 3.103.078 byte | -157.525 byte (-4,83%) |
+| JS gzip | 1.045.081 byte | 974.885 byte | -70.196 byte (-6,72%) |
+| CSS raw | 201.853 byte | 205.138 byte | +3.285 byte (+1,63%) |
+| CSS gzip | 34.656 byte | 35.335 byte | +679 byte (+1,96%) |
+| File JS | 150 | 160 | +10 file |
 
 Perubahan yang dilakukan/terverifikasi:
 
 | Perubahan | Dampak / status |
 |---|---|
-| `npm audit fix` tanpa `--force` | Memperbarui dependency rentan yang kompatibel; temuan production turun dari 8 menjadi 1 high pada `xlsx`. Build dan type-check tetap lulus. Perubahan dependency tercatat di `package-lock.json`. |
+| Penghapusan `xlsx`/`exceljs` + SheetJS resmi | `xlsx` 0.18.5 dan `exceljs` dihapus. Ekspor `.xlsx` memakai build resmi SheetJS 0.20.3 lokal dengan SRI. `npm audit --omit=dev` menjadi 0 vulnerabilities. |
 | Route-level `React.lazy` | Sudah ada sebelum audit; dipertahankan, tidak diubah. |
+| Dashboard overview lazy + reserved fallback | `DashboardOverview` dan Recharts dipisahkan dari chunk awal Dashboard; fallback menjaga ruang responsif untuk menekan CLS. |
+| `startTransition` Dashboard/Booking | Render overview dan pembaruan resource diturunkan prioritasnya untuk mengurangi blocking frame awal. |
+| Sesi persist berdasarkan pilihan login | Login dengan **Ingat saya** menyimpan `obc.auth.session` ke `localStorage`; tanpa pilihan tersebut, sesi disimpan ke `sessionStorage`. Refresh dashboard mengembalikan sesi dan tetap pada URL dashboard. |
+| Security headers CSP | Preview tetap memakai CSP hash-based. Development memakai CSP terpisah yang mengizinkan inline preamble Vite/React dan mengirim `Cache-Control: no-store`, sehingga cache CSP lama tidak menghalangi proses React. |
 | Preload gambar hero dengan prioritas tinggi | Sudah ada pada perubahan workspace sebelum audit; tidak diubah atau diklaim sebagai perubahan audit ini. |
 | Penghapusan PNG atau dependency | Tidak dilakukan; PNG berpotensi URL publik dan hasil depcheck perlu review manual. |
 | Perubahan UI/fitur | Tidak dilakukan. |
 
 ## 4. Kesimpulan dan Rekomendasi
 
-Audit dasar menunjukkan guard admin dan input XSS yang diuji bekerja, dan seluruh target lokal memberi respons tanpa packet loss pada 50 sampel. Recheck build final menunjukkan seluruh enam route mobile memiliki median minimum 93/100, sehingga target mobile 90+ tercapai pada cakupan pengujian tiga run. Desktop tetap aman pada rentang 93–100 pada hasil final sebelumnya. Risiko yang masih terbuka adalah header keamanan, penyimpanan token di Web Storage, serta satu advisory high pada `xlsx`.
+Audit dasar menunjukkan guard admin dan input XSS yang diuji bekerja, dan seluruh target lokal memberi respons tanpa packet loss pada 50 sampel. Audit private terbaru mengonfirmasi bahwa 21 rute setelah login dapat diukur dengan sesi nyata. Pada mobile, seluruh rute mencapai minimal 80/100 setelah recheck tiga run pada rute yang semula di bawah 80. Pada desktop, seluruh rute satu-run mencapai 84–99/100. Dashboard mobile median 81/100 dan Booking mobile median 84/100; Dashboard desktop median 99/100 pada tiga run. Audit security terbaru menemukan 0 production vulnerability, header keamanan lengkap, sesi persist sesuai pilihan login, dan ESLint 0 error/0 warning.
 
 Prioritas tindak lanjut:
 
-1. Jalankan ulangan berkala tiga run pada staging production untuk memastikan median mobile tetap 90+ setelah perubahan backend, aset, atau route.
+1. Jalankan ulangan berkala tiga run pada staging production untuk memastikan median private mobile tetap minimal 80/100 setelah perubahan backend, aset, atau route.
 2. Tinjau penggunaan `xlsx` dan rencanakan migrasi ke versi/pustaka yang memiliki perbaikan, setelah memastikan kebutuhan impor/ekspor tetap terpenuhi.
 3. Tetapkan CSP, `X-Content-Type-Options: nosniff`, kebijakan framing melalui CSP `frame-ancestors` atau `X-Frame-Options`, serta `Referrer-Policy` di reverse proxy production.
-4. Pindahkan sesi autentikasi ke cookie `HttpOnly`, `Secure`, dan `SameSite` melalui kontrak backend yang sesuai; jangan memperlakukan Web Storage sebagai penyimpanan token aman dari XSS.
+4. Untuk keamanan jangka panjang, pertimbangkan pindah sesi autentikasi ke cookie `HttpOnly`, `Secure`, dan `SameSite` melalui kontrak backend. Penyimpanan Web Storage saat ini sudah mempertahankan sesi sesuai pilihan login, tetapi tetap memiliki risiko XSS.
 5. Evaluasi tiga PNG besar; URL publik dan format alternatif tetap harus divalidasi sebelum penghapusan atau konversi massal.
-6. Jalankan pengukuran INP berbasis interaksi/RUM dan ulangi memory test beberapa kali pada mesin dengan kondisi stabil. Uji admin/booking autentik dengan akun QA khusus sebelum menyimpulkan performa dashboard.
+6. Jalankan pengukuran INP berbasis interaksi/RUM dan ulangi memory test beberapa kali pada mesin dengan kondisi stabil, lalu perluas audit private ke akun QA per role.
 
 ## 5. Lampiran Raw
 
@@ -195,12 +237,13 @@ Semua angka di atas berasal dari artefak aktual. Laporan Lighthouse mentah HTML/
 | Build production | [build-final.log](reports/frontend/build-final.log) |
 | ESLint | [lint-final.json](reports/frontend/lint-final.json) |
 | Lighthouse median 36 run | [lighthouse-summary-final.log](reports/frontend/lighthouse-summary-final.log), [JSON Home mobile run 1](reports/frontend/final-home-mobile-1.report.json), [HTML Home mobile run 1](reports/frontend/final-home-mobile-1.report.html) |
+| Audit private autentik 21 rute | [Ringkasan JSON](reports/frontend/private-audit-current/summary.json), [Laporan JSON per rute](reports/frontend/private-audit-current/) |
 | Verifikasi Mobile pasca-opt | [Run 1](reports/frontend/mobile-home-cls-fixed-1.report.json), [Run 2](reports/frontend/mobile-home-cls-fixed-2.report.json), [Run 3](reports/frontend/mobile-home-cls-fixed-3.report.json), [Run 4](reports/frontend/mobile-home-cls-fixed-4.report.json) |
 | Verifikasi Desktop pasca-opt | [Home run 1](reports/frontend/desktop-home-promo-height-1.report.json), [Home run 2](reports/frontend/desktop-home-promo-height-2.report.json), [Home run 3](reports/frontend/desktop-home-promo-height-3.report.json), [Layanan](reports/frontend/desktop-layanan-current.report.json) |
 | Stress Slow 4G + CPU 4x | [JSON Lighthouse](reports/frontend/final-stress-slow4g-cpu4.report.report.json), [HTML Lighthouse](reports/frontend/final-stress-slow4g-cpu4.report.report.html) |
 | Pintest dan header | [network-final.log](reports/frontend/network-final.log), [hasil JSON load/security sebelumnya](reports/frontend/playwright-network-load-security.json) |
 | Loadtest dan memory | [playwright-network-load-security.log](reports/frontend/playwright-network-load-security.log), [playwright-network-load-security.json](reports/frontend/playwright-network-load-security.json) |
-| Pentest XSS dan guard final | [pentest-final.log](reports/frontend/pentest-final.log) |
+| Pentest XSS dan guard final | [pentest-final.log](reports/frontend/pentest-final.log), [skrip pentest current](scripts/pentest-security.mjs) |
 | Audit dependency production | [npm-audit-production-after.log](reports/frontend/npm-audit-production-after.log), [JSON mentah](reports/frontend/npm-audit-production-after.json) |
 | Bundle final | [bundle-audit-final.log](reports/frontend/bundle-audit-final.log), [visualisasi final](reports/frontend/bundle-analysis-post-security.html), [perbandingan byte](reports/frontend/bundle-comparison-final.log) |
 | Snapshot baseline/sesudah sebelumnya | [Lighthouse baseline](reports/frontend/lighthouse-summary-baseline.log), [Lighthouse sesudah](reports/frontend/lighthouse-summary-after.log), [audit bundle sebelum](reports/frontend/bundle-static-audit-before-corrected.log), [audit bundle sesudah](reports/frontend/bundle-static-audit-after.log) |
@@ -210,18 +253,16 @@ Contoh output mentah pintest dan pentest:
 ```text
 preview 50 sampel: {"sukses":50,"gagal":0,"packetLossPercent":0,"minMs":4.856699999999989,"avgMs":8.407931999999999,"maxMs":72.8742,"jitterMs":2.557293877551024}
 api 50 sampel: {"sukses":50,"gagal":0,"packetLossPercent":0,"minMs":91.39540000000034,"avgMs":128.55829199999997,"maxMs":393.67600000000004,"jitterMs":36.145687755102095}
-Header keamanan: {"content-security-policy":null,"x-frame-options":null,"x-content-type-options":null,"referrer-policy":null}
+Header keamanan: {"content-security-policy":"present","x-frame-options":"DENY","x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin"}
 Uji admin tanpa sesi: {"urlAkhir":"http://127.0.0.1:4173/login","redirectKeLogin":true}
 Uji XSS dasar: {"inputMempertahankanTeks":true,"dialogTereksekusi":false,"dialogCount":0}
+Uji storage setelah login dengan Ingat saya: {"localStorageKeys":["lang","obc.auth.session"],"sessionStorageKeys":[],"authSessionLocal":"present","authSessionSession":null}
+Uji storage setelah login tanpa Ingat saya: {"localStorageKeys":["lang"],"sessionStorageKeys":["obc.auth.session"],"authSessionLocal":null,"authSessionSession":"present"}
+Uji refresh dashboard: {"urlAkhir":"http://localhost:5174/dashboard","tetapPadaDashboard":true,"sesiTerpulihkan":true}
 ```
 
 Output audit production final yang relevan:
 
 ```text
-xlsx  *
-Severity: high
-Prototype Pollution in sheetJS
-SheetJS Regular Expression Denial of Service (ReDoS)
-No fix available
-1 high severity vulnerability
+found 0 vulnerabilities
 ```

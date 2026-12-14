@@ -9,7 +9,6 @@ type PreloadablePage<T extends ComponentType> = LazyExoticComponent<T> & {
 	preload: () => Promise<{ default: T }>
 }
 
-// eslint-disable-next-line react-refresh/only-export-components -- Helper preload route disimpan bersama definisi route.
 export function lazyPreload<T extends ComponentType>(factory: () => Promise<{ default: T }>) {
 	let modulePromise: Promise<{ default: T }> | undefined
 	const load = () => {
@@ -141,7 +140,6 @@ const routeComponents: Record<string, PreloadablePage<ComponentType>> = {
 	'/admin/role-permissions': RolePermissionsPage,
 }
 
-// eslint-disable-next-line react-refresh/only-export-components -- Dipakai TransitionLink sebelum navigasi.
 export function preloadRoute(to: string): Promise<void> {
 	const pathname = (to.split(/[?#]/, 1)[0] || '/').replace(/\/+$/, '') || '/'
 	const route = routeComponents[pathname]

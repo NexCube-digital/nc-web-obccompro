@@ -105,8 +105,29 @@ function fileName(report: ReportRecord, extension: "pdf" | "xlsx") {
 	return `${name || "laporan-obc"}.${extension}`;
 }
 
+let sheetJsPromise: Promise<SheetJSApi> | null = null;
+
+function loadSheetJs(): Promise<SheetJSApi> {
+	if (window.XLSX) return Promise.resolve(window.XLSX);
+	if (!sheetJsPromise) {
+		sheetJsPromise = new Promise((resolve, reject) => {
+			const script = document.createElement("script");
+			script.src = "/sheetjs/xlsx.full.min.js";
+			script.integrity = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT";
+			script.crossOrigin = "anonymous";
+			script.onload = () => {
+				if (window.XLSX) resolve(window.XLSX);
+				else reject(new Error("SheetJS gagal dimuat."));
+			};
+			script.onerror = () => reject(new Error("SheetJS gagal dimuat."));
+			document.head.appendChild(script);
+		});
+	}
+	return sheetJsPromise;
+}
+
 async function saveWorkbook(report: ReportRecord, summaryRows: (string | number)[][], detailRows: (string | number)[][], widths: number[]) {
-	const XLSX = await import("xlsx");
+	const XLSX = await loadSheetJs();
 	const workbook = XLSX.utils.book_new();
 	const summarySheet = XLSX.utils.aoa_to_sheet([[report.title], ...summaryRows]);
 	const detailSheet = XLSX.utils.aoa_to_sheet(detailRows);

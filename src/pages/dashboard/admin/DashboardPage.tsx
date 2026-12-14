@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, startTransition, Suspense, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Sidebar from "../components/layouts/Sidebar";
 import Header from "../components/layouts/Header";
@@ -11,8 +11,9 @@ import { unitbisnisService } from "../services/cms/unitbisnisService";
 import { sportService } from "../services/sport/SportService";
 import { authService } from "../../../services/auth";
 import { toast } from "sonner";
-import DashboardOverview from "./DashboardOverview";
 import DashboardActivity from "./DashboardActivity";
+
+const DashboardOverview = lazy(() => import("./DashboardOverviewLite"));
 
 async function getActiveResourceDistribution() {
   const pageSize = 100;
@@ -95,6 +96,8 @@ async function loadDashboardData() {
 export default function DashboardPage() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [overviewReady, setOverviewReady] = useState(false);
+  const [chartsReady, setChartsReady] = useState(false);
   const user = authService.getCurrentSession()?.user;
   const {
     data: dashboardData,
@@ -120,6 +123,25 @@ export default function DashboardPage() {
       toast.error("Sebagian data dashboard gagal dimuat");
     }
   }, [dashboardData, isFetchedAfterMount]);
+
+  useEffect(() => {
+    const revealOverview = () => {
+      startTransition(() => setOverviewReady(true));
+    };
+    const idleId = window.requestIdleCallback(revealOverview, { timeout: 1_500 });
+
+    return () => window.cancelIdleCallback(idleId);
+  }, []);
+
+  useEffect(() => {
+    if (!overviewReady) return;
+
+    const idleId = window.requestIdleCallback(() => {
+      startTransition(() => setChartsReady(true));
+    }, { timeout: 1_500 });
+
+    return () => window.cancelIdleCallback(idleId);
+  }, [overviewReady]);
 
   const toggleSidebar = () => {
     if (window.innerWidth >= 1024) setCollapsed((v) => !v);
@@ -159,15 +181,32 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <DashboardOverview
-            summary={summary}
-            comproSummary={comproSummary}
-            mediaCount={mediaCount}
-            customerCount={customerCount}
-            activeStaffCount={activeStaffCount}
-            activeBusinessUnitCount={activeBusinessUnitCount}
-            loading={loading}
-          />
+          {overviewReady ? (
+            <Suspense
+              fallback={
+                <div
+                  aria-hidden="true"
+                  className="min-h-[1500px] sm:min-h-[980px] xl:min-h-[720px]"
+                />
+              }
+            >
+              <DashboardOverview
+                summary={summary}
+                comproSummary={comproSummary}
+                mediaCount={mediaCount}
+                customerCount={customerCount}
+                activeStaffCount={activeStaffCount}
+                activeBusinessUnitCount={activeBusinessUnitCount}
+                chartsReady={chartsReady}
+                loading={loading}
+              />
+            </Suspense>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="min-h-[1500px] sm:min-h-[980px] xl:min-h-[720px]"
+            />
+          )}
           <DashboardActivity
             bookings={summary?.recentBookings ?? []}
             resourceDistribution={activeResourceDistribution}

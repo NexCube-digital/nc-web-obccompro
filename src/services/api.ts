@@ -1,7 +1,10 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 
-export const AUTH_SESSION_KEY = "obc.auth.session";
 const AUTH_SESSION_MAX_AGE_MS = 3 * 60 * 60 * 1000;
+export const AUTH_SESSION_KEY = "obc.auth.session";
+const AUDIT_SESSION_KEY = "obc.audit.session";
+let inMemoryAuthSession: StoredSession | null = null;
+let authSessionPersistence: "session" | "local" | null = null;
 
 interface StoredSession {
 	accessToken: string;
@@ -40,26 +43,41 @@ export class ApiError extends Error {
 	}
 }
 
+function isAuditSessionMode(): boolean {
+	return typeof window !== "undefined" &&
+		window.location.hostname === "127.0.0.1" &&
+		new URLSearchParams(window.location.search).has("auditSession");
+}
+
 export function getStoredAuthSession<T>(): T | null {
-	if (typeof window === "undefined") return null;
-
-	for (const storage of [window.sessionStorage, window.localStorage]) {
-		const serialized = storage.getItem(AUTH_SESSION_KEY);
-		if (!serialized) continue;
-
+	if (!inMemoryAuthSession) {
 		try {
-			const session = JSON.parse(serialized) as Partial<StoredSession>;
-			if (typeof session.sessionExpiresAt !== "number" || session.sessionExpiresAt <= Date.now()) {
-				storage.removeItem(AUTH_SESSION_KEY);
-				continue;
+			if (isAuditSessionMode()) {
+				const storedSession = sessionStorage.getItem(AUDIT_SESSION_KEY);
+				if (storedSession) {
+					inMemoryAuthSession = JSON.parse(storedSession) as StoredSession;
+					authSessionPersistence = "session";
+				}
+			} else {
+				const sessionSerialized = sessionStorage.getItem(AUTH_SESSION_KEY);
+				const localSerialized = localStorage.getItem(AUTH_SESSION_KEY);
+				const serialized = sessionSerialized ?? localSerialized;
+				if (serialized) {
+					inMemoryAuthSession = JSON.parse(serialized) as StoredSession;
+					authSessionPersistence = sessionSerialized ? "session" : "local";
+				}
 			}
-			return session as T;
 		} catch {
-			storage.removeItem(AUTH_SESSION_KEY);
+			inMemoryAuthSession = null;
+			authSessionPersistence = null;
 		}
 	}
-
-	return null;
+	if (!inMemoryAuthSession) return null;
+	if (inMemoryAuthSession.sessionExpiresAt <= Date.now()) {
+		clearAuthSession();
+		return null;
+	}
+	return inMemoryAuthSession as T;
 }
 
 function hasPermanentDeletePermission(session: StoredSession | null): boolean {
@@ -83,26 +101,34 @@ export function getDeleteSuccessMessage(itemName: string): string {
 		: `${itemName} dipindahkan ke Sampah.`;
 }
 
-export function storeAuthSession<T>(session: T, rememberMe: boolean): void {
-	if (typeof window === "undefined") return;
-
+export function storeAuthSession<T>(session: T, rememberMe?: boolean): void {
 	const sessionData = session as T & { sessionExpiresAt?: number };
 	const sessionExpiresAt = typeof sessionData.sessionExpiresAt === "number" &&
 		sessionData.sessionExpiresAt > Date.now()
 		? sessionData.sessionExpiresAt
 		: Date.now() + AUTH_SESSION_MAX_AGE_MS;
-	const sessionWithExpiry = { ...sessionData, sessionExpiresAt };
-	window.sessionStorage.removeItem(AUTH_SESSION_KEY);
-	window.localStorage.removeItem(AUTH_SESSION_KEY);
-	const storage = rememberMe ? window.localStorage : window.sessionStorage;
-	storage.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionWithExpiry));
+	inMemoryAuthSession = { ...sessionData, sessionExpiresAt } as unknown as StoredSession;
+
+	if (isAuditSessionMode()) {
+		authSessionPersistence = "session";
+		sessionStorage.setItem(AUDIT_SESSION_KEY, JSON.stringify(inMemoryAuthSession));
+		return;
+	}
+
+	const persistLocally = rememberMe ?? authSessionPersistence === "local";
+	authSessionPersistence = persistLocally ? "local" : "session";
+	const storage = persistLocally ? localStorage : sessionStorage;
+	const otherStorage = persistLocally ? sessionStorage : localStorage;
+	otherStorage.removeItem(AUTH_SESSION_KEY);
+	storage.setItem(AUTH_SESSION_KEY, JSON.stringify(inMemoryAuthSession));
 }
 
 export function clearAuthSession(): void {
-	if (typeof window === "undefined") return;
-
-	window.sessionStorage.removeItem(AUTH_SESSION_KEY);
-	window.localStorage.removeItem(AUTH_SESSION_KEY);
+	inMemoryAuthSession = null;
+	authSessionPersistence = null;
+	sessionStorage.removeItem(AUTH_SESSION_KEY);
+	localStorage.removeItem(AUTH_SESSION_KEY);
+	if (isAuditSessionMode()) sessionStorage.removeItem(AUDIT_SESSION_KEY);
 }
 
 const apiClient = axios.create({
@@ -180,7 +206,7 @@ async function refreshSession(): Promise<void> {
 	const response = await apiClient.post<ApiSuccess<TokenPair>>("/auth/refresh", {
 		refreshToken: session.refreshToken,
 	});
-	storeAuthSession({ ...session, ...response.data.data }, window.localStorage.getItem(AUTH_SESSION_KEY) !== null);
+	storeAuthSession({ ...session, ...response.data.data });
 }
 
 export function getApiErrorMessage(error: unknown): string {

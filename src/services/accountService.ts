@@ -1,5 +1,4 @@
 import apiClient, {
-	AUTH_SESSION_KEY,
 	getStoredAuthSession,
 	storeAuthSession,
 } from "./api";
@@ -43,7 +42,6 @@ function syncProfileSession(profile: AccountProfile): void {
 	if (session && typeof window !== "undefined") {
 		storeAuthSession(
 			{ ...session, user: { ...session.user, ...profile } },
-			window.localStorage.getItem(AUTH_SESSION_KEY) !== null,
 		);
 		window.dispatchEvent(new Event("obc:auth-session-updated"));
 	}
