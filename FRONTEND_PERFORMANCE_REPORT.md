@@ -16,6 +16,7 @@ Pengujian baseline pada 7 Desember 2026 mencatat median Lighthouse Performance m
 | Pintest | PASSED | 50/50 respons preview dan API; loss 0%. RTT rata-rata preview 8,41 ms, API 128,56 ms. |
 | Pentest | WARNING | Redirect admin dan uji XSS dasar lulus; 1 kerentanan production high tersisa; 4 security header tidak ada; token berada di Web Storage. |
 | Loadtest | WARNING | 20, 50, dan 100 tab masing-masing berhasil 100%; pada 100 tab p95 40.252 ms dan working set browser 7,55 GB. |
+| Volume / Scalability API | WARNING | GET konten publik 50–1.000 request: 1.950/1.950 HTTP 200; p95 1.046–3.063 ms, melewati target 1.000 ms. |
 | Stress Test | WARNING | Slow 4G dan CPU 4x: LCP 2.965 ms, Performance 78/100, TBT 403,5 ms. |
 | Bundle Audit | WARNING | JS 3.248.268 byte raw / 1.043.137 byte gzip; CSS 204.888 byte raw / 35.312 byte gzip; tiga PNG publik belum WebP/AVIF. |
 
@@ -188,6 +189,22 @@ Sepuluh chunk JS terbesar:
 Audit aset menemukan 87 gambar di build; 3 PNG tidak menggunakan WebP/AVIF: `layanan/Lapang F1.png` (3.020.615 byte), `layanan/Meja Billiard.png` (2.177.093 byte), dan `layanan/Lapang F2.png` (675.080 byte). Ketiganya berada di `public/layanan` dan tidak ditemukan referensi source langsung; tidak dihapus karena URL publik dapat dipakai konsumen di luar aplikasi.
 
 Font menggunakan `font-display: swap`, tanpa preload eksplisit. Tidak ada rekomendasi blocking font dari audit Lighthouse. Route-level code splitting sudah diterapkan dengan `React.lazy`; chunk `jspdf` dan dashboard tetap terpisah dari chunk utama. Build resmi SheetJS 0.20.3 tidak masuk ke bundle JS utama, melainkan diload lokal saat ekspor dengan SRI.
+
+### 2.7 Volume, Scalability, dan Stress Test API 14 Desember 2026
+
+Pengujian read-only dilakukan ke API lokal `http://127.0.0.1:3000/api/v1` pada mode **development**, endpoint `GET /public/tenants/obc-barber/content?page=home&lang=id`. Runner melakukan warm-up health dan konten sebelum pengukuran, lalu mengirim 50, 100, 300, 500, dan 1.000 request dengan concurrency bertahap 5, 10, 15, 20, dan 25. Ambang yang dipakai: semua respons HTTP 200, p95 maksimal 1.000 ms, dan health check setelah beban maksimal 500 ms.
+
+| Request | Concurrency | HTTP 200 | RPS | Avg (ms) | p50 (ms) | p95 (ms) | Maks (ms) | Hasil |
+|---:|---:|---:|---:|---:|---:|---:|---:|:---|
+| 50 | 5 | 50/50 | 6,18 | 803 | 562 | 2.417 | 2.419 | WARNING |
+| 100 | 10 | 100/100 | 12,68 | 771 | 776 | 1.046 | 1.047 | WARNING |
+| 300 | 15 | 300/300 | 14,67 | 1.017 | 887 | 1.330 | 2.940 | WARNING |
+| 500 | 20 | 500/500 | 15,91 | 1.247 | 1.111 | 2.325 | 3.273 | WARNING |
+| 1.000 | 25 | 1.000/1.000 | 17,52 | 1.422 | 1.169 | 3.063 | 3.473 | WARNING |
+
+Seluruh 1.950 request menerima HTTP 200; tidak ada kegagalan request. Health pasca-beban juga kembali HTTP 200 dalam 217 ms, sehingga ambang recovery terpenuhi. Namun p95 melewati target pada kelima skala. Hasilnya **WARNING: keberhasilan HTTP dan pemulihan baik, tetapi latensi belum memenuhi target saat dibebani**. Warm-up awal sempat memerlukan 20.446 ms pada request pertama konten dan 200 ms pada pengulangan berikutnya, menunjukkan cold-start memengaruhi request pertama.
+
+Endpoint ini mengembalikan konten sekitar 5,4 KB; tes mengukur **jumlah request**, bukan 50–1.000 record CMS. Tidak ada data yang dibuat, diperbarui, atau dihapus. Karena API berjalan dalam mode development lokal dan cache/database tidak disediakan sebagai dataset staging produksi, hasil ini belum menjadi bukti kapasitas produksi. Ulangi setelah profiling backend pada build production dan dengan dataset terisolasi. Jalankan kembali dari root `compro-obc` dengan `npm run test:performance:volume`; runner hanya menerima target loopback.
 
 ## 3. Perbandingan Sebelum dan Sesudah
 
