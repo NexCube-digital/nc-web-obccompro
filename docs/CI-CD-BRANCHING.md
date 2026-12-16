@@ -43,17 +43,22 @@ Buka repository GitHub **Settings → Environments**, lalu buat 2 environment: *
 
 ### Secrets (di masing-masing Environment)
 
+Arsitektur yang digunakan adalah **Pola 2 (2 Akun FTP per Environment)**: cukup buat 2 akun FTP di cPanel (`deploy-staging` dan `deploy-prod`) yang masing-masing dipakai bersama oleh ketiga repo (`nc-web-obccompro`, `nc-web-obcsport`, `nc-api-obc-platform`).
+
+> [!TIP]
+> Karena `FTP_SERVER`, `FTP_USERNAME`, dan `FTP_PASSWORD` sama untuk seluruh repo dalam satu environment, Anda bisa menyimpannya sebagai **Organization Secrets** di `NexCube-digital` atau menyalin nilai yang sama ke Environment Secrets tiap repo, lalu membedakan direktori target melalui `FTP_SERVER_DIR`.
+
 | Nama Secret | Contoh / Keterangan |
 |---|---|
 | `FTP_SERVER` | Host FTP/FTPS cPanel, mis. `ftp.obcgroup.com` atau IP server |
-| `FTP_USERNAME` | Username akun FTP khusus folder staging/production di cPanel |
-| `FTP_PASSWORD` | Password akun FTP tersebut |
+| `FTP_USERNAME` | `deploy-staging@<domain>` (env `staging`) / `deploy-prod@<domain>` (env `production`) |
+| `FTP_PASSWORD` | Password akun FTP environment terkait |
 
 ### Variables (di masing-masing Environment)
 
 | Nama Variable | Contoh Nilai (`staging`) | Contoh Nilai (`production`) | Keterangan |
 |---|---|---|---|
-| `FTP_SERVER_DIR` | `/staging.obcgroup.com/` atau `/` (sesuai root akun FTP) | `/public_html/` atau `/` | **Wajib diakhiri garis miring `/`** |
+| `FTP_SERVER_DIR` | `/compro/` | `/compro/` | Subfolder repo di bawah root akun FTP `staging/` atau `production/` (**wajib diakhiri `/`**) |
 | `FTP_PROTOCOL` | `ftps` | `ftps` | Gunakan `ftps` (default) atau `ftp` jika server belum support TLS |
 | `VITE_API_BASE_URL` | `https://api-staging.obcgroup.com/api/v1` | `https://api.obcgroup.com/api/v1` | Ditanam ke bundle JS saat `npm run build`; **wajib sertakan `/api/v1`** |
 
@@ -69,12 +74,12 @@ Buka repository GitHub **Settings → Environments**, lalu buat 2 environment: *
 
 Project ini adalah **Static SPA (React + Vite)**, sehingga **tidak memerlukan** *Setup Node.js App* di cPanel.
 
-1. **Buat Domain / Subdomain**:
-   - Production: domain utama (`public_html/`) atau subdomain tersendiri.
-   - Staging: mis. `staging.obcgroup.com` dengan document root terpisah (mis. `/home/<user>/staging.obcgroup.com`).
-2. **Buat Akun FTP Khusus per Environment**:
-   - Di **cPanel → FTP Accounts**, arahkan direktori akun FTP staging tepat ke folder document root staging, dan akun FTP production ke folder document root production.
-   - Jika folder akun FTP sudah langsung mengarah ke document root target, set `FTP_SERVER_DIR` ke `./` atau `/`.
+1. **Buat Domain / Subdomain & Arahkan Document Root**:
+   - Staging (mis. `staging.obcgroup.com`): arahkan Document Root ke `/home/<user>/staging/compro`.
+   - Production (domain utama atau subdomain): arahkan Document Root ke `/home/<user>/production/compro`.
+2. **Buat 2 Akun FTP di cPanel (Pola 2 — Dipakai Bersama 3 Repo)**:
+   - Di **cPanel → FTP Accounts**, buat akun `deploy-staging` dengan home directory `/home/<user>/staging/` dan akun `deploy-prod` dengan home directory `/home/<user>/production/`.
+   - Di workflow repo ini, `FTP_SERVER_DIR` diisi `/compro/` sehingga file masuk ke `/home/<user>/staging/compro/` atau `/home/<user>/production/compro/` tanpa berisiko menimpa repo lain (`/sport/`, `/api/`) maupun menyentuh environment lain.
 3. **Aktifkan SSL (AutoSSL)**:
    - Di **cPanel → SSL/TLS Status**, jalankan **Run AutoSSL** untuk domain staging dan production. Workflow sudah mengecualikan `.well-known/**` agar verifikasi SSL tidak terhapus.
 4. **Routing SPA (`.htaccess`)**:
