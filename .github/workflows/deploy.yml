@@ -61,6 +61,7 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          security: loose
           local-dir: ./dist/
           server-dir: ${{ vars.FTP_SERVER_DIR }}
           timeout: 600000
@@ -138,6 +139,7 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          security: loose
           local-dir: ./dist/
           server-dir: ${{ vars.FTP_SERVER_DIR }}
           timeout: 600000
