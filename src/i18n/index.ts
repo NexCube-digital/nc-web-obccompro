@@ -17,7 +17,7 @@ i18n
     load: 'languageOnly', // 'en-US' dianggap 'en'
     interpolation: { escapeValue: false },
     detection: {
-      order: ['localStorage', 'navigator'],
+      order: ['localStorage'],
       lookupLocalStorage: 'lang',
       caches: ['localStorage'],
     },

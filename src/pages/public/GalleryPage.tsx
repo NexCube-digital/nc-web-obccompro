@@ -1,43 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type ImgHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X } from 'lucide-react'
 import LandingNavbar from '../../components/layouts/LandingNavbar'
 import LandingFooter from '../../components/layouts/LandingFooter'
 import LazySection from '../../components/common/LazySectionHome'
 import ScrollReveal from '../../components/animation/ScrollReveal'
-import lapangF2Image from '../../assets/layanan/Lapang F2.png'
-import pickleballImage from '../../assets/layanan/pickleball-mockup.png'
-import tenisMejaImage from '../../assets/layanan/tenis-meja-mockup.png'
-import guestHouseImage from '../../assets/unit-bisnis/guest-house/4dfc9c1b31ccba420b81032601d73bd5d713286b.png'
-import villaImage from '../../assets/unit-bisnis/3f3b0cf46ed28fc2c0546f8d44a8e2a9977f0c43.jpg'
-import laundryImage from '../../assets/unit-bisnis/2f8d082612cddd916d6e7f0c3823d1db3a6d30dc.png'
-import foodCourtImage from '../../assets/unit-bisnis/0873dc839902dcf8ebac8ee04d6e42f7f07c6a50.jpg'
-import coffeeImage from '../../assets/unit-bisnis/213fd83a6a5b24b44a156bf5b8fce2b06410ed48.png'
-import agribusinessImage from '../../assets/unit-bisnis/395bf2125ecb1a04ee7212871af8ece20326074d.jpg'
-import sliderGalleryImage from '../../assets/slider-gallery.jpg'
-
-interface GalleryPhoto {
-	src: string
-	alt: string
-	category: string
-}
+import ImageLightbox from '../../components/ui/modal/ImageLightbox'
+import sliderGalleryImage from '../../assets/images/slider-gallery.webp'
+import sliderGalleryImageMobile from '../../assets/images/slider-gallery-mobile.webp'
+import fallbackImage from '../../assets/no-image.webp'
+import { getPublicGalleryPhotos, type GalleryPhoto } from '../../services/Public/GalleryService'
 
 const CATEGORIES = ['all', 'sports', 'hospitality', 'laundry', 'foodCourt', 'coffee', 'agribusiness'] as const
-
-const GALLERY_PHOTOS: GalleryPhoto[] = [
-	{ src: guestHouseImage, alt: 'OBC Guest House', category: 'hospitality' },
-	{ src: villaImage, alt: 'OBC Villa', category: 'hospitality' },
-	{ src: laundryImage, alt: 'OBC Laundry', category: 'laundry' },
-	{ src: foodCourtImage, alt: 'OBC Food Court', category: 'foodCourt' },
-	{ src: coffeeImage, alt: 'OBC Coffee', category: 'coffee' },
-	{ src: agribusinessImage, alt: 'OBC Agribisnis', category: 'agribusiness' },
-	{ src: lapangF2Image, alt: 'Lapangan OBC Sport Center', category: 'sports' },
-	{ src: pickleballImage, alt: 'Fasilitas pickleball OBC Sport Center', category: 'sports' },
-	{ src: tenisMejaImage, alt: 'Fasilitas tenis meja OBC Sport Center', category: 'sports' },
-]
+const PAGE_SIZE = 12
 
 const FADE_EASING = 'cubic-bezier(0.33, 1, 0.68, 1)'
 
+// FadeImage hanya dipakai untuk hero & pratinjau (lightbox), bukan untuk grid galeri
 function FadeImage({ className, style, ...props }: ImgHTMLAttributes<HTMLImageElement>) {
 	const ref = useRef<HTMLImageElement>(null)
 	const [loaded, setLoaded] = useState(false)
@@ -92,26 +70,42 @@ function FadeImage({ className, style, ...props }: ImgHTMLAttributes<HTMLImageEl
 function GalleryPage() {
 	const { t } = useTranslation()
 	const [activeCategory, setActiveCategory] = useState<(typeof CATEGORIES)[number]>('all')
-	const [selectedGalleryImage, setSelectedGalleryImage] = useState<string | null>(null)
+	const [visiblePhotoCount, setVisiblePhotoCount] = useState(PAGE_SIZE)
+	const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
+	const [isLoadingGallery, setIsLoadingGallery] = useState(true)
+	const [galleryLoadFailed, setGalleryLoadFailed] = useState(false)
+	const [galleryLoadAttempt, setGalleryLoadAttempt] = useState(0)
+	const [selectedGalleryImage, setSelectedGalleryImage] = useState<GalleryPhoto | null>(null)
 
 	useEffect(() => {
 		window.scrollTo(0, 0)
 	}, [])
 
 	useEffect(() => {
-		if (!selectedGalleryImage) return
+		let active = true
 
-		const handleEscape = (event: KeyboardEvent) => {
-			if (event.key === 'Escape') setSelectedGalleryImage(null)
+		getPublicGalleryPhotos()
+			.then((photos) => {
+				if (active) setGalleryPhotos(photos)
+			})
+			.catch(() => {
+				if (active) {
+					setGalleryPhotos([])
+					setGalleryLoadFailed(true)
+				}
+			})
+			.finally(() => {
+				if (active) setIsLoadingGallery(false)
+			})
+
+		return () => {
+			active = false
 		}
-
-		document.addEventListener('keydown', handleEscape)
-		return () => document.removeEventListener('keydown', handleEscape)
-	}, [selectedGalleryImage])
+	}, [galleryLoadAttempt])
 
 	const visiblePhotos = useMemo(
-		() => (activeCategory === 'all' ? GALLERY_PHOTOS : GALLERY_PHOTOS.filter((photo) => photo.category === activeCategory)),
-		[activeCategory],
+		() => (activeCategory === 'all' ? galleryPhotos : galleryPhotos.filter((photo) => photo.category === activeCategory)),
+		[activeCategory, galleryPhotos],
 	)
 
 	return (
@@ -120,17 +114,22 @@ function GalleryPage() {
 
 			{/* Hero slider image */}
 			<section className="hero-enter relative min-h-[100svh] overflow-hidden">
-				<FadeImage
-					src={sliderGalleryImage}
-					alt="Kolase fasilitas dan aktivitas OBC"
-					decoding="async"
-					className="absolute inset-0 h-full w-full origin-top scale-[1.15] object-cover object-top md:origin-center md:scale-100 md:object-center"
-				/>
+				<picture className="absolute inset-0 block">
+					<source media="(max-width: 768px)" srcSet={sliderGalleryImageMobile} />
+					<FadeImage
+						src={sliderGalleryImage}
+						alt="Kolase fasilitas dan aktivitas OBC"
+						width={900}
+						height={900}
+						loading="eager"
+						fetchPriority="high"
+						decoding="async"
+						className="absolute inset-0 h-full w-full origin-top scale-[1.15] object-cover object-top md:origin-center md:scale-100 md:object-center"
+					/>
+				</picture>
 
-				{/* Overlay MOBILE: gradient vertikal (transparan di atas → krem di bawah) */}
 				<div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(250,250,242,0)_0%,rgba(250,250,242,0)_55%,rgba(250,250,242,0.75)_78%,rgba(250,250,242,0.95)_100%)] md:hidden" />
 
-				{/* Overlay DESKTOP: gradient horizontal, lebar mengikuti breakpoint dev (md dipersempit agar gambar lebih terlihat) */}
 				<div className="absolute inset-y-0 left-0 hidden h-full md:block md:w-[60%] lg:w-[62%] xl:w-[58%] 2xl:w-[52%] bg-[linear-gradient(90deg,#FAFAF2_0%,#FAFAF2_45%,rgba(250,250,242,0.95)_60%,rgba(250,250,242,0.6)_80%,rgba(250,250,242,0)_100%)]" />
 
 				<div className="relative z-10 flex min-h-[100svh] w-full items-end pb-[68px] pt-12 md:items-center md:pb-12 md:pt-24">
@@ -159,7 +158,10 @@ function GalleryPage() {
 							<button
 								key={category}
 								type="button"
-								onClick={() => setActiveCategory(category)}
+								onClick={() => {
+									setActiveCategory(category)
+									setVisiblePhotoCount(PAGE_SIZE)
+								}}
 								className={`flex h-[33px] w-auto shrink-0 items-center justify-center rounded-[20px] border px-[10px] font-['Montserrat'] text-[14px] font-normal leading-none whitespace-nowrap transition-colors md:h-[36px] md:px-3 md:text-[16px] xl:h-[33px] xl:px-[10px] xl:text-[18px] ${
 									isActive
 										? 'border-black bg-black text-white'
@@ -175,48 +177,86 @@ function GalleryPage() {
 			</ScrollReveal>
 			</LazySection>
 
-			{/* Grid galeri: 2 kolom (mobile), 3 kolom (md), 4 kolom (lg+) */}
 			<LazySection minHeight={900} rootMargin="0px">
-			<ScrollReveal>
 			<section className="mx-auto max-w-[1200px] px-10 py-10 md:px-8">
-				<div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-					{visiblePhotos.map((photo) => (
+				{isLoadingGallery ? (
+					<div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" aria-busy="true">
+						{Array.from({ length: 8 }, (_, index) => (
+							<div key={index} className="aspect-square animate-pulse rounded-[24px] bg-black/5 md:rounded-xl" />
+						))}
+					</div>
+				) : galleryLoadFailed ? (
+					<div className="py-10 text-center" role="alert">
+						<p className="font-['Montserrat'] text-sm text-black">{t('errorStates.failedToLoad.description')}</p>
 						<button
-							key={photo.src}
 							type="button"
-							onClick={() => setSelectedGalleryImage(photo.src)}
-							className="group aspect-square overflow-hidden rounded-[24px] bg-black/5 md:rounded-xl"
-							aria-label={`Buka gambar ${photo.alt}`}
+							onClick={() => {
+								setIsLoadingGallery(true)
+								setGalleryLoadFailed(false)
+								setGalleryLoadAttempt((attempt) => attempt + 1)
+							}}
+							className="mt-4 rounded-full border border-black px-4 py-2 font-['Montserrat'] text-sm text-black transition-colors hover:bg-black hover:text-white"
 						>
-							{/* Section dirender dekat viewport; gambar tetap dimuat secara malas. */}
-							<FadeImage src={photo.src} alt={photo.alt} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+							{t('errorStates.failedToLoad.button')}
 						</button>
-					))}
-				</div>
+					</div>
+				) : visiblePhotos.length > 0 ? (
+					<>
+					<div id="gallery-grid" className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+						{visiblePhotos.slice(0, visiblePhotoCount).map((photo, index) => (
+							<ScrollReveal
+								key={photo.src}
+								className="aspect-square w-full"
+								delay={(index % 4) * 90}
+								duration={700}
+								distance={16}
+								scale={0.98}
+							>
+								<button
+									type="button"
+									onClick={() => setSelectedGalleryImage(photo)}
+									className="group h-full w-full overflow-hidden rounded-[24px] bg-black/5 md:rounded-xl"
+									aria-label={`Buka gambar ${photo.alt}`}
+								>
+									<img
+										src={photo.src}
+										alt={photo.alt}
+										onError={(event) => { event.currentTarget.src = fallbackImage }}
+										loading="lazy"
+										decoding="async"
+										className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+									/>
+								</button>
+							</ScrollReveal>
+						))}
+					</div>
+					{visiblePhotoCount < visiblePhotos.length && (
+						<div className="mt-8 flex justify-center">
+							<button
+								type="button"
+								onClick={() => setVisiblePhotoCount((count) => count + PAGE_SIZE)}
+								aria-controls="gallery-grid"
+								className="rounded-full border border-black px-5 py-2.5 font-['Montserrat'] text-sm font-medium text-black transition-colors hover:bg-black hover:text-white"
+							>
+								{t('gallerySection.loadMore')}
+							</button>
+						</div>
+					)}
+					</>
+				) : (
+					<p className="py-10 text-center font-['Montserrat'] text-sm text-black">
+						{t('errorStates.emptyState.description')}
+					</p>
+				)}
 			</section>
-			</ScrollReveal>
 			</LazySection>
 
 			{selectedGalleryImage && (
-				<div
-					className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-5 backdrop-blur-sm"
-					role="dialog"
-					aria-modal="true"
-					aria-label="Pratinjau gambar galeri"
-					onClick={() => setSelectedGalleryImage(null)}
-				>
-					<button
-						className="absolute right-5 top-5 grid h-10 w-10 place-items-center rounded-full bg-white text-obc-green shadow-lg transition-transform hover:scale-105"
-						type="button"
-						aria-label={t('common.close')}
-						onClick={() => setSelectedGalleryImage(null)}
-					>
-						<X size={22} />
-					</button>
-					<div className="relative max-h-[90vh] max-w-[92vw]" onClick={(event) => event.stopPropagation()}>
-						<FadeImage key={selectedGalleryImage} className="max-h-[90vh] max-w-[92vw] rounded-xl object-contain shadow-2xl" src={selectedGalleryImage} alt="Pratinjau galeri OBC" />
-					</div>
-				</div>
+				<ImageLightbox
+					src={selectedGalleryImage.src}
+					alt={selectedGalleryImage.alt}
+					onClose={() => setSelectedGalleryImage(null)}
+				/>
 			)}
 
 			<LandingFooter />

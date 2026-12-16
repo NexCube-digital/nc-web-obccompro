@@ -1,0 +1,1 @@
+var e=`/assets/no-image-CF5b1aq6.webp`;export{e as t};

@@ -1,74 +1,52 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import billiardImage from '../../../assets/layanan/Meja Billiard.png'
-import lapangF1Image from '../../../assets/layanan/Lapang F1.png'
-import lapangF2Image from '../../../assets/layanan/Lapang F2.png'
-import guestHouseGalleryImage from '../../../assets/unit-bisnis/guest-house/4dfc9c1b31ccba420b81032601d73bd5d713286b.png'
 import { scrollToContact } from '../../../components/common/scrollToContact'
+import billiardImage from '../../../assets/images/lapang/Meja Billiard.webp'
+import billiardImageMobile from '../../../assets/images/lapang/Meja Billiard-mobile.webp'
+import courtOneImage from '../../../assets/images/lapang/Lapang F1.webp'
+import courtOneImageMobile from '../../../assets/images/lapang/Lapang F1-mobile.webp'
+import courtTwoImage from '../../../assets/images/lapang/Lapang F2.webp'
+import courtTwoImageMobile from '../../../assets/images/lapang/Lapang F2-mobile.webp'
+import guestHouseImage from '../../../assets/images/unit-bisnis/fasilitas-guest/fas2.webp'
+import guestHouseImageMobile from '../../../assets/images/unit-bisnis/fasilitas-guest/fas2-mobile.webp'
 
 const heroSlides = [
-	{
-		title: 'Onny Barber Center',
-		description:
-			'OBC Group adalah ekosistem usaha yang menghadirkan beragam layanan, fasilitas, dan ruang untuk berbagai kebutuhan. Mulai dari personal care, olahraga, hospitality, makanan & minuman, hingga event space.',
-		image: billiardImage,
-		primaryBtn: { text: 'Booking OBC Sport', link: 'https://sport.obcgroup.id/' },
-		secondaryBtn: { text: 'Jelajahi Bisnis Kami', link: '#layanan' },
-	},
-	{
-		title: 'OBC Sport Center',
-		description:
-			'Fasilitas lapangan olahraga modern untuk futsal, badminton, voli, pickleball, dan meja billiard. Slot terjamin, booking praktis, dan hemat dengan paket membership.',
-		image: lapangF1Image,
-		primaryBtn: { text: 'Booking Lapangan', link: 'https://sport.obcgroup.id/' },
-		secondaryBtn: { text: 'Lihat Fasilitas', link: '#fasilitas' },
-	},
-	{
-		title: 'OBC Event Space',
-		description:
-			'Ruang serbaguna luas dan representatif di Bandung untuk kebutuhan wedding, gathering komunitas, turnamen olahraga, dan acara spesial keluarga.',
-		image: lapangF2Image,
-		primaryBtn: { text: 'Booking Event Space', link: '#event-space' },
-		secondaryBtn: { text: 'Hubungi Kami', link: '#kontak' },
-	},
-	{
-		title: 'OBC Guest House &\nPenthouse',
-		description:
-			'Pilihan akomodasi nyaman dan asri di kawasan Rancabentang untuk istirahat keluarga dan liburan dengan suasana tenang dan fasilitas lengkap.',
-		image: guestHouseGalleryImage,
-		primaryBtn: { text: 'Reservasi Kamar', link: '#kontak' },
-		secondaryBtn: { text: 'Jelajahi Bisnis', link: '#layanan' },
-	},
-
-]
-
-const heroSlideKeys = ['obc', 'sportCenter', 'eventSpace', 'guestHouse'] as const
+	{ key: 'obc', image: billiardImage, imageMobile: billiardImageMobile, width: 1448, height: 1086, primaryLink: 'https://sport.obcgroup.id/', secondaryLink: '#layanan' },
+	{ key: 'sportCenter', image: courtOneImage, imageMobile: courtOneImageMobile, width: 1440, height: 1078, primaryLink: 'https://sport.obcgroup.id/', secondaryLink: '#fasilitas' },
+	{ key: 'eventSpace', image: courtTwoImage, imageMobile: courtTwoImageMobile, width: 1086, height: 1448, primaryLink: '#event-space', secondaryLink: '#kontak' },
+	{ key: 'guestHouse', image: guestHouseImage, imageMobile: guestHouseImageMobile, width: 1360, height: 765, primaryLink: '#kontak', secondaryLink: '#layanan' },
+] as const
 
 export default function Hero() {
 	const { t } = useTranslation()
 	const [heroIndex, setHeroIndex] = useState(0)
 	const [previousHeroIndex, setPreviousHeroIndex] = useState<number | null>(null)
-	const translatedHeroSlides = heroSlides.map((slide, index) => {
-		const key = `hero.slides.${heroSlideKeys[index]}`
+	const translatedHeroSlides = heroSlides.map((slide) => {
+		const key = `hero.slides.${slide.key}`
 		return {
-			...slide,
 			title: t(`${key}.title`),
 			description: t(`${key}.description`),
-			primaryBtn: { ...slide.primaryBtn, text: t(`${key}.primaryBtn`) },
-			secondaryBtn: { ...slide.secondaryBtn, text: t(`${key}.secondaryBtn`) },
+			image: slide.image,
+			imageMobile: slide.imageMobile,
+							width: slide.width,
+							height: slide.height,
+			primaryBtn: { text: t(`${key}.primaryBtn`), link: slide.primaryLink },
+			secondaryBtn: { text: t(`${key}.secondaryBtn`), link: slide.secondaryLink },
 		}
 	})
 	const activeHeroSlide = translatedHeroSlides[heroIndex]
-	const nextHeroIndex = (heroIndex + 1) % heroSlides.length
+	const nextHeroIndex = translatedHeroSlides.length > 0 ? (heroIndex + 1) % translatedHeroSlides.length : 0
+	const isMobile = window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768
 
 	useEffect(() => {
+		if (isMobile || translatedHeroSlides.length < 2) return
 		const advanceTimer = window.setTimeout(() => {
 			setPreviousHeroIndex(heroIndex)
 			setHeroIndex(nextHeroIndex)
 		}, 7000)
 
 		return () => window.clearTimeout(advanceTimer)
-	}, [heroIndex, nextHeroIndex])
+	}, [heroIndex, isMobile, nextHeroIndex, translatedHeroSlides.length])
 
 	useEffect(() => {
 		if (previousHeroIndex === null) return
@@ -77,12 +55,12 @@ export default function Hero() {
 	}, [heroIndex, previousHeroIndex])
 
 	const selectHero = (index: number) => {
-		if (index === heroIndex) return
+		if (index === heroIndex || index < 0 || index >= translatedHeroSlides.length) return
 		setPreviousHeroIndex(heroIndex)
 		setHeroIndex(index)
 	}
-	const goPrev = () => selectHero((heroIndex - 1 + heroSlides.length) % heroSlides.length)
-	const goNext = () => selectHero((heroIndex + 1) % heroSlides.length)
+	const goPrev = () => selectHero((heroIndex - 1 + translatedHeroSlides.length) % translatedHeroSlides.length)
+	const goNext = () => selectHero((heroIndex + 1) % translatedHeroSlides.length)
 
 	// Scroll halus ke footer (fallback: dasar halaman)
 	const scrollToFooter = () => {
@@ -94,6 +72,8 @@ export default function Hero() {
 		}
 	}
 
+	if (!activeHeroSlide) return null
+
 	return (
 		<section
 			className="relative flex h-screen supports-[height:100svh]:h-svh min-h-[540px] items-end overflow-hidden pb-[140px] text-white md:h-auto md:min-h-screen md:pb-[120px] xl:pb-[70px]"
@@ -102,23 +82,31 @@ export default function Hero() {
 			{/* Crossfade background images */}
 			{translatedHeroSlides.map((slide, index) => {
 				const isActive = index === heroIndex
-				const shouldLoad = isActive || index === previousHeroIndex || index === nextHeroIndex
+				const shouldLoad = isMobile
+					? isActive
+					: isActive || index === previousHeroIndex || index === nextHeroIndex
+
+				if (!shouldLoad) return null
 
 				return (
-					<img
-						key={index}
-						src={shouldLoad ? slide.image : undefined}
-						alt=""
-						loading={shouldLoad ? 'eager' : 'lazy'}
-						decoding="async"
-						fetchPriority={isActive && heroIndex === 0 ? 'high' : 'auto'}
-						className={`absolute inset-0 h-full w-full object-cover object-[center_68%] transition-opacity duration-1000 ease-in-out ${
-							index === 0 ? 'hero-background-enter' : ''
-						} ${
-							isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
-						}`}
-						aria-hidden={!isActive}
-					/>
+					<picture key={index} className="absolute inset-0 block">
+						<source media="(max-width: 768px)" srcSet={slide.imageMobile} />
+						<img
+							src={slide.image}
+							alt=""
+							width={slide.width}
+							height={slide.height}
+							loading={isActive ? 'eager' : 'lazy'}
+							decoding="async"
+							fetchPriority={isActive && heroIndex === 0 ? 'high' : 'auto'}
+							className={`absolute inset-0 h-full w-full object-cover object-[center_68%] transition-opacity duration-1000 ease-in-out ${
+								index === 0 ? 'hero-background-enter' : ''
+							} ${
+								isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
+							}`}
+							aria-hidden={!isActive}
+						/>
+					</picture>
 				)
 			})}
 
@@ -136,14 +124,7 @@ export default function Hero() {
 				aria-hidden="true"
 			/>
 
-			{/* Konten: mobile rata kiri 18px, tablet & desktop di tengah */}
 			<div className="hero-content-enter relative z-10 ml-[18px] w-[calc(100%-56px)] max-w-[1280px] md:mx-auto md:w-[calc(100%-48px)]">
-				{/*
-					Trik "grid stacking": semua judul ditumpuk di 1 sel grid yang sama.
-					Tinggi sel otomatis = judul TERTINGGI, jadi tinggi blok selalu tetap
-					di semua slide dan semua ukuran layar -> teks & tombol tidak naik-turun.
-					Judul yang tidak aktif hanya disembunyikan (invisible), bukan dihapus.
-				*/}
 				<h1 className="grid items-end whitespace-pre-line font-['Montserrat'] text-[34px] font-bold leading-[42px] tracking-[0.5px] text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)] md:text-[46px] md:leading-[56px] lg:text-[56px] lg:leading-[68px] xl:text-[65px] xl:leading-[80px]">
 					{translatedHeroSlides.map((slide, index) => (
 						<span
@@ -156,7 +137,6 @@ export default function Hero() {
 					))}
 				</h1>
 
-				{/* Deskripsi: cara yang sama, tinggi mengikuti deskripsi terpanjang */}
 				<p className="my-[14px] mb-3 grid max-w-[620px] font-['Montserrat'] text-[11px] font-semibold leading-[14px] tracking-[0.5px] text-white [text-align:justify] [text-shadow:0px_1px_4px_rgba(0,0,0,0.3)] md:mb-5 md:max-w-[560px] md:text-[12px] md:leading-[16px] xl:mb-6 xl:max-w-[620px] xl:leading-[15px]">
 					{translatedHeroSlides.map((slide, index) => (
 						<span
@@ -169,7 +149,6 @@ export default function Hero() {
 					))}
 				</p>
 
-				{/* Tombol: sejajar horizontal (2 tombol + chevron di tengah) */}
 				<div className="flex max-w-[520px] flex-row gap-0 md:gap-1">
 					<a
 						className="inline-flex flex-none items-center justify-center rounded-full border border-white/90 bg-[#27282540] px-[10px] py-[4px] text-center font-heading text-[13px] font-semibold text-white shadow-[0px_4px_12px_rgba(0,0,0,0.25)] backdrop-blur-md transition-all hover:scale-[1.02] hover:border-obc-green hover:bg-obc-green md:flex-1 md:px-6 md:py-[11px]"
@@ -186,7 +165,6 @@ export default function Hero() {
 						{activeHeroSlide.primaryBtn.text}
 					</a>
 
-					{/* Ikon chevron: klik untuk scroll ke footer */}
 					<button
 						type="button"
 						onClick={scrollToFooter}

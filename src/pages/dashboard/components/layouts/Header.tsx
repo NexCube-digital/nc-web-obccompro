@@ -1,23 +1,39 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, LogOut, Menu, Search, Settings, Sun } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, ChevronDown, LoaderCircle, LogOut, Menu, Search, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import TransitionLink, { navigateWithTransition } from "../../../../components/common/TransitionLink";
 import { authService } from "../../../../services/auth";
+import { getProfilePhotoUrl } from "../../../../services/accountService";
+import { getAdminNotifications } from "../../../../services/notificationService";
 
 type Props = { onToggleSidebar: () => void };
 
 export default function Header({ onToggleSidebar }: Props) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(() => authService.getCurrentSession()?.user ?? null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notificationsQuery = useQuery({
+    queryKey: ["admin-notifications"],
+    queryFn: () => getAdminNotifications(10),
+    staleTime: 30_000,
+    refetchInterval: notificationsOpen ? 60_000 : false,
+  });
+  const notifications = notificationsQuery.data ?? [];
+  const notificationsLoading = notificationsQuery.isPending;
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const syncUser = () => setUser(authService.getCurrentSession()?.user ?? null);
     window.addEventListener("storage", syncUser);
-    return () => window.removeEventListener("storage", syncUser);
+    window.addEventListener("obc:auth-session-updated", syncUser);
+    return () => {
+      window.removeEventListener("storage", syncUser);
+      window.removeEventListener("obc:auth-session-updated", syncUser);
+    };
   }, []);
 
   const accountName = user?.name || "Pengguna OBC";
@@ -40,6 +56,7 @@ export default function Header({ onToggleSidebar }: Props) {
     } catch {
       // Clear the local session and leave the dashboard even if the API is unavailable.
     }
+    queryClient.clear();
     setUser(null);
     await navigateWithTransition("/login", navigate, { replace: true });
   };
@@ -51,7 +68,6 @@ export default function Header({ onToggleSidebar }: Props) {
       const target = event.target as Node;
       const insideProfileMenu = profileMenuRef.current?.contains(target);
       const insideNotifications = notificationsRef.current?.contains(target);
-
       if (!insideProfileMenu && !insideNotifications) {
         setProfileMenuOpen(false);
         setNotificationsOpen(false);
@@ -73,7 +89,7 @@ export default function Header({ onToggleSidebar }: Props) {
   }, [profileMenuOpen, notificationsOpen]);
 
   return (
-    <header className="sticky top-0 z-20 flex h-[60px] items-center gap-3 border-b border-obc-border bg-white px-3 sm:px-6">
+    <header className="sticky top-0 z-20 flex h-15 items-center gap-3 border-b border-obc-border bg-white px-3 sm:px-6">
       <button
         onClick={onToggleSidebar}
         aria-label="Buka/tutup menu"
@@ -105,51 +121,62 @@ export default function Header({ onToggleSidebar }: Props) {
         >
           <Search size={16} />
         </button>
-        <button
-          aria-label="Ganti tema"
-          className="grid h-9 w-9 place-items-center rounded-lg border border-obc-border text-obc-charcoal transition-colors hover:bg-obc-hover-surface"
-        >
-          <Sun size={16} />
-        </button>
         <div ref={notificationsRef} className="relative">
           <button
             type="button"
-            aria-label="Notifikasi"
+            aria-label="Notifikasi aktivitas sistem"
             aria-expanded={notificationsOpen}
             onClick={() => {
               setNotificationsOpen((open) => !open);
               setProfileMenuOpen(false);
             }}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-obc-border text-obc-charcoal transition-colors hover:bg-obc-hover-surface"
+            className="relative grid h-9 w-9 place-items-center rounded-lg border border-obc-border text-obc-charcoal transition-colors hover:bg-obc-hover-surface"
           >
             <Bell size={16} />
+            {notifications.some((notification) => !notification.isRead) && (
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-obc-red" aria-hidden="true" />
+            )}
           </button>
 
           {notificationsOpen && (
             <section
-              aria-label="Notifikasi"
-              className="absolute right-0 top-full z-30 mt-2 w-[340px] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-obc-border bg-white shadow-[0_8px_24px_rgba(52,49,51,0.14)]"
+              aria-label="Notifikasi aktivitas sistem"
+              className="absolute right-0 top-full z-30 mt-2 w-85 max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-obc-border bg-white shadow-[0_8px_24px_rgba(52,49,51,0.14)]"
             >
               <div className="border-b border-obc-border px-4 py-3">
-                <h2 className="font-heading text-[14px] font-semibold text-obc-charcoal">
-                  Notifikasi
-                </h2>
+                <h2 className="font-heading text-[14px] font-semibold text-obc-charcoal">Aktivitas sistem</h2>
               </div>
-              <div className="flex flex-col items-center px-5 py-8 text-center">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-obc-ivory text-obc-muted">
-                  <Bell size={18} />
-                </span>
-                <p className="mt-3 font-heading text-[13px] font-semibold text-obc-charcoal">
-                  Belum ada notifikasi
-                </p>
-                <p className="mt-1 font-body text-[12px] text-obc-muted">
-                  Notifikasi terbaru akan muncul di sini.
-                </p>
-              </div>
+              {notificationsLoading ? (
+                <div className="flex justify-center py-8"><LoaderCircle size={20} className="animate-spin text-obc-green" /></div>
+              ) : notifications.length === 0 ? (
+                <p className="px-4 py-8 text-center text-xs text-obc-muted">Belum ada aktivitas.</p>
+              ) : (
+                <ul className="max-h-[min(60vh,360px)] overflow-y-auto">
+                  {notifications.map((notification) => (
+                    <li key={notification.id} className={`border-b border-obc-border px-4 py-3 last:border-b-0 ${notification.isRead ? "bg-white" : "bg-obc-ivory"}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (notification.actionUrl) navigate(notification.actionUrl);
+                          setNotificationsOpen(false);
+                        }}
+                        className="w-full text-left"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="font-heading text-xs font-bold text-obc-charcoal">{notification.title}</h3>
+                          <time className="shrink-0 text-[10px] text-obc-muted" dateTime={notification.createdAt}>
+                            {new Date(notification.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}
+                          </time>
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-obc-muted">{notification.body}</p>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           )}
         </div>
-
         <div ref={profileMenuRef} className="relative">
           <button
             type="button"
@@ -162,8 +189,16 @@ export default function Header({ onToggleSidebar }: Props) {
             }}
             className="flex items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-obc-hover-surface"
           >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-obc-green font-heading text-[12px] font-semibold text-[#CDF178]">
-              {accountInitials || "U"}
+            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-obc-green font-heading text-[12px] font-semibold text-[#CDF178]">
+              {user?.avatarUrl ? (
+                <img
+                  src={getProfilePhotoUrl(user.avatarUrl)}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              ) : accountInitials || "U"}
             </span>
             <span className="hidden leading-tight sm:block">
               <span className="block font-heading text-[13px] font-semibold text-obc-charcoal">
@@ -178,7 +213,7 @@ export default function Header({ onToggleSidebar }: Props) {
             <div
               role="menu"
               aria-label="Menu akun"
-              className="absolute right-0 top-full z-30 mt-2 w-[190px] overflow-hidden rounded-lg border border-obc-border bg-white py-1 shadow-[0_8px_24px_rgba(52,49,51,0.14)]"
+              className="absolute right-0 top-full z-30 mt-2 w-47.5 overflow-hidden rounded-lg border border-obc-border bg-white py-1 shadow-[0_8px_24px_rgba(52,49,51,0.14)]"
             >
               <TransitionLink
                 role="menuitem"

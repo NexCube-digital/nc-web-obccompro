@@ -1,0 +1,386 @@
+import { useState } from "react";
+import {
+  Eye,
+  MessageSquareQuote,
+  Plus,
+  Search,
+  Star,
+  ToggleRight,
+} from "lucide-react";
+import Pagination from "../../components/common/Pagination";
+import ThemedSelect from "../../components/common/ThemedSelect";
+import {
+  filterTabButtonClass,
+  filterTabCountClass,
+  filterTabListClass,
+} from "../../components/common/filterTabStyles";
+import { getTestimonialAvatarUrl } from "../../../../services/Public/Testimonial";
+import type { Testimonial, TestimonialListResponse } from "../../services/cms/testimonialService";
+import TestimonialDetailModal from "./ModalDetail";
+
+type StatusFilter = "all" | Testimonial["status"];
+interface TestimonialTableProps {
+  testimonials: Testimonial[];
+  loading: boolean;
+  summary: TestimonialListResponse["summary"];
+  pagination: TestimonialListResponse["pagination"];
+  page: number;
+  query: string;
+  statusFilter: StatusFilter;
+  onQueryChange: (query: string) => void;
+  onStatusFilterChange: (status: StatusFilter) => void;
+  onPageChange: (page: number) => void;
+  onCreate: () => void;
+  onEdit: (testimonial: Testimonial) => void;
+  onDelete: (testimonial: Testimonial) => void;
+  onStatusChange: (
+    testimonial: Testimonial,
+    status: Testimonial["status"],
+  ) => void;
+}
+
+const statusStyles: Record<Testimonial["status"], string> = {
+  published: "!bg-[#E7F5D0] !text-[#1F3320]",
+  draft: "!bg-[#FBF0D3] !text-[#8A6100]",
+  archived: "!bg-[#F1EFE8] !text-[#5D6256]",
+};
+
+const statusLabels: Record<Testimonial["status"], string> = {
+  published: "Published",
+  draft: "Draft",
+  archived: "Archived",
+};
+
+function Metric({
+  label,
+  value,
+  icon: Icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  icon: typeof MessageSquareQuote;
+  tone: string;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 border-r border-obc-border px-4 py-3 last:border-r-0 sm:px-5">
+      <span
+        className={`grid size-9 shrink-0 place-items-center rounded-lg ${tone}`}
+      >
+        <Icon size={17} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] text-obc-muted">{label}</p>
+        <p className="mt-0.5 truncate font-heading text-[17px] font-bold text-obc-charcoal">
+          {value}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default function TestimonialTable({
+  testimonials,
+  loading,
+  summary,
+  pagination,
+  page,
+  query,
+  statusFilter,
+  onQueryChange,
+  onStatusFilterChange,
+  onPageChange,
+  onCreate,
+  onEdit,
+  onDelete,
+  onStatusChange,
+}: TestimonialTableProps) {
+  const [selectedTestimonial, setSelectedTestimonial] =
+    useState<Testimonial | null>(null);
+  const pageItems = testimonials;
+  const filters: { value: StatusFilter; label: string }[] = [
+    { value: "all", label: "Semua" },
+    { value: "published", label: "Published" },
+    { value: "draft", label: "Draft" },
+    { value: "archived", label: "Archived" },
+  ];
+
+  return (
+    <div>
+      <section
+        aria-label="Ringkasan testimoni"
+        className="mb-4 grid grid-cols-1 divide-y divide-obc-border overflow-hidden rounded-xl border border-obc-border bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+      >
+        <Metric
+          label="Total testimoni"
+          value={summary.total.toLocaleString("id-ID")}
+          icon={MessageSquareQuote}
+          tone="bg-[#E7F5D0] text-obc-green"
+        />
+        <Metric
+          label="Tayang di situs"
+          value={summary.publishedCount.toLocaleString("id-ID")}
+          icon={ToggleRight}
+          tone="bg-[#E9F1D8] text-[#404F14]"
+        />
+        <Metric
+          label="Rating rata-rata"
+          value={summary.total ? `${summary.averageRating.toFixed(1)} / 5` : "-"}
+          icon={Star}
+          tone="bg-[#FBF0D3] text-amber-600"
+        />
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-obc-border bg-white">
+        <header className="border-b border-obc-border p-4 sm:px-5 sm:py-4">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="font-heading text-[15px] font-semibold text-obc-charcoal">
+                Daftar testimoni
+              </h2>
+              <p className="mt-0.5 text-[12px] text-obc-muted">
+                {pagination.total.toLocaleString("id-ID")} dari{" "}
+                {summary.total.toLocaleString("id-ID")} testimoni
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <label className="relative block w-full sm:w-68">
+                <Search
+                  size={15}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-obc-muted"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => {
+                    onQueryChange(event.target.value);
+                  }}
+                  placeholder="Cari nama atau isi ulasan..."
+                  className="h-10 w-full rounded-lg border border-obc-border bg-[#FDFCF7] pl-9 pr-3 text-[12px] outline-none transition focus:border-obc-green focus:bg-white focus:ring-2 focus:ring-[#CDF178]/60"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={onCreate}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white transition hover:bg-obc-green-hover"
+              >
+                <Plus size={15} />
+                Tambah testimoni
+              </button>
+            </div>
+          </div>
+          <div
+            role="tablist"
+            aria-label="Filter status testimoni"
+            className={`mt-4 ${filterTabListClass}`}
+          >
+            {filters.map((filter) => {
+              const count =
+                filter.value === "all"
+                  ? summary.total
+                  : summary.statusCounts[filter.value];
+              return (
+                <button
+                  key={filter.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === filter.value}
+                  onClick={() => {
+                    onStatusFilterChange(filter.value);
+                  }}
+                  className={filterTabButtonClass(
+                    statusFilter === filter.value,
+                  )}
+                >
+                  {filter.label}
+                  <span
+                    className={filterTabCountClass(
+                      statusFilter === filter.value,
+                    )}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </header>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-190 text-left">
+            <thead>
+              <tr className="border-b border-obc-border bg-[#F8F9F5] font-heading text-[10px] font-semibold uppercase tracking-wide text-obc-muted">
+                <th className="px-5 py-3.5">Pelanggan</th>
+                <th className="px-5 py-3.5">Rating</th>
+                <th className="px-5 py-3.5">Testimoni</th>
+                <th className="px-5 py-3.5">Status</th>
+                <th className="px-5 py-3.5 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="text-[12px]">
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="px-5 py-14 text-center text-obc-muted"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <span className="size-4 animate-spin rounded-full border-2 border-obc-border border-t-obc-green" />
+                      Memuat data testimoni...
+                    </span>
+                  </td>
+                </tr>
+              ) : pageItems.length ? (
+                pageItems.map((testimonial) => {
+                  const avatarUrl = getTestimonialAvatarUrl(testimonial.avatar);
+                  return (
+                    <tr
+                      key={testimonial.id}
+                      className="border-t border-obc-border transition-colors hover:bg-[#FBFCF9]"
+                    >
+                      <td className="px-5 py-4">
+                        <div className="flex min-w-48 items-center gap-3">
+                          {avatarUrl ? (
+                            <img
+                              src={avatarUrl}
+                              alt={testimonial.name}
+                              className="size-10 shrink-0 rounded-full object-cover ring-2 ring-white shadow-sm"
+                            />
+                          ) : (
+                            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#CDF178] font-heading text-[11px] font-bold text-obc-green">
+                              {testimonial.name
+                                .trim()
+                                .split(/\s+/)
+                                .slice(0, 2)
+                                .map((part) => part[0])
+                                .join("")
+                                .toUpperCase()}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-obc-charcoal">
+                              {testimonial.name}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] text-obc-muted">
+                              {testimonial.company || "Pelanggan"}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#FFF8E8] px-2 py-1 font-semibold text-[#8A6100]">
+                          <Star size={12} fill="currentColor" />
+                          {testimonial.rating}
+                          <span className="font-normal text-[#9A8B67]">
+                            / 5
+                          </span>
+                        </span>
+                      </td>
+                      <td className="max-w-sm px-5 py-4">
+                        <p className="line-clamp-2 min-w-56 leading-5 text-[#596054]">
+                          {testimonial.text}
+                        </p>
+                        {testimonial.textEn && (
+                          <span className="mt-1 inline-block rounded bg-[#F1EFE8] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#626858]">
+                            Terjemahan EN
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-4">
+                        <ThemedSelect
+                          label={`Status testimoni ${testimonial.name}`}
+                          value={testimonial.status}
+                          options={(
+                            [
+                              "published",
+                              "draft",
+                              "archived",
+                            ] as Testimonial["status"][]
+                          ).map((status) => ({
+                            value: status,
+                            label: statusLabels[status],
+                          }))}
+                          onValueChange={(status) =>
+                            onStatusChange(
+                              testimonial,
+                              status as Testimonial["status"],
+                            )
+                          }
+                          className={`h-8 w-fit rounded-md px-2.5 py-1 text-[10px] font-semibold ${statusStyles[testimonial.status]}`}
+                        />
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTestimonial(testimonial)}
+                            title={`Lihat detail ${testimonial.name}`}
+                            aria-label={`Lihat detail testimoni ${testimonial.name}`}
+                            className="grid size-9 place-items-center rounded-lg border border-obc-border text-obc-muted transition hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green"
+                          >
+                            <Eye size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={5} className="px-5 py-14 text-center">
+                    <div className="mx-auto grid size-11 place-items-center rounded-full bg-[#F1EFE8] text-obc-olive">
+                      <MessageSquareQuote size={20} />
+                    </div>
+                    <p className="mt-3 font-semibold text-obc-charcoal">
+                      {summary.total
+                        ? "Testimoni tidak ditemukan"
+                        : "Belum ada testimoni"}
+                    </p>
+                    <p className="mt-1 text-[12px] text-obc-muted">
+                      {summary.total
+                        ? "Coba ubah kata kunci atau filter status."
+                        : "Tambahkan cerita pelanggan pertama untuk ditampilkan di situs."}
+                    </p>
+                    {!summary.total && (
+                      <button
+                        type="button"
+                        onClick={onCreate}
+                        className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-obc-green px-3.5 text-[12px] font-semibold text-white hover:bg-obc-green-hover"
+                      >
+                        <Plus size={14} />
+                        Tambah testimoni
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <Pagination
+          page={page}
+          totalPages={pagination.totalPages}
+          onPageChange={onPageChange}
+          totalItems={pagination.total}
+          pageSize={pagination.limit}
+          itemLabel="testimoni"
+          className="flex flex-col gap-3 border-t border-obc-border px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+        />
+      </section>
+      {selectedTestimonial && (
+        <TestimonialDetailModal
+          testimonial={selectedTestimonial}
+          onClose={() => setSelectedTestimonial(null)}
+          onEdit={() => {
+            setSelectedTestimonial(null);
+            onEdit(selectedTestimonial);
+          }}
+          onDelete={() => {
+            setSelectedTestimonial(null);
+            onDelete(selectedTestimonial);
+          }}
+        />
+      )}
+    </div>
+  );
+}

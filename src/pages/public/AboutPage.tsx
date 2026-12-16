@@ -3,21 +3,23 @@ import LandingNavbar from '../../components/layouts/LandingNavbar'
 import LazySection from '../../components/common/LazySectionHome'
 import ScrollReveal from '../../components/animation/ScrollReveal'
 import { useTranslation } from 'react-i18next'
-import heroImage from '../../assets/layanan/Lapang F1.png'
-import storyImageOne from '../../assets/layanan/galeri-cones.png'
-import storyImageTwo from '../../assets/layanan/Lapang F2.png'
-import storyImageThree from '../../assets/layanan/galeri-villa-1.png'
-import storyImageFour from '../../assets/layanan/galeri-villa-2.png'
+import heroImage from '../../assets/images/unit-bisnis/academy2.webp'
+import storyImageOne from '../../assets/images/lapang/lapang-bola.webp'
+import storyImageTwo from '../../assets/images/lapang/pickebal.webp'
+import storyImageThree from '../../assets/images/lapang/Lapang F2.webp'
+import storyImageFour from '../../assets/images/lapang/Lapang F1.webp'
+import storyImageThreeMobile from '../../assets/images/lapang/Lapang F2-mobile.webp'
+import storyImageFourMobile from '../../assets/images/lapang/Lapang F1-mobile.webp'
 import { ArrowUpRight } from 'lucide-react'
 import targetArrowIcon from '../../assets/icon/iconstack.io - (Target Arrow).svg'
 import rosetteIcon from '../../assets/icon/iconstack.io - (Rosette Discount Check).svg'
 
 // Foto galeri "Cerita Kami" (ganti path sesuai aset di /public atau src/assets)
-const STORY_IMAGES: { src: string; alt: string }[] = [
+const STORY_IMAGES: { src: string; mobileSrc?: string; alt: string }[] = [
 	{ src: storyImageOne, alt: 'Perlengkapan olahraga di unit layanan OBC' },
 	{ src: storyImageTwo, alt: 'Lapangan futsal OBC' },
-	{ src: storyImageThree, alt: 'Area villa OBC' },
-	{ src: storyImageFour, alt: 'Fasilitas villa OBC' },
+	{ src: storyImageThree, mobileSrc: storyImageThreeMobile, alt: 'Area villa OBC' },
+	{ src: storyImageFour, mobileSrc: storyImageFourMobile, alt: 'Fasilitas villa OBC' },
 ]
 
 const STORY_IMAGE_POSITION = [
@@ -39,15 +41,17 @@ function AboutPage() {
 				<img
 					src={heroImage}
 					alt="Lapangan futsal OBC"
+					width={1679}
+					height={937}
+					loading="eager"
+					fetchPriority="high"
+					decoding="async"
 					className="hero-background-enter absolute inset-0 h-full w-full object-cover"
 				/>
-				{/* Base overlay lembut agar foto tetap jernih & teks kontras */}
 				<div className="absolute inset-0 bg-black/25" />
 
-				{/* Shadow ujung atas */}
 				<div className="pointer-events-none absolute inset-x-0 top-0 h-24 sm:h-32 md:h-36 bg-gradient-to-b from-black/80 via-black/35 to-transparent" />
 
-				{/* Shadow ujung bawah */}
 				<div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:h-32 md:h-36 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
 
 				<div className="hero-content-enter relative z-10 mx-auto max-w-[1136px] px-6 text-center text-white">
@@ -76,16 +80,23 @@ function AboutPage() {
 						</p>
 					</div>
 
-					{/* Galeri 2x2. Desktop: 528px di tinggi 800, mengecil tipis di layar lebih pendek (min 440px) */}
 					<div className="order-first grid grid-cols-2 gap-x-[15px] gap-y-[10px] pb-[25px] md:order-none md:w-[min(100%,max(440px,66svh))] md:justify-self-end md:gap-x-[10px] md:gap-y-[clamp(22px,3.75svh,30px)] md:pb-0">
 						{STORY_IMAGES.map((img, i) => (
-							<img
+							<div
 								key={img.src}
-								src={img.src}
-								alt={img.alt}
-								loading="lazy"
-								className={`aspect-square w-full rounded-2xl object-cover shadow-[0_4px_16px_rgba(52,49,51,0.12)] ${STORY_IMAGE_POSITION[i]}`}
-							/>
+								className={`aspect-square w-full overflow-hidden rounded-2xl shadow-[0_4px_16px_rgba(52,49,51,0.12)] transition-transform duration-300 hover:scale-[1.01] ${STORY_IMAGE_POSITION[i]}`}
+							>
+								<picture className="block h-full w-full">
+									{img.mobileSrc && <source media="(max-width: 768px)" srcSet={img.mobileSrc} />}
+									<img
+										src={img.src}
+										alt={img.alt}
+										loading="lazy"
+										decoding="async"
+										className="h-full w-full scale-[1.25] object-cover"
+									/>
+								</picture>
+							</div>
 						))}
 					</div>
 				</div>
@@ -143,21 +154,18 @@ function AboutPage() {
 			<ScrollReveal>
 			<section className="mt-10 w-full bg-[linear-gradient(135deg,#FFFFF7_0%,#FFFFFF_100%)] px-6 py-[50px] text-center text-[#000000] md:mt-[40px] md:py-[80px]">
 				<div className="mx-auto max-w-[1280px]">
-					{/* Judul: 24px di mobile, otomatis turun jadi 2 baris */}
 					<h2 className="mx-auto max-w-[340px] font-['Montserrat'] text-[24px] font-semibold leading-[32px] tracking-[0.5px] text-[#000000] md:max-w-[655px] md:text-[36px] md:leading-[40px] md:tracking-[1.5px]">
 						{t('aboutPage.ctaTitle')}
 					</h2>
-					{/* Deskripsi: 15px di mobile, rata kiri-kanan */}
 					<p className="mx-auto mt-4 max-w-[848px] text-justify font-['Montserrat'] text-[15px] font-medium leading-[24px] tracking-[0.4px] text-[#000000CC] md:text-center md:text-[18px]">
 						{t('aboutPage.ctaDesc')}
 					</p>
 
-					{/* Tombol: mobile lebih kecil */}
 					<a
-						className="group mt-6 inline-flex h-[44px] w-fit max-w-full items-center justify-between gap-3 rounded-[45px] border-[0.67px] border-[#CDF178] bg-[#CDF178] px-3 py-1 font-['Montserrat'] text-[15px] font-semibold leading-[17px] tracking-[0px] text-[#1F3320] shadow-none transition-all duration-300 hover:border-[#004000] hover:bg-[#004000] md:mt-8 md:h-[67px] md:w-[304px] md:px-4 md:py-2 md:text-[20px]"
+						className="group mt-6 inline-flex min-h-[44px] w-fit max-w-full items-center justify-between gap-3 rounded-[45px] border-[0.67px] border-[#CDF178] bg-[#CDF178] px-3 py-1 font-['Montserrat'] text-[15px] font-semibold leading-[17px] tracking-[0px] text-[#1F3320] shadow-none transition-all duration-300 hover:border-[#004000] hover:bg-[#004000] md:mt-8 md:min-h-[67px] md:min-w-[304px] md:gap-4 md:px-4 md:py-2 md:text-[20px]"
 						href="/unit-bisnis"
 					>
-						<span className="flex-1 whitespace-nowrap text-center text-[#1F3320] transition-all duration-300 group-hover:font-medium group-hover:tracking-[0.8px] group-hover:!text-[#CDF178]">{t('aboutPage.ctaBtn')}</span>
+						<span className="min-w-0 flex-1 text-center text-[#1F3320] transition-colors duration-300 group-hover:font-medium group-hover:!text-[#CDF178] md:whitespace-nowrap">{t('aboutPage.ctaBtn')}</span>
 						<span className="grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-[#1F3320] text-[#CDF178] transition-colors duration-300 group-hover:bg-[#CDF178] group-hover:text-[#004000] md:h-[52px] md:w-[52px]">
 							<ArrowUpRight className="h-[16px] w-[16px] transition-transform duration-300 group-hover:rotate-45 md:h-[25px] md:w-[25px]" />
 						</span>

@@ -1,0 +1,1 @@
+var e=`/assets/fas2-BAb0_Rt_.webp`;export{e as t};

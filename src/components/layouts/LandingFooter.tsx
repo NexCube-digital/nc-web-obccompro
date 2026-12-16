@@ -1,19 +1,20 @@
+import { useEffect, useState } from 'react'
 import TransitionLink from '../common/TransitionLink'
 import { scrollToContact } from '../common/scrollToContact'
 import { ArrowUp, Globe, Headphones, Mail, MapPin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import apiClient from '../../services/api'
 import logo from '../../assets/logo/obclogo.webp'
-import lapangF1Image from '../../assets/layanan/Lapang F1.webp'
+import lapangF1Image from '../../assets/images/lapang/Lapang F1.webp'
+import lapangF1ImageMobile from '../../assets/images/lapang/Lapang F1-mobile.webp'
 import whatsappIcon from '../../assets/icon/whatsapp2.svg'
+import { InstagramLogo, TikTokLogo } from '../common/SocialIcons'
 
 const NAVIGASI_LINKS = [
 	{ label: 'nav.home', to: '/' },
 	{ label: 'nav.about', to: '/tentang-kami' },
 	{ label: 'nav.businessUnits', to: '/unit-bisnis' },
-	{ label: 'nav.sportCenter', to: '/unit-bisnis/sport-center' },
-	{ label: 'nav.multipurpose', to: '/unit-bisnis/gedung-multifungsi' },
 	{ label: 'nav.gallery', to: '/galeri' },
-	{ label: 'nav.testimonials', to: '/testimoni' },
 	{ label: 'nav.contact', to: '#kontak' },
 ]
 
@@ -27,8 +28,9 @@ const UNIT_LINKS = [
 	{ label: 'units.agribisnis.title', to: '/unit-bisnis/agribisnis' },
 ]
 
-/* Data kontak — ganti dengan data resmi OBC kalau sudah tersedia dari admin/CMS. */
-const CONTACT = {
+type SocialLinks = { whatsapp: string; instagram: string; tiktok: string }
+type ContactDetails = { email: string; address: string; maps: string; whatsapp: string }
+const DEFAULT_SITE_CONTACT = {
 	email: 'obc.managementbdg@gmail.com',
 	whatsapp: 'https://wa.me/6288860709000',
 	instagram: 'https://instagram.com/obcgroup.bdg',
@@ -36,23 +38,17 @@ const CONTACT = {
 	address: 'Jl. Rancabentang, No.12, Ciumbuleuit, Kec. Cidadap, Kota Bandung, Jawa Barat 40142',
 	maps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Jl. Rancabentang, No.12, Ciumbuleuit, Kec. Cidadap, Kota Bandung, Jawa Barat 40142')}`,
 }
-
-function InstagramLogo({ className = 'h-[16px] w-[16px]' }: { className?: string }) {
-	return (
-		<svg viewBox="0 0 24 24" aria-hidden="true" className={`${className} fill-none stroke-current stroke-[1.8]`}>
-			<rect x="3" y="3" width="18" height="18" rx="5" />
-			<circle cx="12" cy="12" r="4" />
-			<circle cx="17.5" cy="6.5" r="1" className="fill-current stroke-none" />
-		</svg>
-	)
+type PublicHomeContent = {
+	page?: { sections?: { sectionKey: string; content?: Partial<SocialLinks & ContactDetails> }[] }
 }
+type ApiSuccess<T> = { data: T }
 
-function TikTokLogo({ className = 'h-[14px] w-[14px]' }: { className?: string }) {
-	return (
-		<svg viewBox="0 0 24 24" aria-hidden="true" className={`${className} fill-current`}>
-			<path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
-		</svg>
-	)
+function whatsappHref(value: string): string {
+	const contact = value.trim()
+	if (/^https?:\/\//i.test(contact)) return contact
+	const digits = contact.replace(/\D/g, '')
+	const internationalNumber = digits.startsWith('0') ? `62${digits.slice(1)}` : digits
+	return internationalNumber ? `https://wa.me/${internationalNumber}` : ''
 }
 
 function WhatsAppSocialIcon({ className = 'h-[16px] w-[16px]' }: { className?: string }) {
@@ -81,20 +77,12 @@ function NexcubeLink() {
 	)
 }
 
-/*
- * Kelas bersama.
- * Breakpoint: mobile (< md), tablet (md → < lg), desktop (lg+).
- * Nilai desktop dikembalikan lewat awalan lg: supaya tampilan desktop tidak berubah.
- */
+
 const headingClass =
 	"font-['Montserrat'] text-[14px] font-bold uppercase leading-4 tracking-[0px] text-white md:text-[15px] md:leading-5 lg:h-4 lg:w-[169px] lg:text-[14px] lg:leading-4"
 const linkClass =
 	"font-['Montserrat'] text-[clamp(11px,1.7svh,13px)] font-medium leading-[clamp(14px,2.2svh,16px)] tracking-[0px] text-white! transition-colors hover:text-[#CDF178]! md:text-[13px] md:leading-5 lg:text-[12px] lg:leading-4"
 
-/*
- * Jarak antar daftar tautan di mobile dibuat fleksibel mengikuti tinggi layar (svh).
- * Tablet (md) memakai nilai tetap yang lebih lega, desktop (lg) kembali ke nilai aslinya.
- */
 const listClass =
 	"mt-[clamp(4px,calc(1.4svh_-_1px),16px)] flex flex-col gap-[clamp(3px,calc(1.6svh_-_4px),14px)] font-['Montserrat'] text-[clamp(11px,1.7svh,13px)] font-medium leading-[clamp(14px,2.2svh,16px)] tracking-[0px] text-white md:mt-4 md:gap-3 md:text-[13px] md:leading-5 lg:mt-[15px] lg:gap-[15px] lg:text-[12px] lg:leading-4"
 
@@ -108,7 +96,50 @@ const backTopClass =
 
 function Footer() {
 	const { t } = useTranslation()
+	const [socialLinks, setSocialLinks] = useState<SocialLinks>({
+		whatsapp: DEFAULT_SITE_CONTACT.whatsapp,
+		instagram: DEFAULT_SITE_CONTACT.instagram,
+		tiktok: DEFAULT_SITE_CONTACT.tiktok,
+	})
+	const [contactDetails, setContactDetails] = useState<ContactDetails>({
+		email: DEFAULT_SITE_CONTACT.email,
+		address: DEFAULT_SITE_CONTACT.address,
+		maps: DEFAULT_SITE_CONTACT.maps,
+		whatsapp: DEFAULT_SITE_CONTACT.whatsapp,
+	})
 	const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
+
+	useEffect(() => {
+		let active = true
+		apiClient.get<ApiSuccess<PublicHomeContent>>('/public/tenants/obc-barber/content', {
+			params: { page: 'home', lang: 'id' },
+		}).then((response) => {
+			if (!active) return
+			const sections = response.data.data.page?.sections ?? []
+			const socialContent = sections.find((section) => section.sectionKey === 'site-social')?.content
+			const contactContent = sections.find((section) => section.sectionKey === 'site-contact')?.content
+			const preferredLink = (contactLink: unknown, socialLink: unknown) => {
+				if (typeof contactLink === 'string' && contactLink.trim()) return contactLink.trim()
+				return typeof socialLink === 'string' ? socialLink.trim() : ''
+			}
+			if (socialContent || contactContent) {
+				setSocialLinks({
+					whatsapp: preferredLink(contactContent?.whatsapp, socialContent?.whatsapp),
+					instagram: preferredLink(contactContent?.instagram, socialContent?.instagram),
+					tiktok: preferredLink(contactContent?.tiktok, socialContent?.tiktok),
+				})
+			}
+			if (contactContent) {
+				setContactDetails({
+					email: typeof contactContent.email === 'string' ? contactContent.email.trim() : '',
+					address: typeof contactContent.address === 'string' ? contactContent.address.trim() : '',
+					maps: typeof contactContent.maps === 'string' ? contactContent.maps.trim() : '',
+					whatsapp: typeof contactContent.whatsapp === 'string' ? contactContent.whatsapp.trim() : '',
+				})
+			}
+		}).catch(() => undefined)
+		return () => { active = false }
+	}, [])
 
 	return (
 		<footer
@@ -116,14 +147,16 @@ function Footer() {
 			className="flex min-h-[100svh] flex-col bg-white p-0 sm:px-[34px] sm:py-[20px] sm:pb-[calc(var(--bottom-nav-height,64px)+20px)] md:block md:min-h-0 lg:pb-[20px]"
 		>
 			<div
-				className="relative mx-auto flex min-h-[100svh] w-full flex-1 flex-col overflow-hidden rounded-none bg-cover bg-center bg-no-repeat sm:rounded-[20px] md:block md:min-h-[520px] md:rounded-[25px] lg:min-h-[550px]"
-				style={{
-					backgroundColor: 'rgba(1, 38, 3, 0.84)',
-					backgroundImage: `linear-gradient(180deg, rgba(1, 38, 3, 0.84) 0%, rgba(1, 38, 3, 0.84) 100%), url(${lapangF1Image})`,
-				}}
+				className="relative mx-auto flex min-h-[100svh] w-full flex-1 flex-col overflow-hidden rounded-none sm:rounded-[20px] md:block md:min-h-[520px] md:rounded-[25px] lg:min-h-[550px]"
+				style={{ backgroundColor: 'rgba(1, 38, 3, 0.84)' }}
 			>
+				<picture className="pointer-events-none absolute inset-0 block" aria-hidden="true">
+					<source media="(max-width: 768px)" srcSet={lapangF1ImageMobile} />
+					<img src={lapangF1Image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-center" />
+				</picture>
+				<div className="pointer-events-none absolute inset-0" style={{ backgroundColor: 'rgba(1, 38, 3, 0.84)' }} />
 				{/* Tablet (md): padding atas/bawah lebih lega, konten setinggi isinya (tidak dipaksa 100svh) */}
-				<div className="mx-auto flex w-full max-w-[1246px] flex-1 flex-col justify-center px-4 pb-[clamp(10px,2.4svh,28px)] pt-[clamp(10px,2.8svh,26px)] md:block md:flex-none md:px-8 md:pb-8 md:pt-[56px] lg:px-12 lg:pb-0 lg:pt-[60px]">
+				<div className="relative z-10 mx-auto flex w-full max-w-[1246px] flex-1 flex-col justify-center px-4 pb-[clamp(10px,2.4svh,28px)] pt-[clamp(10px,2.8svh,26px)] md:block md:flex-none md:px-8 md:pb-8 md:pt-[56px] lg:px-12 lg:pb-0 lg:pt-[60px]">
 					{/*
 					 * Mobile: 2 kolom. Tablet (md): 3 kolom (Perusahaan | Unit Bisnis | Hubungi Kami) di bawah baris logo.
 					 * Desktop (lg): 4 kolom seperti semula.
@@ -144,7 +177,7 @@ function Footer() {
 							</TransitionLink>
 							<div className="mt-[clamp(10px,2svh,20px)] flex items-center justify-center gap-3 md:mt-0 md:justify-end md:gap-4 lg:justify-start lg:pt-1 [@media(max-width:1023px)_and_(max-height:640px)]:mt-0 [@media(max-width:1023px)_and_(max-height:640px)]:gap-2">
 								<a
-									href={CONTACT.whatsapp}
+									href={whatsappHref(socialLinks.whatsapp)}
 									target="_blank"
 									rel="noreferrer"
 									aria-label="WhatsApp OBC Group"
@@ -159,7 +192,7 @@ function Footer() {
 									/>
 								</a>
 								<a
-									href={CONTACT.instagram}
+									href={socialLinks.instagram}
 									target="_blank"
 									rel="noreferrer"
 									aria-label="Instagram OBC Group"
@@ -168,7 +201,7 @@ function Footer() {
 									<InstagramLogo className="h-4 w-4 md:h-5 md:w-5 lg:h-4 lg:w-4" />
 								</a>
 								<a
-									href={CONTACT.tiktok}
+									href={socialLinks.tiktok}
 									target="_blank"
 									rel="noreferrer"
 									aria-label="TikTok OBC Group"
@@ -240,21 +273,21 @@ function Footer() {
 								<li className="flex items-center gap-3 md:gap-2">
 									<Mail size={15} className="shrink-0" />
 									<a
-										href={`mailto:${CONTACT.email}`}
+										href={contactDetails.email ? `mailto:${contactDetails.email}` : undefined}
 										className="min-w-0 break-all transition-colors hover:text-[#CDF178]"
 									>
-										{CONTACT.email}
+										{contactDetails.email}
 									</a>
 								</li>
 								<li className="flex items-start gap-3 md:gap-2">
 									<MapPin size={15} className="mt-[3px] shrink-0" />
 									<a
-										href={CONTACT.maps}
+										href={contactDetails.maps || undefined}
 										target="_blank"
 										rel="noreferrer"
 										className="text-left transition-colors hover:text-[#CDF178]"
 									>
-										{CONTACT.address}
+										{contactDetails.address}
 									</a>
 								</li>
 							</ul>
@@ -328,13 +361,13 @@ function Footer() {
 								{t('footer.currentLanguage')}
 							</span>
 							<div className="flex items-center gap-5">
-								<a href={CONTACT.whatsapp} target="_blank" rel="noreferrer" aria-label="WhatsApp OBC Group" className="text-white transition-colors hover:text-[#CDF178]">
+								<a href={whatsappHref(socialLinks.whatsapp)} target="_blank" rel="noreferrer" aria-label="WhatsApp OBC Group" className="text-white transition-colors hover:text-[#CDF178]">
 									<WhatsAppSocialIcon className="h-[16.5px] w-[16.5px]" />
 								</a>
-								<a href={CONTACT.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok OBC Group" className="text-white transition-colors hover:text-[#CDF178]">
-									<TikTokLogo className="h-[14px] w-[14px] bg-white text-black" />
+								<a href={socialLinks.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok OBC Group" className="text-white transition-colors hover:text-[#CDF178]">
+									<TikTokLogo className="size-3.5 bg-white text-black" />
 								</a>
-								<a href={CONTACT.instagram} target="_blank" rel="noreferrer" aria-label="Instagram OBC Group" className="text-white transition-colors hover:text-[#CDF178]">
+								<a href={socialLinks.instagram} target="_blank" rel="noreferrer" aria-label="Instagram OBC Group" className="text-white transition-colors hover:text-[#CDF178]">
 									<InstagramLogo className="h-[16.5px] w-[16.5px]" />
 								</a>
 							</div>
