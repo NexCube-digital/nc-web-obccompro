@@ -67,7 +67,7 @@ export default function BusinessUnitTable({
                       alt={unit.name}
                       loading="lazy"
                       decoding="async"
-                      onError={(event) => event.currentTarget.remove()}
+                      onError={(event) => { event.currentTarget.style.display = "none" }}
                       className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"
                     />
                   )}

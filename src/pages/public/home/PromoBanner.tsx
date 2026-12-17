@@ -169,7 +169,7 @@ export default function PromoBanner() {
 										>
 											<div className="absolute inset-0 bg-[linear-gradient(120deg,#173322_0%,#355b31_58%,#73803a_100%)]" />
 											{shouldRender && promo.bannerUrl && (
-												<img src={getMediaUrl(promo.bannerUrl)} alt="" loading={index === promoIndex || index === preloadPromoIndex ? "eager" : "lazy"} decoding="async" onError={(event) => event.currentTarget.remove()} className="absolute inset-0 h-full w-full object-cover object-center" />
+												<img src={getMediaUrl(promo.bannerUrl)} alt="" loading={index === promoIndex || index === preloadPromoIndex ? "eager" : "lazy"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none" }} className="absolute inset-0 h-full w-full object-cover object-center" />
 											)}
 											<div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(13,31,20,0.94)_0%,rgba(17,39,23,0.8)_48%,rgba(16,35,22,0.2)_100%)]" />
 											{shouldRender && (
