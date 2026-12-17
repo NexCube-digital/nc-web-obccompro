@@ -30,7 +30,6 @@ export default function ScrollReveal({
 	const shouldShowImmediately =
 		typeof window !== 'undefined' &&
 		(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-			(window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768) ||
 			!('IntersectionObserver' in window))
 	const [state, setState] = useState<RevealState>(shouldShowImmediately ? 'done' : 'hidden')
 

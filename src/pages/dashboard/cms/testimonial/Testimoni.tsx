@@ -57,9 +57,8 @@ export default function Testimoni() {
     if (page > lastPage) setPage(lastPage);
   }, [page, testimonialsQuery.data, testimonialsQuery.error]);
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["cms-testimonials"] });
-  };
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["cms-testimonials"] });
 
   const saveTestimonial = async (
     values: TestimonialFormValues,
@@ -86,7 +85,7 @@ export default function Testimoni() {
         toast.success("Testimoni berhasil dibuat.");
       }
       setPage(1);
-      refresh();
+      await refresh();
       setFormOpen(false);
       setEditingItem(null);
       return true;

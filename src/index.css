@@ -87,14 +87,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   }
 }
 
-@media (max-width: 767px) {
-  .hero-enter .hero-background-enter,
-  .hero-enter .hero-content-enter,
-  .hero-enter .hero-controls-enter {
-    animation: none;
-  }
-}
-
 /* Reveal section saat scroll: naik 24px + fade, easing lembut (ease-out expo) */
 .reveal-hidden {
   opacity: 0;
@@ -247,9 +239,29 @@ button, a { -webkit-tap-highlight-color: transparent; }
   margin-bottom: 24px;
 }
 
+.home-unit-business-section:has(#layanan[data-unit-compact="true"]) {
+  min-height: 0 !important;
+  contain-intrinsic-size: 280px 280px !important;
+}
+
+#layanan[data-unit-compact="true"] {
+  padding-bottom: 24px;
+}
+
 @media (width: 1280px) and (height: 800px) {
   .home-section-gap {
     margin-bottom: 0;
+  }
+
+  .home-promo-empty {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+
+  #tentang {
+    min-height: 0;
+    padding-top: 40px;
+    padding-bottom: 24px;
   }
 }
 

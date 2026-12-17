@@ -62,9 +62,8 @@ export default function Management() {
         .includes(normalizedQuery),
     );
   }, [portfolios, debouncedQuery]);
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["cms-portfolios"] });
-  };
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["cms-portfolios"] });
   const closePortfolioForm = useCallback(() => {
     setShowForm(false);
     setEditingPortfolio(null);
@@ -90,7 +89,7 @@ export default function Management() {
       await portfolioService.deletePortfolio(deletingPortfolio.id);
       setDeletingPortfolio(null);
       toast.success(getDeleteSuccessMessage("Portfolio"));
-      refresh();
+      void refresh();
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     } finally {
@@ -195,10 +194,10 @@ export default function Management() {
           key={editingPortfolio?.id ?? "new"}
           portfolio={editingPortfolio}
           onCancel={closePortfolioForm}
-          onSaved={() => {
+          onSaved={async () => {
+            await refresh();
             setShowForm(false);
             setEditingPortfolio(null);
-            refresh();
           }}
         />
       )}

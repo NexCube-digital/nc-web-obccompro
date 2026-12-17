@@ -100,7 +100,6 @@ function SmoothImages({ children }: { children: ReactNode }) {
 		if (!root) return
 
 		const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-		const isMobile = window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768
 		const handled = new WeakSet<HTMLImageElement>()
 		const timers: number[] = []
 
@@ -110,8 +109,7 @@ function SmoothImages({ children }: { children: ReactNode }) {
 
 			img.decoding = 'async'
 
-			// Mobile tidak perlu fade DOM + MutationObserver; tampilkan gambar langsung.
-			if (isMobile || prefersReduced || (img.complete && img.naturalWidth > 0)) return
+			if (prefersReduced || (img.complete && img.naturalWidth > 0)) return
 
 			img.style.opacity = '0'
 			img.style.transition = `opacity ${IMAGE_FADE_MS}ms ${IMAGE_FADE_EASING}`
@@ -139,8 +137,6 @@ function SmoothImages({ children }: { children: ReactNode }) {
 		}
 
 		root.querySelectorAll('img').forEach(prepare)
-
-		if (isMobile) return () => {}
 
 		// Tangkap gambar yang baru muncul belakangan (komponen lazy / render ulang)
 		const observer = new MutationObserver((mutations) => {
@@ -196,7 +192,7 @@ function HomePage() {
 				</Suspense>
 
 				{/* 2. Promo Banner */}
-				<Section minHeight={isMobile ? 281 : 477}>
+				<Section minHeight={isMobile ? 180 : 200}>
 					<PromoBanner />
 				</Section>
 
@@ -206,7 +202,7 @@ function HomePage() {
 				</Section>
 
 				{/* 4. Bisnis Kami (Unit Bisnis) */}
-				<Section minHeight={500}>
+				<Section minHeight={500} className="home-unit-business-section">
 					<UnitBisnis />
 				</Section>
 

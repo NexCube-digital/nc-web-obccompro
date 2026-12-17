@@ -162,6 +162,11 @@
   "businessUnitsSection": {
     "badge": "Our Businesses",
     "title": "Diverse Services in One Ecosystem",
+    "loading": "Loading business units...",
+    "emptyTitle": "No business units available",
+    "emptyDescription": "There are no business units to display right now. Please check back later.",
+    "loadErrorTitle": "Business units could not be loaded",
+    "loadErrorDescription": "There was a problem loading business unit information. Please try again later.",
     "bookingNow": "Booking Now",
     "unitDetail": "Unit Details"
   },
@@ -227,8 +232,10 @@
     "title": "What They Say\nAbout OBC Group",
     "subtitle": "Experiences of Staying, Playing Sports, and Engaging in Activities at OBC Group",
     "loading": "Loading testimonials...",
-    "loadError": "Testimonials could not be loaded. Please try again later.",
-    "empty": "There are no published testimonials yet.",
+    "loadError": "There was a problem loading testimonials. Please try again later.",
+    "loadErrorTitle": "Testimonials could not be loaded",
+    "emptyTitle": "No testimonials yet",
+    "empty": "Customer reviews will appear here once published.",
     "defaultCustomer": "OBC Customer",
     "prevAria": "Previous testimonial",
     "nextAria": "Next testimonial",
@@ -303,6 +310,10 @@
   },
   "promoBanner": {
     "title": "Promos & Special Offers from OBC Group",
+    "emptyTitle": "No active promotions",
+    "emptyDescription": "There are no promotions available right now. Please check back later.",
+    "loadErrorTitle": "Promotions could not be loaded",
+    "loadErrorDescription": "There was a problem loading promotions. Please try again later.",
     "slides": {
       "pelajarAlt": "OBC Student Promo",
       "membershipTitle": "MEMBERSHIP",

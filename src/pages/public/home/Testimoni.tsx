@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight, Quote, Star } from 'lucide-react'
 
+import SectionStatus from '../../../components/common/SectionStatus'
 import guestHouseLogo from '../../../assets/logo/unit bisnis/gues-house.webp'
 import villaLogo from '../../../assets/logo/unit bisnis/villa.webp'
 import laundryLogo from '../../../assets/logo/unit bisnis/laundry.webp'
@@ -41,6 +42,7 @@ export default function Testimoni() {
 		queryKey: ['public-testimonials', 'all'],
 		queryFn: () => publicTestimonialService.getPublished(),
 	})
+	const hasStatus = !isLoading && (hasLoadError || testimonials.length === 0)
 
 	const goToTestimonial = (direction: number) => {
 		if (!testimonials.length) return
@@ -83,7 +85,7 @@ export default function Testimoni() {
 						<p className="order-2 mt-1 max-w-full text-center font-['Montserrat'] text-[13px] leading-[1.5] text-[#4b5563] md:order-none md:mt-0 md:max-w-[320px] md:text-right md:text-[15px] lg:max-w-[420px]">
 							{t('testimonialsSection.subtitle')}
 						</p>
-						<div className="order-5 mt-3 flex gap-2.5 self-end md:order-none md:mt-0 md:self-auto">
+						{testimonials.length > 1 && <div className="order-5 mt-3 flex gap-2.5 self-end md:order-none md:mt-0 md:self-auto">
 							<button
 								disabled={testimonials.length < 2}
 								className="grid h-[30px] w-[30px] cursor-pointer place-items-center rounded-full border-[0.67px] border-[#1F3320] bg-white text-[#1F3320] transition-colors hover:bg-[#f5f5f5] md:h-[clamp(40px,6svh,50px)] md:w-[clamp(40px,6svh,50px)]"
@@ -102,17 +104,17 @@ export default function Testimoni() {
 							>
 								<ChevronRight className="h-4 w-4 translate-x-[1px] md:h-5 md:w-5" />
 							</button>
-						</div>
+						</div>}
 					</div>
 				</div>
 
-				<div className="relative order-3 -mx-5 mt-6 h-[clamp(430px,58svh,460px)] overflow-hidden md:order-none md:mx-0 md:mt-[clamp(16px,3svh,32px)] md:h-[clamp(320px,calc(400px_+_(100svh_-_800px)_*_1.1),470px)]">
+				<div className={`relative order-3 -mx-5 mt-6 overflow-hidden md:order-none md:mx-0 md:mt-[clamp(16px,3svh,32px)] ${hasStatus ? 'min-h-20' : 'h-[clamp(430px,58svh,460px)] md:h-[clamp(320px,calc(400px_+_(100svh_-_800px)_*_1.1),470px)]'}`}>
 					{isLoading ? (
 						<div role="status" className="absolute inset-0 grid place-items-center font-['Montserrat'] text-[14px] text-[#555555]">{t('testimonialsSection.loading')}</div>
 					) : hasLoadError && testimonials.length === 0 ? (
-						<div role="alert" className="absolute inset-0 grid place-items-center px-6 text-center font-['Montserrat'] text-[14px] text-[#555555]">{t('testimonialsSection.loadError')}</div>
+						<SectionStatus icon={<Quote size={18} aria-hidden="true" />} role="alert" title={t('testimonialsSection.loadErrorTitle')} description={t('testimonialsSection.loadError')} />
 					) : testimonials.length === 0 ? (
-						<div className="absolute inset-0 grid place-items-center px-6 text-center font-['Montserrat'] text-[14px] text-[#555555]">{t('testimonialsSection.empty')}</div>
+						<SectionStatus icon={<Quote size={18} aria-hidden="true" />} title={t('testimonialsSection.emptyTitle')} description={t('testimonialsSection.empty')} />
 					) : testimonials.map((item, i) => {
 						const offset = (i - activeTestimonial + testimonials.length) % testimonials.length
 						const normalizedOffset = offset > testimonials.length / 2 ? offset - testimonials.length : offset
@@ -180,7 +182,7 @@ export default function Testimoni() {
 				</div>
 
 				{/* Indikator titik slide testimoni */}
-				<div className="order-4 mt-5 flex items-center justify-center gap-2 md:order-none md:mt-[clamp(12px,2svh,20px)]">
+				{testimonials.length > 0 && <div className="order-4 mt-5 flex items-center justify-center gap-2 md:order-none md:mt-[clamp(12px,2svh,20px)]">
 					{testimonials.map((item, i) => (
 						<button
 								key={item.id}
@@ -193,10 +195,10 @@ export default function Testimoni() {
 							}`}
 						/>
 					))}
-				</div>
+				</div>}
 
 				{/* Tombol ulasan: membuka modal */}
-				<div className="order-6 mt-8 flex justify-center md:order-none md:mt-[clamp(16px,3svh,32px)]">
+				<div className={`order-6 flex justify-center md:order-none ${hasStatus ? 'mt-4 md:mt-4' : 'mt-8 md:mt-[clamp(16px,3svh,32px)]'}`}>
 					<button
 						type="button"
 						className="flex h-[44px] w-fit max-w-full cursor-pointer items-center justify-center gap-[10px] rounded-[45px] border-[0.67px] border-[#CDF178] bg-[#CDF178] px-3 py-1 font-['Montserrat'] text-[16px] font-semibold leading-[17px] tracking-[0px] text-[#000000] shadow-[0px_3px_5.8px_0px_#0000004D] transition-colors hover:bg-[#c0e85a] md:h-[clamp(52px,8svh,69px)] md:w-fit md:px-4 md:py-[8px] md:text-[17px]"

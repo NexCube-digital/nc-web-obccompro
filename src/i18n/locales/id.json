@@ -170,6 +170,11 @@
   "businessUnitsSection": {
     "badge": "Bisnis Kami",
     "title": "Beragam Layanan dalam Satu Ekosistem",
+    "loading": "Memuat unit bisnis...",
+    "emptyTitle": "Belum ada unit bisnis",
+    "emptyDescription": "Saat ini belum ada unit bisnis yang ditampilkan. Silakan cek kembali nanti.",
+    "loadErrorTitle": "Unit bisnis belum dapat dimuat",
+    "loadErrorDescription": "Terjadi kendala saat mengambil informasi unit bisnis. Silakan coba kembali nanti.",
     "bookingNow": "Booking Sekarang",
     "unitDetail": "Detail Unit"
   },
@@ -235,8 +240,10 @@
     "title": "Kata Mereka\nTentang OBC Group",
     "subtitle": "Pengalaman Menginap, Berolahraga, dan Beraktivitas di OBC Group",
     "loading": "Memuat testimoni...",
-    "loadError": "Testimoni tidak dapat dimuat. Silakan coba lagi nanti.",
-    "empty": "Belum ada testimoni yang dipublikasikan.",
+    "loadError": "Terjadi kendala saat mengambil testimoni. Silakan coba lagi nanti.",
+    "loadErrorTitle": "Testimoni belum dapat dimuat",
+    "emptyTitle": "Belum ada testimoni",
+    "empty": "Ulasan pelanggan akan tampil di sini setelah dipublikasikan.",
     "defaultCustomer": "Pelanggan OBC",
     "prevAria": "Testimoni sebelumnya",
     "nextAria": "Testimoni berikutnya",
@@ -311,6 +318,10 @@
   },
   "promoBanner": {
     "title": "Promo & Penawaran Spesial dari OBC Group",
+    "emptyTitle": "Belum ada promo aktif",
+    "emptyDescription": "Saat ini belum ada promo yang tersedia. Silakan cek kembali nanti.",
+    "loadErrorTitle": "Promo belum dapat dimuat",
+    "loadErrorDescription": "Terjadi kendala saat mengambil informasi promo. Silakan coba kembali nanti.",
     "slides": {
       "pelajarAlt": "Promo Pelajar OBC",
       "membershipTitle": "MEMBERSHIP",

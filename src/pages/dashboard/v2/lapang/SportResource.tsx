@@ -73,7 +73,7 @@ export default function SportResource() {
         const media = await mediaService.uploadMedia(image, saved.tenant.id);
         await sportService.updateResource(saved.id, { imageUrl: media.url });
       }
-      void queryClient.invalidateQueries({ queryKey: ["v2-sport-resources"] });
+      await queryClient.invalidateQueries({ queryKey: ["v2-sport-resources"] });
       toast.success(editorResource ? "Resource berhasil diperbarui." : "Resource berhasil ditambahkan.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Gagal menyimpan resource."); throw error; }
   };

@@ -3,6 +3,7 @@ import {
   Building2,
   Pencil,
   Power,
+  PowerOff,
   Trash2,
   X,
 } from "lucide-react";
@@ -17,6 +18,7 @@ type Props = {
   onClose: () => void;
   onEdit: () => void;
   onToggleStatus: () => void;
+  onDelete: () => void;
 };
 
 const tenantTypeLabels = {
@@ -51,6 +53,7 @@ export default function BusinessUnitDetails({
   onClose,
   onEdit,
   onToggleStatus,
+  onDelete,
 }: Props) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -208,16 +211,16 @@ export default function BusinessUnitDetails({
 
         </div>
         <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-obc-border bg-white px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-          {(unit.status === "active" ? canDelete : canManage) && (
+          {canManage && (
             <button
               type="button"
               onClick={onToggleStatus}
-              className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-4 text-[12px] font-semibold transition-colors ${unit.status === "active" ? "border-red-200 text-red-600 hover:bg-red-50" : "border-obc-border text-obc-charcoal hover:bg-obc-ivory"}`}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-obc-border px-4 text-[12px] font-semibold text-obc-charcoal transition-colors hover:bg-obc-ivory"
             >
               {unit.status === "active" ? (
                 <>
-                  <Trash2 size={14} />
-                  Hapus permanen
+                  <PowerOff size={14} />
+                  Nonaktifkan unit
                 </>
               ) : (
                 <>
@@ -225,6 +228,16 @@ export default function BusinessUnitDetails({
                   Aktifkan unit
                 </>
               )}
+            </button>
+          )}
+          {unit.status === "active" && canDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-red-200 px-4 text-[12px] font-semibold text-red-600 transition-colors hover:bg-red-50"
+            >
+              <Trash2 size={14} />
+              Hapus permanen
             </button>
           )}
           {canManage && (

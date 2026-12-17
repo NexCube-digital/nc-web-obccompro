@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import TransitionLink from '../../../components/common/TransitionLink'
-import { ArrowRight, Heart } from 'lucide-react'
+import SectionStatus from '../../../components/common/SectionStatus'
+import { ArrowRight, Building2, Heart, LoaderCircle } from 'lucide-react'
 import { getPublicBusinessUnits, publicBusinessUnitsQueryKey, type PublicBusinessUnit } from '../../../services/businessUnitPublicService'
 import { getMediaUrl } from '../../dashboard/v2/media/mediaService'
 import fallbackImage from '../../../assets/no-image.webp'
@@ -138,12 +139,13 @@ export default function UnitBisnis() {
 	const { t } = useTranslation()
 	const [favorites, setFavorites] = useState<string[]>([])
 
-	const { data: units = [] } = useQuery({
+	const { data: units = [], isPending, isError } = useQuery({
 		queryKey: publicBusinessUnitsQueryKey,
 		queryFn: getPublicBusinessUnits,
 		select: mapPublicBusinessUnits,
 		staleTime: 5 * 60 * 1000,
 	})
+	const hasUnavailableUnits = !isPending && (isError || units.length === 0)
 
 	const toggleFavorite = (name: string) => {
 		setFavorites((previous) => previous.includes(name) ? previous.filter((item) => item !== name) : [...previous, name])
@@ -153,6 +155,7 @@ export default function UnitBisnis() {
 		<section
 			className="home-section-gap mx-auto flex w-[calc(100%-44px)] max-w-[1280px] flex-col justify-center bg-[#fffff7] py-10 md:w-[calc(100%-48px)] md:py-14"
 			id="layanan"
+			data-unit-compact={hasUnavailableUnits ? 'true' : undefined}
 		>
 			<span className="mb-1 block text-center font-['Montserrat'] text-[16px] font-medium normal-case leading-[20px] tracking-normal text-[#000000] md:mb-3 md:text-[18px] md:font-semibold md:uppercase md:tracking-[1.4px] md:text-[#000000CC]">
 				{t('businessUnitsSection.badge')}
@@ -161,17 +164,36 @@ export default function UnitBisnis() {
 				{t('businessUnitsSection.title')}
 			</h2>
 			<div className="mx-auto mt-4 w-full max-w-full border-t border-[#00000080] md:mt-3 md:w-[812px] md:max-w-full md:border-t-2" aria-hidden="true" />
-			<div className="mt-6 flex w-full flex-wrap justify-center gap-[14px] md:mt-[clamp(16px,3.5svh,28px)] md:gap-5">
-				{units.map((unit) => (
-					<UnitCard
-						key={unit.slug}
-						unit={unit}
-						isFavorite={favorites.includes(unit.name)}
-						onToggleFavorite={toggleFavorite}
-						className="w-[calc((100%_-_14px)/2)] max-w-[280px] md:w-[calc((100%_-_40px)/3)] lg:w-[calc((100%_-_60px)/4)]"
-					/>
-				))}
-			</div>
+			{isPending ? (
+				<SectionStatus className="mt-4" icon={<LoaderCircle size={18} className="animate-spin" aria-hidden="true" />} title={t('businessUnitsSection.loading')} />
+			) : isError ? (
+				<SectionStatus
+					className="mt-4"
+					icon={<Building2 size={18} aria-hidden="true" />}
+					role="alert"
+					title={t('businessUnitsSection.loadErrorTitle')}
+					description={t('businessUnitsSection.loadErrorDescription')}
+				/>
+			) : units.length === 0 ? (
+				<SectionStatus
+					className="mt-4"
+					icon={<Building2 size={18} aria-hidden="true" />}
+					title={t('businessUnitsSection.emptyTitle')}
+					description={t('businessUnitsSection.emptyDescription')}
+				/>
+			) : (
+				<div className="mt-6 flex w-full flex-wrap justify-center gap-[14px] md:mt-[clamp(16px,3.5svh,28px)] md:gap-5">
+					{units.map((unit) => (
+						<UnitCard
+							key={unit.slug}
+							unit={unit}
+							isFavorite={favorites.includes(unit.name)}
+							onToggleFavorite={toggleFavorite}
+							className="w-[calc((100%_-_14px)/2)] max-w-[280px] md:w-[calc((100%_-_40px)/3)] lg:w-[calc((100%_-_60px)/4)]"
+						/>
+					))}
+				</div>
+			)}
 		</section>
 	)
 }

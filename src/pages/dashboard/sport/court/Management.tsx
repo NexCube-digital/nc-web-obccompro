@@ -80,9 +80,8 @@ export default function CourtManagement() {
     }
   }, [resourcesQuery.error]);
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["sport-court-resources"] });
-  };
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["sport-court-resources"] });
 
   const saveResource = async (input: CourtResourceUpdateInput, image?: File) => {
     if (!editorResource) return;
@@ -92,7 +91,7 @@ export default function CourtManagement() {
         const media = await mediaService.uploadMedia(image, editorResource.tenant.id);
         await courtService.updateResource(saved.id, { ...input, imageUrl: media.url });
       }
-      refresh();
+      await refresh();
       toast.success("Data lapangan berhasil diperbarui.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Gagal memperbarui data lapangan.");
