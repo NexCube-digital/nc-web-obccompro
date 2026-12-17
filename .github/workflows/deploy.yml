@@ -69,6 +69,9 @@ jobs:
             echo "::error::FTP_SERVER_DIR kosong atau '/'. Menolak sync dengan --delete."
             exit 1
           fi
+          # Tanpa trailing slash: lftp menambahkan nama folder sumber (dist)
+          # ke target jika target diakhiri '/'.
+          TARGET="${FTP_SERVER_DIR%/}"
           SSL_FLAG=false
           if [ "$FTP_PROTOCOL" = "ftps" ]; then
             SSL_FLAG=true
@@ -86,7 +89,7 @@ jobs:
           set ftp:ssl-force $SSL_FLAG
           set ftp:ssl-protect-data $SSL_FLAG
           set ssl:verify-certificate false
-          mkdir -p -f "$FTP_SERVER_DIR"
+          mkdir -p -f "$TARGET"
           set cmd:fail-exit true
           mirror --reverse --delete --continue --verbose --no-perms --parallel=2 \
             --exclude-glob .git* \
@@ -97,7 +100,7 @@ jobs:
             --exclude-glob .user.ini \
             --exclude-glob php.ini \
             --exclude-glob .ftp-deploy-sync-state.json \
-            ./dist "$FTP_SERVER_DIR"
+            ./dist "$TARGET"
           bye
           EOF
             then
@@ -187,6 +190,9 @@ jobs:
             echo "::error::FTP_SERVER_DIR kosong atau '/'. Menolak sync dengan --delete."
             exit 1
           fi
+          # Tanpa trailing slash: lftp menambahkan nama folder sumber (dist)
+          # ke target jika target diakhiri '/'.
+          TARGET="${FTP_SERVER_DIR%/}"
           SSL_FLAG=false
           if [ "$FTP_PROTOCOL" = "ftps" ]; then
             SSL_FLAG=true
@@ -204,7 +210,7 @@ jobs:
           set ftp:ssl-force $SSL_FLAG
           set ftp:ssl-protect-data $SSL_FLAG
           set ssl:verify-certificate false
-          mkdir -p -f "$FTP_SERVER_DIR"
+          mkdir -p -f "$TARGET"
           set cmd:fail-exit true
           mirror --reverse --delete --continue --verbose --no-perms --parallel=2 \
             --exclude-glob .git* \
@@ -215,7 +221,7 @@ jobs:
             --exclude-glob .user.ini \
             --exclude-glob php.ini \
             --exclude-glob .ftp-deploy-sync-state.json \
-            ./dist "$FTP_SERVER_DIR"
+            ./dist "$TARGET"
           bye
           EOF
             then
