@@ -54,23 +54,63 @@ jobs:
           test -f dist/index.html
           test -f dist/.htaccess
 
-      - name: Deploy dist/ to cPanel via FTPS
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
-          security: loose
-          local-dir: ./dist/
-          server-dir: ${{ vars.FTP_SERVER_DIR }}
-          timeout: 600000
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            .well-known/**
-            cgi-bin/**
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Deploy dist/ to cPanel via lftp (auto-reconnect)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR }}
+          FTP_PROTOCOL: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+        run: |
+          if [ -z "$FTP_SERVER_DIR" ] || [ "$FTP_SERVER_DIR" = "/" ]; then
+            echo "::error::FTP_SERVER_DIR kosong atau '/'. Menolak sync dengan --delete."
+            exit 1
+          fi
+          SSL_FLAG=false
+          if [ "$FTP_PROTOCOL" = "ftps" ]; then
+            SSL_FLAG=true
+          fi
+          for attempt in 1 2 3; do
+            echo "::group::lftp deploy attempt $attempt"
+            if lftp --env-password -u "$FTP_USERNAME" "ftp://$FTP_SERVER" <<EOF
+          set net:timeout 60
+          set net:max-retries 20
+          set net:reconnect-interval-base 5
+          set net:reconnect-interval-max 60
+          set net:reconnect-interval-multiplier 1
+          set ftp:passive-mode true
+          set ftp:ssl-allow $SSL_FLAG
+          set ftp:ssl-force $SSL_FLAG
+          set ftp:ssl-protect-data $SSL_FLAG
+          set ssl:verify-certificate false
+          mkdir -p -f "$FTP_SERVER_DIR"
+          set cmd:fail-exit true
+          mirror --reverse --delete --continue --verbose --no-perms --parallel=2 \
+            --exclude-glob .git* \
+            --exclude-glob .well-known \
+            --exclude-glob .well-known/* \
+            --exclude-glob cgi-bin \
+            --exclude-glob cgi-bin/* \
+            --exclude-glob .user.ini \
+            --exclude-glob php.ini \
+            --exclude-glob .ftp-deploy-sync-state.json \
+            ./dist "$FTP_SERVER_DIR"
+          bye
+          EOF
+            then
+              echo "::endgroup::"
+              echo "Deploy attempt $attempt berhasil"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::Deploy attempt $attempt gagal, coba lagi dalam 15 detik..."
+            sleep 15
+          done
+          echo "::error::Deploy gagal setelah 3 percobaan"
+          exit 1
 
   auto-merge-to-main:
     name: Auto-Merge Staging into Main (Pre-Release)
@@ -132,20 +172,60 @@ jobs:
           test -f dist/index.html
           test -f dist/.htaccess
 
-      - name: Deploy dist/ to cPanel via FTPS
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
-          security: loose
-          local-dir: ./dist/
-          server-dir: ${{ vars.FTP_SERVER_DIR }}
-          timeout: 600000
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            .well-known/**
-            cgi-bin/**
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Deploy dist/ to cPanel via lftp (auto-reconnect)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR }}
+          FTP_PROTOCOL: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+        run: |
+          if [ -z "$FTP_SERVER_DIR" ] || [ "$FTP_SERVER_DIR" = "/" ]; then
+            echo "::error::FTP_SERVER_DIR kosong atau '/'. Menolak sync dengan --delete."
+            exit 1
+          fi
+          SSL_FLAG=false
+          if [ "$FTP_PROTOCOL" = "ftps" ]; then
+            SSL_FLAG=true
+          fi
+          for attempt in 1 2 3; do
+            echo "::group::lftp deploy attempt $attempt"
+            if lftp --env-password -u "$FTP_USERNAME" "ftp://$FTP_SERVER" <<EOF
+          set net:timeout 60
+          set net:max-retries 20
+          set net:reconnect-interval-base 5
+          set net:reconnect-interval-max 60
+          set net:reconnect-interval-multiplier 1
+          set ftp:passive-mode true
+          set ftp:ssl-allow $SSL_FLAG
+          set ftp:ssl-force $SSL_FLAG
+          set ftp:ssl-protect-data $SSL_FLAG
+          set ssl:verify-certificate false
+          mkdir -p -f "$FTP_SERVER_DIR"
+          set cmd:fail-exit true
+          mirror --reverse --delete --continue --verbose --no-perms --parallel=2 \
+            --exclude-glob .git* \
+            --exclude-glob .well-known \
+            --exclude-glob .well-known/* \
+            --exclude-glob cgi-bin \
+            --exclude-glob cgi-bin/* \
+            --exclude-glob .user.ini \
+            --exclude-glob php.ini \
+            --exclude-glob .ftp-deploy-sync-state.json \
+            ./dist "$FTP_SERVER_DIR"
+          bye
+          EOF
+            then
+              echo "::endgroup::"
+              echo "Deploy attempt $attempt berhasil"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::Deploy attempt $attempt gagal, coba lagi dalam 15 detik..."
+            sleep 15
+          done
+          echo "::error::Deploy gagal setelah 3 percobaan"
+          exit 1
