@@ -1,4 +1,4 @@
-import { Building2, Eye, ImageOff, Trash2 } from "lucide-react";
+import { Building2, Eye, ImageOff, Power, PowerOff, Trash2 } from "lucide-react";
 import { getMediaUrl } from "../../v2/media/mediaService";
 import type { BusinessUnit } from "../../services/cms/unitbisnisService";
 
@@ -8,6 +8,7 @@ type Props = {
   selectedSlug: string | null;
   onView: (unit: BusinessUnit) => void;
   onDelete?: (unit: BusinessUnit) => void;
+  onToggleStatus?: (unit: BusinessUnit) => void;
 };
 
 function getConfigString(config: Record<string, unknown>, key: string): string {
@@ -20,6 +21,7 @@ export default function BusinessUnitTable({
   selectedSlug,
   onView,
   onDelete,
+  onToggleStatus,
 }: Props) {
   return (
     <section>
@@ -89,6 +91,17 @@ export default function BusinessUnitTable({
                     >
                       <Eye size={14} />
                     </button>
+                    {onToggleStatus && (
+                      <button
+                        type="button"
+                        title={isActive ? "Nonaktifkan unit" : "Aktifkan unit"}
+                        aria-label={`${isActive ? "Nonaktifkan" : "Aktifkan"} unit bisnis ${unit.name}`}
+                        onClick={() => onToggleStatus(unit)}
+                        className={`grid size-8 place-items-center rounded-lg border border-white/70 bg-white/95 shadow-sm transition hover:text-white ${isActive ? "text-obc-olive hover:bg-obc-olive" : "text-obc-green hover:bg-obc-green"}`}
+                      >
+                        {isActive ? <PowerOff size={14} /> : <Power size={14} />}
+                      </button>
+                    )}
                     {onDelete && (
                       <button
                         type="button"

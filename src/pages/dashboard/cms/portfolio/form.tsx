@@ -25,7 +25,7 @@ import PortfolioImagePanel from "./PortfolioImagePanel";
 type Props = {
   portfolio: Portfolio | null;
   onCancel: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<void>;
 };
 
 const inputClass =
@@ -136,7 +136,7 @@ export default function PortfolioForm({ portfolio, onCancel, onSaved }: Props) {
         await portfolioService.createPortfolio(payload, image ?? undefined);
         toast.success("Portfolio berhasil ditambahkan.");
       }
-      onSaved();
+      await onSaved();
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     } finally {

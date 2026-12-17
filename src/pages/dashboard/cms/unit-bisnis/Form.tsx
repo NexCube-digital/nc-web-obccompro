@@ -19,6 +19,7 @@ type Props = {
   unit: BusinessUnit | null;
   onClose: () => void;
   onSubmit: (input: BusinessUnitInput) => Promise<BusinessUnit>;
+  onRefresh: () => Promise<void>;
 };
 
 const EMPTY_UNIT: BusinessUnitInput = {
@@ -116,7 +117,7 @@ function BusinessUnitImagePanel({
   );
 }
 
-export default function BusinessUnitEditor({ unit, onClose, onSubmit }: Props) {
+export default function BusinessUnitEditor({ unit, onClose, onSubmit, onRefresh }: Props) {
   const [form, setForm] = useState<BusinessUnitInput>(() =>
     unit
       ? {
@@ -247,6 +248,7 @@ export default function BusinessUnitEditor({ unit, onClose, onSubmit }: Props) {
           picWhatsapp: picWhatsapp.trim() || null,
         });
       }
+      await onRefresh();
       onClose();
     } finally {
       setSaving(false);

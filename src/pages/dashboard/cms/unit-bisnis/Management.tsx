@@ -46,9 +46,8 @@ export default function Management() {
     }
   }, [unitsQuery.error]);
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["cms-business-units"] });
-  };
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["cms-business-units"] });
 
   const filteredUnits = useMemo(() => {
     const normalizedQuery = debouncedQuery.trim().toLocaleLowerCase("id-ID");
@@ -82,7 +81,6 @@ export default function Management() {
           ? "Unit bisnis berhasil diperbarui."
           : "Unit bisnis berhasil ditambahkan.",
       );
-      refresh();
       return savedUnit;
     } catch (error) {
       toast.error(getApiErrorMessage(error));
@@ -100,7 +98,7 @@ export default function Management() {
       if (selectedUnit?.id === deletingUnit.id) setSelectedUnit(null);
       setDeletingUnit(null);
       toast.success("Unit bisnis berhasil dihapus permanen.");
-      refresh();
+      void refresh();
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     } finally {
@@ -108,11 +106,16 @@ export default function Management() {
     }
   };
 
-  const activateUnit = async (unit: BusinessUnit): Promise<boolean> => {
+  const toggleUnitStatus = async (unit: BusinessUnit): Promise<boolean> => {
     try {
-      await unitbisnisService.updateUnit(unit.id, { status: "active" });
-      toast.success("Unit bisnis berhasil diaktifkan.");
-      refresh();
+      const status = unit.status === "active" ? "inactive" : "active";
+      await unitbisnisService.updateUnit(unit.id, { status });
+      toast.success(
+        status === "active"
+          ? "Unit bisnis berhasil diaktifkan."
+          : "Unit bisnis berhasil dinonaktifkan.",
+      );
+      await refresh();
       return true;
     } catch (error) {
       toast.error(getApiErrorMessage(error));
@@ -146,11 +149,7 @@ export default function Management() {
     if (!selectedUnit) return;
     const listUnit = units.find((unit) => unit.id === selectedUnit.id);
     if (!listUnit) return;
-    if (listUnit.status === "active") {
-      if (canDeletePermanently) deleteUnit(listUnit);
-      return;
-    }
-    if (canManageUnits && (await activateUnit(listUnit))) setSelectedUnit(null);
+    if (canManageUnits && (await toggleUnitStatus(listUnit))) setSelectedUnit(null);
   };
 
   return (
@@ -243,6 +242,10 @@ export default function Management() {
           onClose={() => setSelectedUnit(null)}
           onEdit={editSelectedUnit}
           onToggleStatus={() => void toggleSelectedUnitStatus()}
+          onDelete={() => {
+            const listUnit = units.find((unit) => unit.id === selectedUnit.id);
+            if (listUnit) deleteUnit(listUnit);
+          }}
         />
       )}
       {editorOpen && (
@@ -250,6 +253,7 @@ export default function Management() {
           unit={editorUnit}
           onClose={() => setEditorOpen(false)}
           onSubmit={saveUnit}
+          onRefresh={refresh}
         />
       )}
       <BusinessUnitTable
@@ -258,6 +262,7 @@ export default function Management() {
         selectedSlug={selectedUnit?.slug ?? null}
         onView={viewDetails}
         onDelete={canDeletePermanently ? deleteUnit : undefined}
+        onToggleStatus={canManageUnits ? (unit) => void toggleUnitStatus(unit) : undefined}
       />
       <DeleteModal
         isOpen={canDeletePermanently && Boolean(deletingUnit)}

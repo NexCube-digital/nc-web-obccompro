@@ -11,6 +11,7 @@ import {
 	ZoomOut,
 } from "lucide-react";
 import { getMediaUrl } from "../../dashboard/v2/media/mediaService";
+import SectionStatus from "../../../components/common/SectionStatus";
 import { getPublicPromos, type PublicPromo } from "../../../services/publicPromoService";
 
 function formatPromoDate(value: string) {
@@ -86,7 +87,29 @@ export default function PromoBanner() {
 		return () => window.clearTimeout(timer);
 	}, [promoIndex, previousPromoIndex]);
 
-	if (loadFailed || (!isLoading && promos.length === 0)) return null;
+	if (!isLoading && (loadFailed || promos.length === 0)) {
+		return (
+			<section className="home-promo-empty bg-obc-ivory py-4 sm:py-5 md:px-6 md:py-6" aria-label="Promo OBC">
+				<div className="mx-auto w-[calc(100%-32px)] max-w-311.5 sm:w-[calc(100%-40px)]">
+					<div className="mb-4 md:mb-5 md:px-1">
+						<p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-obc-green sm:text-[11px]">
+							<BadgePercent size={14} />
+							Penawaran OBC
+						</p>
+						<h2 className="font-heading text-xl font-bold leading-tight text-obc-charcoal sm:text-2xl md:text-3xl">
+							{t("promoBanner.title")}
+						</h2>
+					</div>
+					<SectionStatus
+						icon={<BadgePercent size={18} aria-hidden="true" />}
+						role={loadFailed ? "alert" : "status"}
+						title={t(loadFailed ? "promoBanner.loadErrorTitle" : "promoBanner.emptyTitle")}
+						description={t(loadFailed ? "promoBanner.loadErrorDescription" : "promoBanner.emptyDescription")}
+					/>
+				</div>
+			</section>
+		);
+	}
 
 	return (
 		<section className="bg-obc-ivory py-7 sm:py-9 md:px-6 md:py-12" aria-label="Promo OBC">

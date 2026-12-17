@@ -100,9 +100,9 @@ export default function PromoManagement() {
       await createPromo(payload);
       toast.success("Promo berhasil dibuat.");
     }
+    await queryClient.invalidateQueries({ queryKey: ["sport-promos"] });
     setFormOpen(false);
     setEditingItem(null);
-    void queryClient.invalidateQueries({ queryKey: ["sport-promos"] });
   };
 
   const updateStatus = async (item: Promo, nextStatus: PromoStatus) => {

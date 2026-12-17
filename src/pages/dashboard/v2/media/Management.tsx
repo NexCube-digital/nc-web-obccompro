@@ -48,7 +48,7 @@ export default function Management() {
 		try {
 			await mediaService.uploadMedia(file, tenantId.trim());
 			toast.success("Media berhasil diunggah.");
-			void queryClient.invalidateQueries({ queryKey: ["v2-media"] });
+			await queryClient.invalidateQueries({ queryKey: ["v2-media"] });
 		} catch (error) {
 			toast.error(getApiErrorMessage(error));
 		} finally {
