@@ -4,6 +4,7 @@ import { Bell, ChevronDown, LoaderCircle, LogOut, Menu, Search, Settings } from 
 import { useNavigate } from "react-router-dom";
 import TransitionLink, { navigateWithTransition } from "../../../../components/common/TransitionLink";
 import { authService } from "../../../../services/auth";
+import { getApiErrorMessage } from "../../../../services/api";
 import { getProfilePhotoUrl } from "../../../../services/accountService";
 import { getAdminNotifications } from "../../../../services/notificationService";
 
@@ -148,6 +149,17 @@ export default function Header({ onToggleSidebar }: Props) {
               </div>
               {notificationsLoading ? (
                 <div className="flex justify-center py-8"><LoaderCircle size={20} className="animate-spin text-obc-green" /></div>
+              ) : notificationsQuery.isError ? (
+                <div className="px-4 py-6 text-center">
+                  <p className="text-xs text-obc-red">Notifikasi gagal dimuat: {getApiErrorMessage(notificationsQuery.error)}</p>
+                  <button
+                    type="button"
+                    onClick={() => void notificationsQuery.refetch()}
+                    className="mt-3 rounded-md border border-obc-border px-3 py-1.5 text-xs font-semibold text-obc-charcoal transition-colors hover:bg-obc-hover-surface"
+                  >
+                    Coba lagi
+                  </button>
+                </div>
               ) : notifications.length === 0 ? (
                 <p className="px-4 py-8 text-center text-xs text-obc-muted">Belum ada aktivitas.</p>
               ) : (
