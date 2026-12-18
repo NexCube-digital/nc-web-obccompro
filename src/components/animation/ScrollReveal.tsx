@@ -37,7 +37,7 @@ export default function ScrollReveal({
 		const element = ref.current
 		if (!element) return
 
-		// Tanpa animasi: mobile, reduced motion, atau browser tanpa IntersectionObserver
+		// Tanpa animasi: reduced motion atau browser tanpa IntersectionObserver
 		if (shouldShowImmediately) return
 
 		let raf1 = 0

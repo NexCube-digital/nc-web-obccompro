@@ -92,11 +92,7 @@ function UnitCard({ unit, isFavorite, onToggleFavorite, className = '' }: UnitCa
 			<div className="pointer-events-none relative z-10 grid h-[78px] w-[78px] place-items-center md:h-[clamp(72px,13.5svh,108px)] md:w-[clamp(72px,13.5svh,108px)]">
 				{unit.image ? (
 					<img
-						className={`block max-h-[78px] max-w-[78px] object-contain transition-transform duration-300 md:max-h-full md:max-w-full ${
-							unit.name === 'OBC Villa'
-								? 'scale-[0.83] group-hover:scale-[0.86]'
-								: 'group-hover:scale-105'
-						}`}
+						className="block h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
 						src={unit.image}
 						alt={`Logo ${unit.name}`}
 						onError={(event) => { event.currentTarget.src = fallbackImage }}

@@ -36,17 +36,16 @@ export default function Hero() {
 	})
 	const activeHeroSlide = translatedHeroSlides[heroIndex]
 	const nextHeroIndex = translatedHeroSlides.length > 0 ? (heroIndex + 1) % translatedHeroSlides.length : 0
-	const isMobile = window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768
 
 	useEffect(() => {
-		if (isMobile || translatedHeroSlides.length < 2) return
+		if (translatedHeroSlides.length < 2) return
 		const advanceTimer = window.setTimeout(() => {
 			setPreviousHeroIndex(heroIndex)
 			setHeroIndex(nextHeroIndex)
 		}, 7000)
 
 		return () => window.clearTimeout(advanceTimer)
-	}, [heroIndex, isMobile, nextHeroIndex, translatedHeroSlides.length])
+	}, [heroIndex, nextHeroIndex, translatedHeroSlides.length])
 
 	useEffect(() => {
 		if (previousHeroIndex === null) return
@@ -82,9 +81,7 @@ export default function Hero() {
 			{/* Crossfade background images */}
 			{translatedHeroSlides.map((slide, index) => {
 				const isActive = index === heroIndex
-				const shouldLoad = isMobile
-					? isActive
-					: isActive || index === previousHeroIndex || index === nextHeroIndex
+				const shouldLoad = isActive || index === previousHeroIndex || index === nextHeroIndex
 
 				if (!shouldLoad) return null
 
