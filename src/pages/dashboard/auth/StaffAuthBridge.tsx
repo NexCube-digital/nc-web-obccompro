@@ -2,9 +2,13 @@ import { useEffect, useState } from "react";
 import { storeAuthSession } from "../../../services/api";
 import type { AuthSession } from "../../../services/auth";
 
+const SPORT_ORIGIN_FALLBACK = import.meta.env.DEV
+	? "http://localhost:5173"
+	: "https://sport.obcgroup.co.id";
+
 const SPORT_ORIGINS = import.meta.env.VITE_SPORT_APP_URL
 	? [new URL(import.meta.env.VITE_SPORT_APP_URL).origin]
-	: ["http://localhost:5173", "http://127.0.0.1:5173"];
+	: [SPORT_ORIGIN_FALLBACK];
 
 interface StaffSessionMessage {
 	type: "OBC_STAFF_SESSION";
