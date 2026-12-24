@@ -251,31 +251,48 @@ export default function ReportDetailModal({ report, onClose }: Props) {
                 {invoiceSnapshot.rows.length.toLocaleString("id-ID")} data invoice
               </p>
               <div className="overflow-x-auto rounded-lg border border-obc-border">
-                <table className="w-full min-w-200 text-left text-[12px]">
+                <table className="w-full min-w-375 text-left text-[12px]">
                   <thead className="bg-[#FDFCF7] text-[11px] font-semibold uppercase text-obc-muted">
                     <tr>
                       <th className="px-3 py-2.5">Nomor invoice</th>
+                      <th className="px-3 py-2.5">Tipe pesanan</th>
                       <th className="px-3 py-2.5">Klien</th>
-                      <th className="px-3 py-2.5">Layanan</th>
-                      <th className="px-3 py-2.5">Tanggal</th>
+                      <th className="px-3 py-2.5">Kontak</th>
+                      <th className="px-3 py-2.5">Layanan / Paket</th>
+                      <th className="px-3 py-2.5">Sesi membership</th>
+                      <th className="px-3 py-2.5">Metode</th>
+                      <th className="px-3 py-2.5">Terbit</th>
+                      <th className="px-3 py-2.5">Jatuh tempo</th>
                       <th className="px-3 py-2.5">Status</th>
                       <th className="px-3 py-2.5 text-right">Nominal</th>
                     </tr>
                   </thead>
                   <tbody>
                     {visibleInvoices.map((invoice) => (
-                      <tr key={invoice.invoiceNumber} className="border-t border-obc-border">
+                      <tr key={invoice.invoiceNumber} className="border-t border-obc-border align-top">
                         <td className="whitespace-nowrap px-3 py-2.5 font-medium">{invoice.invoiceNumber}</td>
+                        <td className="px-3 py-2.5">
+                          <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${invoice.orderType === "Membership" ? "bg-[#E7F5D0] text-[#1F3320]" : "bg-obc-ivory text-obc-charcoal"}`}>
+                            {invoice.orderType}
+                          </span>
+                        </td>
                         <td className="px-3 py-2.5">{invoice.clientName}</td>
-                        <td className="px-3 py-2.5">{invoice.service}</td>
+                        <td className="px-3 py-2.5">
+                          <p>{invoice.clientEmail}</p>
+                          <p className="text-obc-muted">{invoice.phone}</p>
+                        </td>
+                        <td className="min-w-52 px-3 py-2.5">{invoice.service}</td>
+                        <td className="min-w-64 whitespace-pre-line px-3 py-2.5">{invoice.orderType === "Membership" ? invoice.membershipSessions : "-"}</td>
+                        <td className="px-3 py-2.5 capitalize">{invoice.paymentMethod}</td>
                         <td className="whitespace-nowrap px-3 py-2.5">{invoice.issueDate || "-"}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5">{invoice.dueDate || "-"}</td>
                         <td className="px-3 py-2.5 capitalize">{invoice.status}</td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-right font-medium">{rupiah(invoice.amount)}</td>
                       </tr>
                     ))}
                     {!invoiceSnapshot.rows.length && (
                       <tr>
-                        <td colSpan={6} className="px-3 py-8 text-center text-obc-muted">
+                        <td colSpan={11} className="px-3 py-8 text-center text-obc-muted">
                           Tidak ada invoice pada laporan ini.
                         </td>
                       </tr>

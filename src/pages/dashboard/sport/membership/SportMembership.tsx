@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, CalendarRange, Package } from "lucide-react";
+import { BadgeCheck, CalendarRange, Package, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { authService } from "../../../../services/auth";
+import { unitbisnisService } from "../../services/cms/unitbisnisService";
 import DashboardLayout from "../../components/layouts/DashboardLayout";
 import Pagination from "../../components/common/Pagination";
 import DeleteModal from "../../components/ui/DeleteModal";
@@ -56,9 +58,8 @@ export default function SportMembership() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<ActiveStatus | "all">("all");
   const [page, setPage] = useState(1);
-  const [editingItem, setEditingItem] = useState<MembershipPackage | null>(
-    null,
-  );
+  const [editingItem, setEditingItem] = useState<MembershipPackage | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [deletingItem, setDeletingItem] = useState<MembershipPackage | null>(
     null,
   );
@@ -105,11 +106,22 @@ export default function SportMembership() {
   };
 
   const saveItem = async (
-    item: MembershipPackage,
+    item: MembershipPackage | null,
     payload: MembershipPackageUpdateInput,
   ) => {
-    await sportService.updateMembershipPackage(item.id, payload);
-    toast.success("Paket membership berhasil diperbarui.");
+    if (item) {
+      await sportService.updateMembershipPackage(item.id, payload);
+      toast.success("Paket membership berhasil diperbarui.");
+    } else {
+      const sessionTenantId = authService.getCurrentSession()?.user.tenantId;
+      const units = await unitbisnisService.getUnits();
+      const sportUnit = units.find((unit) => unit.slug === "obc-sport")
+        ?? units.find((unit) => unit.tenantType === "sport");
+      const tenantId = sessionTenantId || sportUnit?.id;
+      if (!tenantId) throw new Error("Tenant ID wajib disertakan.");
+      await sportService.createMembershipPackage({ ...payload, tenantId, status: "active" });
+      toast.success("Paket membership berhasil dibuat.");
+    }
     void queryClient.invalidateQueries({ queryKey: ["sport-membership-packages"] });
   };
 
@@ -147,9 +159,18 @@ export default function SportMembership() {
           <p className="text-[11px] font-semibold uppercase tracking-wide text-obc-green">
             OBC Sport / Pengelolaan membership
           </p>
-          <h1 className="mt-1 font-heading text-[26px] font-bold text-obc-charcoal">
-            Paket membership
-          </h1>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <h1 className="font-heading text-[26px] font-bold text-obc-charcoal">
+              Paket membership
+            </h1>
+            <button
+              type="button"
+              onClick={() => { setEditingItem(null); setFormOpen(true); }}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white hover:bg-obc-green-hover"
+            >
+              <Plus size={15} /> Tambah paket
+            </button>
+          </div>
           <p className="mt-1 max-w-2xl text-[13px] text-obc-muted">
             Tinjau manfaat sesi, masa berlaku, dan harga paket membership.
           </p>
@@ -213,7 +234,7 @@ export default function SportMembership() {
             packages={packages}
             loading={loading}
             onStatusChange={updateStatus}
-            onEdit={setEditingItem}
+            onEdit={(item) => { setEditingItem(item); setFormOpen(true); }}
             onDelete={deactivateItem}
           />
           <Pagination
@@ -229,11 +250,11 @@ export default function SportMembership() {
             className="flex flex-col gap-3 border-t border-obc-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
           />
         </section>
-        {editingItem && (
+        {formOpen && (
           <MembershipForm
-            key={editingItem.id}
+            key={editingItem?.id ?? "new-membership"}
             item={editingItem}
-            onClose={() => setEditingItem(null)}
+            onClose={() => { setFormOpen(false); setEditingItem(null); }}
             onSave={(payload) => saveItem(editingItem, payload)}
           />
         )}

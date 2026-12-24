@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
 	BadgePercent,
-	CalendarDays,
 	ChevronLeft,
 	ChevronRight,
 	X,
@@ -13,14 +12,6 @@ import {
 import { getMediaUrl } from "../../dashboard/v2/media/mediaService";
 import SectionStatus from "../../../components/common/SectionStatus";
 import { getPublicPromos, type PublicPromo } from "../../../services/publicPromoService";
-
-function formatPromoDate(value: string) {
-	return new Date(value).toLocaleDateString("id-ID", {
-		day: "numeric",
-		month: "long",
-		year: "numeric",
-	});
-}
 
 export default function PromoBanner() {
 	const { t } = useTranslation();
@@ -196,16 +187,12 @@ export default function PromoBanner() {
 											)}
 											<div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(13,31,20,0.94)_0%,rgba(17,39,23,0.8)_48%,rgba(16,35,22,0.2)_100%)]" />
 											{shouldRender && (
-											<div className="relative z-10 flex h-full flex-col justify-between px-5 pt-5 pb-8 text-white sm:px-8 sm:py-7 md:px-11 md:py-9">
+											<div className="relative z-10 flex h-full flex-col justify-center px-5 py-5 text-white sm:px-8 sm:py-7 md:px-11 md:py-9">
 												<div className="max-w-[72%] sm:max-w-[66%]">
 													<div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/20 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-[#d9f99d] backdrop-blur-sm sm:text-[10px]">
 														<BadgePercent size={12} /> Promo aktif
 													</div>
 													<h3 className="mt-2 line-clamp-2 font-heading text-lg font-bold leading-tight sm:mt-3 sm:text-2xl md:text-4xl">{promo.name}</h3>
-												</div>
-												<div className="inline-flex items-center gap-2 text-[9px] font-medium text-white/75 sm:text-[11px]">
-													<CalendarDays size={14} className="shrink-0 text-[#d9f99d]" />
-													<span>Berlaku hingga {formatPromoDate(promo.endDate)}</span>
 												</div>
 											</div>
 										)}

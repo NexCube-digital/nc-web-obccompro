@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import { accountService, type Staff, type StaffRole } from "../../services/admin/AccountService";
 
@@ -94,6 +95,7 @@ export default function StaffForm({
         onSubmit={handleSubmit}
         className="mt-6 grid items-start gap-x-5 gap-y-4 sm:grid-cols-2"
       >
+        <div className="flex justify-end sm:col-span-2"><FormGuidelines sections={[{ title: "Akun staf", items: ["Nama wajib 2-120 karakter. Gunakan nama yang sesuai identitas staf.", "Email harus unik, aktif, dan dapat menerima notifikasi akun.", "Pilih role sesuai tanggung jawab; akses role menentukan menu yang dapat digunakan."] }, { title: "Keamanan akun", items: ["Password saat membuat akun wajib 8-128 karakter.", "Saat mengubah staf, password boleh dikosongkan untuk mempertahankan password lama.", "Nomor telepon opsional; jika diisi gunakan format Indonesia seperti 08..., 62..., atau +62...."] }]} /></div>
         <label className="grid gap-1.5 sm:col-span-2">
           <span className="text-[13px] font-semibold">Nama staff *</span>
           <input

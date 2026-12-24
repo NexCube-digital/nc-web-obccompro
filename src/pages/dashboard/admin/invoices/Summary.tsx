@@ -6,6 +6,7 @@ import type {
 } from "../../services/admin/invoiceService";
 import { formatIdr as rupiah } from "../../../../utils/formatters";
 import { getPaymentMethodLabel } from "./payment/PaymentMethod";
+import type { MembershipPackage, PricingPackage } from "../../services/sport/SportService";
 
 type Props = {
   invoiceNumber: string;
@@ -24,6 +25,9 @@ type Props = {
   invoiceExists: boolean;
   canSubmit: boolean;
   onClose: () => void;
+  membershipBasePackage?: MembershipPackage | null;
+  membershipAdditionalPackages?: PricingPackage[];
+  membershipSessions?: Array<{ bookingDate: string; startTime: string; endTime: string }>;
 };
 
 export default function InvoiceSummary({
@@ -43,6 +47,9 @@ export default function InvoiceSummary({
   invoiceExists,
   canSubmit,
   onClose,
+  membershipBasePackage,
+  membershipAdditionalPackages = [],
+  membershipSessions = [],
 }: Props) {
   return (
     <aside className="h-fit overflow-hidden rounded-xl border border-obc-border bg-white shadow-[0_1px_2px_rgba(52,49,51,0.04)] lg:sticky lg:top-5">
@@ -71,24 +78,44 @@ export default function InvoiceSummary({
               {invoiceBooking?.resource.name ?? selectedFacilityName ?? "Belum dipilih"}
             </p>
           </div>
-          <div>
-            <span className="text-[11px] text-obc-muted">Tanggal</span>
-            <p className="mt-1 font-medium text-obc-charcoal">
-              {invoiceBooking
-                ? formatBookingDate(invoiceBooking.bookingDate)
-                : issueDate || "Belum dipilih"}
-            </p>
-          </div>
-          <div>
-            <span className="text-[11px] text-obc-muted">Waktu</span>
-            <p className="mt-1 font-medium text-obc-charcoal">
-              {invoiceBooking
-                ? `${invoiceBooking.startTime} - ${invoiceBooking.endTime}`
-                : startTime && endTime
-                  ? `${startTime} - ${endTime}`
-                  : "Belum dipilih"}
-            </p>
-          </div>
+          {membershipBasePackage && membershipSessions.length > 0 ? (
+            <>
+              <div>
+                <span className="text-[11px] text-obc-muted">Tanggal & waktu sesi</span>
+                <div className="mt-2 space-y-2">
+                  {membershipSessions.map((session, index) => (
+                    <div key={`${session.bookingDate}-${index}`} className="rounded-lg border border-obc-border px-3 py-2">
+                      <p className="font-medium text-obc-charcoal">Sesi {index + 1}: {session.bookingDate ? formatBookingDate(session.bookingDate) : "Belum dipilih"}</p>
+                      <p className="mt-0.5 text-[11px] text-obc-muted">
+                        {session.startTime && session.endTime ? `${session.startTime} - ${session.endTime}` : "Waktu belum dipilih"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <span className="text-[11px] text-obc-muted">Tanggal</span>
+                <p className="mt-1 font-medium text-obc-charcoal">
+                  {invoiceBooking
+                    ? formatBookingDate(invoiceBooking.bookingDate)
+                    : issueDate || "Belum dipilih"}
+                </p>
+              </div>
+              <div>
+                <span className="text-[11px] text-obc-muted">Waktu</span>
+                <p className="mt-1 font-medium text-obc-charcoal">
+                  {invoiceBooking
+                    ? `${invoiceBooking.startTime} - ${invoiceBooking.endTime}`
+                    : startTime && endTime
+                      ? `${startTime} - ${endTime}`
+                      : "Belum dipilih"}
+                </p>
+              </div>
+            </>
+          )}
         </div>
         {items.map((item) => (
           <div key={item.name} className="flex justify-between gap-3 py-3 text-[13px]">
@@ -106,6 +133,27 @@ export default function InvoiceSummary({
           <div className="flex justify-between gap-3 py-2 text-[13px]">
             <span className="text-obc-muted">Biaya layanan</span>
             <span className="shrink-0 font-medium">{rupiah(serviceFee)}</span>
+          </div>
+        )}
+        {membershipBasePackage && (
+          <div className="space-y-2 border-y border-obc-border py-3 text-[12px]">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-obc-muted">Paket pesanan</p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold text-obc-charcoal">{membershipBasePackage.name}</p>
+                <p className="mt-0.5 text-[10px] text-obc-muted">Paket utama</p>
+              </div>
+              <span className="shrink-0 font-semibold">{rupiah(membershipBasePackage.memberPrice)}</span>
+            </div>
+            {membershipAdditionalPackages.map((pkg) => (
+              <div key={pkg.id} className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-obc-charcoal">{pkg.name}</p>
+                  <p className="mt-0.5 text-[10px] text-obc-muted">Paket tambahan</p>
+                </div>
+                <span className="shrink-0 font-semibold">{rupiah(pkg.packagePrice)}</span>
+              </div>
+            ))}
           </div>
         )}
         <div className="rounded-lg bg-[#F3F8E8] p-4">

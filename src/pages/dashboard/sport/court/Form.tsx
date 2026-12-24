@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import ThemedSelect from "../../components/common/ThemedSelect";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import { getMediaUrl } from "../../v2/media/mediaService";
 import { sportOptions, tableSportTypes, type CourtResource, type CourtResourceUpdateInput } from "../../services/sport/courtService";
 import CourtImage from "./CourtImage";
@@ -116,7 +117,7 @@ export default function CourtResourceForm({ resource, onClose, onSave }: Props) 
       <form onSubmit={submit} className="space-y-4">
         <div className="mb-5 flex items-center justify-between">
           <div><p className="text-[12px] text-obc-muted">Perbarui data lapangan</p><h2 className="mt-1 font-heading text-xl font-semibold text-obc-charcoal">{resource.name}</h2></div>
-          <button type="button" aria-label="Tutup" onClick={onClose} disabled={saving} className="rounded-lg border border-obc-border p-2 text-obc-muted hover:text-obc-charcoal"><X size={17} /></button>
+          <div className="flex items-center gap-2"><FormGuidelines sections={[{ title: "Lapangan", items: ["Nama lapangan wajib jelas dan berbeda dari lapangan lain.", "Pilih minimal satu jenis olahraga yang tersedia.", "Kapasitas, jumlah unit paralel, dan durasi slot harus angka positif sesuai konfigurasi fasilitas.", "Deskripsi dan fasilitas tambahan harus sesuai layanan nyata di lokasi."] }, { title: "Gambar lapangan", items: ["Format: JPG, PNG, atau WebP. Maksimal 10 MB per file.", "Rekomendasi 1200 x 900 px (rasio 4:3), orientasi landscape; pilih foto lapangan yang terang dan jelas.", "Preview dapat memotong bagian tepi, jadi pastikan lapangan utama berada di tengah."] }]} /><button type="button" aria-label="Tutup" onClick={onClose} disabled={saving} className="rounded-lg border border-obc-border p-2 text-obc-muted hover:text-obc-charcoal"><X size={17} /></button></div>
         </div>
         <div className="grid gap-4 rounded-xl border border-obc-border bg-white p-4 sm:grid-cols-2 sm:p-5">
           <div className="grid gap-3 rounded-lg border border-obc-border bg-[#FDFCF7] p-3 sm:col-span-2 sm:grid-cols-[160px_minmax(0,1fr)] sm:items-center">

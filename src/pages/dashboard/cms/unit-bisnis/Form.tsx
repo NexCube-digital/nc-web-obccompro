@@ -7,6 +7,7 @@ import {
   X,
 } from "lucide-react";
 import ThemedSelect from "../../components/common/ThemedSelect";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import { mediaService, getMediaUrl } from "../../v2/media/mediaService";
 import {
   unitbisnisService,
@@ -291,15 +292,10 @@ export default function BusinessUnitEditor({ unit, onClose, onSubmit, onRefresh 
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            aria-label="Tutup editor unit bisnis"
-            disabled={saving}
-            onClick={onClose}
-            className="grid size-9 shrink-0 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:bg-obc-ivory hover:text-obc-charcoal disabled:opacity-50"
-          >
-            <X size={17} />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <FormGuidelines sections={[{ title: "Profil unit", items: ["Nama unit bisnis harus sesuai nama yang digunakan secara publik.", "Slug digunakan pada alamat web; pakai huruf kecil, angka, dan tanda hubung tanpa spasi.", "Deskripsi, kategori, alamat, tautan peta, dan informasi PIC harus akurat. Nomor WhatsApp gunakan kode negara."] }, { title: "Gambar kartu", items: ["Format: JPG, PNG, WebP, atau SVG. Maksimal 10 MB per file.", "Rekomendasi 1200 x 900 px (rasio 4:3), orientasi landscape; preview akan memotong gambar mengikuti rasio ini.", "Pastikan objek utama berada di tengah dan gunakan gambar yang berizin."] }, { title: "Status", items: ["Aktifkan unit hanya jika konten dan tautannya siap dilihat pengunjung.", "Periksa tenant dan jenis unit sebelum menyimpan agar data masuk ke kelompok yang benar."] }]} />
+            <button type="button" aria-label="Tutup editor unit bisnis" disabled={saving} onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:bg-obc-ivory hover:text-obc-charcoal disabled:opacity-50"><X size={17} /></button>
+          </div>
         </header>
 
         <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_300px]">

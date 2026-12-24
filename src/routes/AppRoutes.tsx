@@ -133,6 +133,7 @@ const routeComponents: Record<string, PreloadablePage<ComponentType>> = {
 	'/admin/cms/unit-bisnis': CmsBusinessUnitsPage,
 	'/laporan': LaporanPage,
 	'/admin/reports': ReportsPage,
+	'/admin/invoices': InvoiceManagementPage,
 	'/admin/activities': ActivitiesPage,
 	'/staff': StaffPage,
 	'/admin/trash': TrashManagementPage,

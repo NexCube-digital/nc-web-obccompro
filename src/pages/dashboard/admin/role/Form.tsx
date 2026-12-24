@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Check, LoaderCircle, ShieldCheck, X } from "lucide-react";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import {
   PERMISSION_LABELS,
   ROLE_LABELS,
@@ -100,15 +101,10 @@ export default function RolePermissionForm({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={saving}
-            aria-label="Tutup editor permission"
-            className="grid size-9 shrink-0 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:bg-obc-ivory hover:text-obc-charcoal disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <X size={17} />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <FormGuidelines sections={[{ title: "Pengaturan akses", items: ["Pilih hanya menu yang dibutuhkan role ini untuk menjalankan tugasnya.", "Akses tambahan yang tidak dikenal tetap ditampilkan; jangan hapus kecuali sudah dipastikan tidak digunakan.", "Perubahan permission berlaku untuk seluruh akun dengan role ini. Tinjau pilihan sebelum menyimpan."] }]} />
+            <button type="button" onClick={onCancel} disabled={saving} aria-label="Tutup editor permission" className="grid size-9 shrink-0 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:bg-obc-ivory hover:text-obc-charcoal disabled:cursor-not-allowed disabled:opacity-50"><X size={17} /></button>
+          </div>
         </header>
         <div className="overflow-y-auto p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">

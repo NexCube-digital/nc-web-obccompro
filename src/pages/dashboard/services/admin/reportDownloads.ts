@@ -25,11 +25,17 @@ export interface InvoiceReportSnapshot {
 	rows: {
 		invoiceNumber: string;
 		clientName: string;
+		clientEmail: string;
+		phone: string;
+		orderType: "Membership" | "Reguler";
 		service: string;
+		membershipSessions: string;
+		paymentMethod: string;
 		amount: number;
 		status: string;
 		issueDate: string;
 		dueDate: string;
+		description: string;
 	}[];
 }
 
@@ -75,14 +81,34 @@ export function getInvoiceReportSnapshot(data: unknown, parameters?: unknown): I
 	if (!Array.isArray(invoices)) return null;
 	const rows = invoices.map((item) => {
 		const invoice = item as Record<string, unknown>;
+		const description = String(invoice.description ?? "");
+		const breakdown = Array.isArray(invoice.priceBreakdown)
+			? invoice.priceBreakdown.map((entry) => String((entry as Record<string, unknown>)?.name ?? "")).join(" ")
+			: "";
+		const membershipSignals = `${description} ${breakdown}`;
+		const isMembership = /membership|paket\s+keanggotaan/i.test(membershipSignals);
+		const packageName = description.match(/Paket membership:\s*(.+)/i)?.[1]?.split(/\r?\n/)?.[0]?.trim()
+			|| breakdown.match(/(.+?)\s+-\s*\d+\s+sesi/i)?.[1]?.trim();
+		const sessions = description
+			.split(/\r?\n/)
+			.map((line) => line.match(/^Sesi\s+\d+:\s*(.+?)\s+·\s*(\d{1,2}:\d{2})-(\d{1,2}:\d{2})\s*$/i))
+			.filter((match): match is RegExpMatchArray => Boolean(match))
+			.map((match) => `${match[1]} ${match[2]}-${match[3]}`)
+			.join("; ");
 		return {
 			invoiceNumber: String(invoice.invoiceNumber ?? invoice.id ?? "-"),
 			clientName: String(invoice.clientName ?? "-"),
-			service: String(invoice.service ?? invoice.description ?? "-"),
+			clientEmail: String(invoice.clientEmail ?? "-"),
+			phone: String(invoice.phone ?? "-"),
+			orderType: isMembership ? "Membership" as const : "Reguler" as const,
+			service: isMembership ? (packageName || String(invoice.service ?? "-")) : String(invoice.service ?? "-"),
+			membershipSessions: sessions || "-",
+			paymentMethod: String(invoice.paymentMethod ?? "-").replaceAll("_", " "),
 			amount: Number(invoice.amount ?? 0),
 			status: String(invoice.status ?? "-"),
 			issueDate: invoice.issueDate ? String(invoice.issueDate).slice(0, 10) : String(invoice.createdAt ?? "").slice(0, 10),
 			dueDate: invoice.dueDate ? String(invoice.dueDate).slice(0, 10) : "-",
+			description,
 		};
 	});
 	const params = parameters && typeof parameters === "object" ? parameters as { period?: unknown; value?: unknown } : {};
@@ -160,9 +186,9 @@ export async function downloadInvoiceReportExcel(report: ReportRecord, snapshot:
 		["Total nominal", total],
 		["Total lunas", paid],
 	], [
-		["Nomor invoice", "Klien", "Layanan", "Tanggal terbit", "Jatuh tempo", "Status", "Nominal"],
-		...snapshot.rows.map((item) => [item.invoiceNumber, item.clientName, item.service, item.issueDate, item.dueDate, item.status, item.amount]),
-	], [22, 28, 36, 16, 16, 16, 18]);
+		["Nomor invoice", "Tipe pesanan", "Klien", "Email", "Telepon", "Layanan/Paket", "Sesi membership", "Metode", "Tanggal terbit", "Jatuh tempo", "Status", "Nominal"],
+		...snapshot.rows.map((item) => [item.invoiceNumber, item.orderType, item.clientName, item.clientEmail, item.phone, item.service, item.membershipSessions, item.paymentMethod, item.issueDate, item.dueDate, item.status, item.amount]),
+	], [22, 16, 28, 32, 18, 36, 52, 18, 16, 16, 16, 18]);
 }
 
 interface PdfColumn {
@@ -294,12 +320,28 @@ export async function downloadInvoiceReportPdf(report: ReportRecord, snapshot: I
 		["Total nominal", rupiah(total)],
 		["Total lunas", rupiah(paid)],
 	], [
-		{ label: "No. invoice", weight: 1.2 },
-		{ label: "Klien", weight: 1.45 },
-		{ label: "Layanan", weight: 1.7 },
-		{ label: "Terbit", weight: 0.9 },
-		{ label: "Jatuh tempo", weight: 1 },
-		{ label: "Status", weight: 0.8 },
-		{ label: "Nominal", weight: 1.2, align: "right" },
-	], snapshot.rows.map((item) => [item.invoiceNumber, item.clientName, item.service, item.issueDate, item.dueDate, item.status, rupiah(item.amount)]));
+		{ label: "No. invoice", weight: 1.15 },
+		{ label: "Tipe", weight: 0.85 },
+		{ label: "Klien", weight: 1.25 },
+		{ label: "Kontak", weight: 1.35 },
+		{ label: "Layanan / Paket", weight: 1.55 },
+		{ label: "Sesi", weight: 2.1 },
+		{ label: "Metode", weight: 0.9 },
+		{ label: "Terbit", weight: 0.85 },
+		{ label: "Jatuh tempo", weight: 0.95 },
+		{ label: "Status", weight: 0.75 },
+		{ label: "Nominal", weight: 1.15, align: "right" },
+	], snapshot.rows.map((item) => [
+		item.invoiceNumber,
+		item.orderType,
+		item.clientName,
+		`${item.clientEmail}\n${item.phone}`,
+		item.service,
+		item.orderType === "Membership" ? item.membershipSessions : "-",
+		item.paymentMethod,
+		item.issueDate,
+		item.dueDate,
+		item.status,
+		ripiah(item.amount),
+	]));
 }

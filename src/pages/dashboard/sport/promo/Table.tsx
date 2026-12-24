@@ -1,8 +1,6 @@
 import { useDebouncedValue } from "../../components/hooks/useDebouncedValue";
-import { formatShortIdDate as dateLabel } from "../../../../utils/formatters";
 import { useMemo, useState } from "react";
 import {
-  CalendarDays,
   CirclePercent,
   Pencil,
   Search,
@@ -80,7 +78,6 @@ export default function PromoTable({
           <thead>
             <tr className="border-b border-obc-border bg-white font-heading text-[10px] font-semibold uppercase tracking-wide text-obc-muted">
               <th className="px-4 py-3.5">Promo</th>
-              <th className="px-4 py-3.5">Periode</th>
               <th className="px-4 py-3.5">Status</th>
               <th className="px-4 py-3.5 text-right">Aksi</th>
             </tr>
@@ -89,7 +86,7 @@ export default function PromoTable({
             {loading ? (
               <tr>
                 <td
-                  colSpan={4}
+                  colSpan={3}
                   className="px-4 py-16 text-center text-obc-muted"
                 >
                   <span className="inline-flex items-center gap-2">
@@ -133,21 +130,6 @@ export default function PromoTable({
                         </div>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-4">
-                      <div className="flex items-start gap-2 text-[11px] text-obc-charcoal">
-                        <CalendarDays
-                          size={14}
-                          className="mt-0.5 text-obc-green"
-                        />
-                        <span>
-                          {dateLabel(item.startDate)}
-                          <br />
-                          <span className="text-obc-muted">
-                            s/d {dateLabel(item.endDate)}
-                          </span>
-                        </span>
-                      </div>
-                    </td>
                     <td className="px-4 py-4">
                       <ThemedSelect
                         label={`Status promo ${item.code}`}
@@ -188,7 +170,7 @@ export default function PromoTable({
                 ))
             ) : (
               <tr>
-                <td colSpan={4} className="px-5 py-16 text-center">
+                <td colSpan={3} className="px-5 py-16 text-center">
                   <span className="mx-auto grid size-11 place-items-center rounded-full bg-[#F3F8E8] text-obc-green">
                     <CirclePercent size={19} />
                   </span>

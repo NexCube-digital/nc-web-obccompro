@@ -8,8 +8,6 @@ export interface PublicPromo {
 	discountType: "percentage" | "fixed";
 	discountValue: number;
 	maxDiscount: number | null;
-	startDate: string;
-	endDate: string;
 	bannerUrl: string | null;
 	tenant: { name: string; slug: string } | null;
 }

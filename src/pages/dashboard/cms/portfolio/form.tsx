@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "../../../../services/api";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import {
   getPortfolioImageUrl,
@@ -105,8 +106,8 @@ export default function PortfolioForm({ portfolio, onCancel, onSaved }: Props) {
       toast.error("File harus berupa gambar.");
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("Ukuran gambar maksimal 1 MB.");
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ukuran gambar maksimal 5 MB.");
       return;
     }
     setImage(file);
@@ -185,15 +186,10 @@ export default function PortfolioForm({ portfolio, onCancel, onSaved }: Props) {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={saving}
-            aria-label="Tutup form portfolio"
-            className="grid size-9 shrink-0 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition hover:bg-obc-hover-surface hover:text-obc-charcoal disabled:opacity-50"
-          >
-            <X size={17} />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <FormGuidelines sections={[{ title: "Informasi proyek", items: ["Judul portfolio wajib diisi, spesifik, dan menjelaskan proyek.", "Pilih kategori yang paling relevan agar proyek mudah ditemukan.", "Gunakan gambar utama yang tajam dan mewakili hasil proyek."] }, { title: "Gambar sampul", items: ["Format: JPG, PNG, atau WebP. Maksimal 5 MB per gambar.", "Rekomendasi 1200 x 900 px (rasio 4:3), orientasi landscape; preview akan memotong gambar mengikuti rasio ini.", "Letakkan objek utama di tengah dan hindari teks penting dekat tepi."] }]} />
+            <button type="button" onClick={onCancel} disabled={saving} aria-label="Tutup form portfolio" className="grid size-9 shrink-0 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition hover:bg-obc-hover-surface hover:text-obc-charcoal disabled:opacity-50"><X size={17} /></button>
+          </div>
         </header>
 
         <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[0.9fr_1.1fr]">

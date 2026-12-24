@@ -17,7 +17,8 @@ const devSecurityHeaders = {
   'Cache-Control': 'no-store, no-cache, must-revalidate',
   'Content-Security-Policy': securityHeaders['Content-Security-Policy']
     .replace(/ 'sha256-[^']+'/g, '')
-    .replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"),
+    .replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")
+    .replace("connect-src 'self'", "connect-src 'self' https://*.ngrok-free.app"),
 }
 
 // https://vite.dev/config/
@@ -41,6 +42,10 @@ export default defineConfig({
         target: 'http://localhost:3000',
         changeOrigin: true,
       },
+      '/assets': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
     },
   },
   server: {
@@ -54,6 +59,10 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/uploads': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/assets': {
         target: 'http://localhost:3000',
         changeOrigin: true,
       },

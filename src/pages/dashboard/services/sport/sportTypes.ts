@@ -15,7 +15,9 @@ export type SportType =
 	| "volleyball"
 	| "pickleball"
 	| "tennis"
+	| "table_tennis"
 	| "billiard"
+	| "sepakbola"
 	| "swimming"
 	| "event"
 	| "other";
@@ -188,6 +190,9 @@ export type PricingPackage = {
 	name: string;
 	description: string | null;
 	sportType: SportType | null;
+	dayOption: "no_preference" | "weekday" | "weekend";
+	startTime: string | null;
+	endTime: string | null;
 	durationMinutes: number;
 	packagePrice: number;
 	discountPercent: number | null;
@@ -206,12 +211,19 @@ export type PricingRuleUpdateInput = {
 };
 
 export type PricingPackageUpdateInput = {
+	tenantId?: string;
+	status?: ActiveStatus;
 	name: string;
 	description: string;
+	resourceId?: string;
 	sportType?: SportType;
+	dayOption?: "no_preference" | "weekday" | "weekend";
+	startTime?: string | null;
+	endTime?: string | null;
 	durationMinutes: number;
 	packagePrice: number;
 	discountPercent?: number;
+	priority?: number;
 };
 
 export type MembershipPackage = {
@@ -220,8 +232,12 @@ export type MembershipPackage = {
 	nameEn: string | null;
 	description: string | null;
 	descriptionEn: string | null;
-	sportType: SportType;
+	sportType: SportType | null;
 	resourceId: string | null;
+	dayOption: "no_preference" | "weekday" | "weekend";
+	equipmentOption: "no_preference" | "with_equipment" | "without_equipment";
+	startTime: string | null;
+	endTime: string | null;
 	totalSessions: number;
 	validityDays: number;
 	originalPrice: number;
@@ -232,18 +248,27 @@ export type MembershipPackage = {
 	resource: { id: string; name: string; slug: string } | null;
 };
 
-export type MembershipPackageUpdateInput = {
+export type MembershipPackageInput = {
+	tenantId?: string;
 	name: string;
 	nameEn?: string;
 	description: string;
 	descriptionEn?: string;
-	sportType: SportType;
+	sportType?: SportType | null;
+	resourceId?: string | null;
+	dayOption: "no_preference" | "weekday" | "weekend";
+	equipmentOption: "no_preference" | "with_equipment" | "without_equipment";
+	startTime?: string | null;
+	endTime?: string | null;
 	totalSessions: number;
 	validityDays: number;
 	originalPrice: number;
 	memberPrice: number;
 	discountPercent: number;
+	status?: ActiveStatus;
 };
+
+export type MembershipPackageUpdateInput = MembershipPackageInput;
 
 export type SportResourceInput = {
 	name: string;

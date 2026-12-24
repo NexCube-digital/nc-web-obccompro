@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import systemErrorIllustrationSvg from "../../../assets/errors/Property 1=System Error.svg?raw";
 import LazyStateIllustration from "./LazyStateIllustration";
+
+const systemErrorIllustration = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(systemErrorIllustrationSvg)}`;
 
 /* ---------------------------------------------------------------
  * Base: StatePage (card 544x540)
@@ -113,7 +116,19 @@ export const NoInternetPage = (p: PageProps) => (
 );
 
 export const FailedToLoadPage = (p: PageProps) => (
-  <LocalizedStatePage {...p} state="failedToLoad" fallbackIllustration={<LazyStateIllustration name="systemError" />} />
+  <LocalizedStatePage
+    {...p}
+    state="failedToLoad"
+    fallbackIllustration={(
+      <img
+        src={systemErrorIllustration}
+        alt=""
+        width={180}
+        height={180}
+        className="h-[180px] w-[180px] object-contain"
+      />
+    )}
+  />
 );
 
 export const UnderMaintenancePage = (p: PageProps) => (

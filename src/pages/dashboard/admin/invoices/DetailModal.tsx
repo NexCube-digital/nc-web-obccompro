@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import {
   CalendarDays,
   Clock3,
   CreditCard,
   MapPin,
+  PackageCheck,
   UserRound,
   X,
 } from "lucide-react";
@@ -36,6 +38,7 @@ const statusClasses: Record<InvoiceStatus, string> = {
 interface InvoiceDetailModalProps {
   invoice: Invoice;
   booking: InvoiceBookingDetails | null;
+  membershipSessions?: Array<{ bookingDate: string; startTime: string; endTime: string }>;
   loadingBooking: boolean;
   onClose: () => void;
 }
@@ -43,6 +46,7 @@ interface InvoiceDetailModalProps {
 export default function InvoiceDetailModal({
   invoice,
   booking,
+  membershipSessions: relatedMembershipSessions = [],
   loadingBooking,
   onClose,
 }: InvoiceDetailModalProps) {
@@ -54,6 +58,49 @@ export default function InvoiceDetailModal({
     breakdown.find((item) => item.name === "Diskon")?.subtotal ?? 0;
   const serviceFee =
     breakdown.find((item) => item.name === "Biaya layanan")?.subtotal ?? 0;
+  const membershipText = [
+    invoice.description ?? "",
+    booking?.notes ?? "",
+    ...breakdown.map((item) => item.name),
+  ].join(" ");
+  const isMembershipInvoice =
+    /membership|paket\s+keanggotaan/i.test(membershipText) ||
+    breakdown.some((item) => /-\s*\d+\s+sesi$/i.test(item.name));
+  const membershipBreakdownItem = breakdown.find((item) =>
+    /-\s*\d+\s+sesi$/i.test(item.name),
+  );
+  const membershipSessionMatch =
+    membershipBreakdownItem?.name.match(/-\s*(\d+)\s+sesi$/i);
+  const membershipName = membershipBreakdownItem
+    ? membershipBreakdownItem.name.replace(/\s+-\s*\d+\s+sesi$/i, "")
+    : invoice.description?.match(/Paket membership:\s*(.+)/i)?.[1]?.split("\n")?.[0]?.trim() ??
+      invoice.description?.match(/membership\s+(.+)/i)?.[1]?.trim() ??
+      (isMembershipInvoice ? "Paket membership" : "");
+  const describedMembershipSessions = (invoice.description ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.match(/^Sesi\s+(\d+):\s*(.+?)\s+·\s*(\d{1,2}:\d{2})-(\d{1,2}:\d{2})\s*$/i))
+    .filter((match): match is RegExpMatchArray => Boolean(match))
+    .map((match) => ({
+      sessionNumber: match[1],
+      bookingDate: match[2],
+      startTime: match[3],
+      endTime: match[4],
+    }));
+  const membershipSessions = describedMembershipSessions.length
+    ? describedMembershipSessions
+    : relatedMembershipSessions.map((session, index) => ({
+        sessionNumber: String(index + 1),
+        ...session,
+      }));
+  const [showAllSessions, setShowAllSessions] = useState(false);
+
+  useEffect(() => {
+    setShowAllSessions(false);
+  }, [invoice.id]);
+
+  const displayedMembershipSessions = showAllSessions
+    ? membershipSessions
+    : [];
 
   return (
     <div
@@ -133,43 +180,117 @@ export default function InvoiceDetailModal({
 
             <section className="rounded-lg border border-obc-border p-4">
               <h3 className="flex items-center gap-2 font-heading text-sm font-semibold text-obc-charcoal">
-                <MapPin size={16} className="text-obc-green" />
-                Detail booking
+                {isMembershipInvoice ? (
+                  <PackageCheck size={16} className="text-obc-green" />
+                ) : (
+                  <MapPin size={16} className="text-obc-green" />
+                )}
+                {isMembershipInvoice ? "Paket membership" : "Detail booking"}
               </h3>
               {loadingBooking ? (
                 <p role="status" className="mt-3 text-[13px] text-obc-muted">
                   Memuat booking...
                 </p>
               ) : booking ? (
-                <dl className="mt-3 space-y-3 text-[13px]">
-                  <div>
-                    <dt className="text-[11px] text-obc-muted">Lapangan</dt>
-                    <dd className="mt-0.5 font-semibold text-obc-charcoal">
-                      {booking.resource.name}
-                    </dd>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <CalendarDays size={14} className="mt-0.5 text-obc-green" />
+                isMembershipInvoice ? (
+                  <dl className="mt-3 space-y-3 text-[13px]">
                     <div>
-                      <dt className="text-[11px] text-obc-muted">Tanggal</dt>
-                      <dd className="mt-0.5 font-medium text-obc-charcoal">
-                        {formatDate(booking.bookingDate)}
+                      <dt className="text-[11px] text-obc-muted">Nama paket</dt>
+                      <dd className="mt-0.5 font-semibold text-obc-charcoal">
+                        {membershipName}
                       </dd>
                     </div>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Clock3 size={14} className="mt-0.5 text-obc-green" />
                     <div>
-                      <dt className="text-[11px] text-obc-muted">
-                        Waktu & durasi
-                      </dt>
+                      <dt className="text-[11px] text-obc-muted">Lapangan</dt>
                       <dd className="mt-0.5 font-medium text-obc-charcoal">
-                        {booking.startTime} - {booking.endTime} ·{" "}
-                        {booking.durationMinutes / 60} jam
+                        {booking.resource.name}
                       </dd>
                     </div>
-                  </div>
-                </dl>
+                    {membershipSessions.length > 0 ? (
+                      <div>
+                        <dt className="text-[11px] text-obc-muted">
+                          Jadwal sesi ({membershipSessions.length} sesi)
+                        </dt>
+                        <dd className="mt-2 space-y-2">
+                          {displayedMembershipSessions.map((session) => (
+                            <div
+                              key={session.sessionNumber}
+                              className="flex items-start gap-2 rounded-lg border border-obc-border px-3 py-2"
+                            >
+                              <CalendarDays size={14} className="mt-0.5 shrink-0 text-obc-green" />
+                              <div>
+                                <p className="font-medium text-obc-charcoal">
+                                  Sesi {session.sessionNumber}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-obc-muted">
+                                  {formatDate(session.bookingDate)} · {session.startTime}-{session.endTime}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => setShowAllSessions((current) => !current)}
+                            className="w-full rounded-lg border border-obc-border px-3 py-2 text-[12px] font-semibold text-obc-green transition-colors hover:bg-[#F3F8E8]"
+                          >
+                            {showAllSessions
+                              ? "Sembunyikan jadwal sesi"
+                              : `Lihat jadwal sesi (${membershipSessions.length} sesi)`}
+                          </button>
+                        </dd>
+                      </div>
+                    ) : membershipSessionMatch ? (
+                      <div>
+                        <dt className="text-[11px] text-obc-muted">Jumlah sesi</dt>
+                        <dd className="mt-0.5 font-medium text-obc-charcoal">
+                          {membershipSessionMatch[1]} sesi
+                        </dd>
+                        {showAllSessions && (
+                          <p className="mt-2 rounded-lg border border-obc-border px-3 py-2 text-[11px] text-obc-muted">
+                            Sesi 1: {formatDate(booking.bookingDate)} · {booking.startTime}-{booking.endTime}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowAllSessions((current) => !current)}
+                          className="mt-2 w-full rounded-lg border border-obc-border px-3 py-2 text-[12px] font-semibold text-obc-green transition-colors hover:bg-[#F3F8E8]"
+                        >
+                          {showAllSessions ? "Sembunyikan jadwal sesi" : `Lihat jadwal sesi (${membershipSessionMatch[1]} sesi)`}
+                        </button>
+                      </div>
+                    ) : null}
+                  </dl>
+                ) : (
+                  <dl className="mt-3 space-y-3 text-[13px]">
+                    <div>
+                      <dt className="text-[11px] text-obc-muted">Lapangan</dt>
+                      <dd className="mt-0.5 font-semibold text-obc-charcoal">
+                        {booking.resource.name}
+                      </dd>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <CalendarDays size={14} className="mt-0.5 text-obc-green" />
+                      <div>
+                        <dt className="text-[11px] text-obc-muted">Tanggal</dt>
+                        <dd className="mt-0.5 font-medium text-obc-charcoal">
+                          {formatDate(booking.bookingDate)}
+                        </dd>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Clock3 size={14} className="mt-0.5 text-obc-green" />
+                      <div>
+                        <dt className="text-[11px] text-obc-muted">
+                          Waktu & durasi
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-obc-charcoal">
+                          {booking.startTime} - {booking.endTime} ·{" "}
+                          {booking.durationMinutes / 60} jam
+                        </dd>
+                      </div>
+                    </div>
+                  </dl>
+                )
               ) : (
                 <p className="mt-3 text-[13px] text-obc-muted">
                   {invoice.bookingId
@@ -187,14 +308,25 @@ export default function InvoiceDetailModal({
               </h3>
               {breakdown.length ? (
                 <div className="mt-3 divide-y divide-obc-border">
-                  {baseAmount > 0 && (
+                  {isMembershipInvoice ? (
+                    breakdown
+                      .filter((item) => item.name !== "Biaya layanan" && item.name !== "Diskon")
+                      .map((item) => (
+                        <div key={item.name} className="flex justify-between gap-3 py-2 text-[13px]">
+                          <span className="text-obc-muted">{item.name}</span>
+                          <span className="shrink-0 font-medium text-obc-charcoal">
+                            {rupiah(item.subtotal)}
+                          </span>
+                        </div>
+                      ))
+                  ) : baseAmount > 0 ? (
                     <div className="flex justify-between gap-3 py-2 text-[13px]">
                       <span className="text-obc-muted">Harga lapangan</span>
                       <span className="font-medium text-obc-charcoal">
                         {rupiah(baseAmount)}
                       </span>
                     </div>
-                  )}
+                  ) : null}
                   {discount !== 0 && (
                     <div className="flex justify-between gap-3 py-2 text-[13px]">
                       <span className="text-obc-muted">Diskon</span>

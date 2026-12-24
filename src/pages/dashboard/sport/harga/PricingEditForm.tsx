@@ -9,7 +9,9 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
+import IndonesianCurrencyInput from "../../components/common/IndonesianCurrencyInput";
 import type {
   PricingPackage,
   PricingPackageUpdateInput,
@@ -179,6 +181,7 @@ export default function PricingEditForm({
             <X size={17} />
           </button>
         </header>
+        <div className="flex justify-end border-b border-obc-border px-5 py-3 sm:px-6"><FormGuidelines sections={[{ title: "Aturan tarif", items: ["Pilih lapangan atau jenis olahraga yang benar untuk aturan ini.", "Pastikan rentang waktu, hari, dan periode berlaku sesuai aturan operasional.", "Nominal harga harus sesuai satuan yang ditampilkan pada form."] }, { title: "Pemeriksaan", items: ["Hindari rentang waktu atau periode yang tumpang tindih dengan aturan lain.", "Perubahan tarif dapat memengaruhi booking berikutnya; validasi nilainya sebelum menyimpan."] }]} /></div>
         <div className="overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">
           {isRule ? (
             <>
@@ -234,13 +237,10 @@ export default function PricingEditForm({
                 <div className="mt-3 grid gap-4 border-t border-obc-border pt-4 sm:grid-cols-2">
                   <label className={labelClass}>
                     Tarif per {rateUnitLabel} (Rp)
-                    <input
+                    <IndonesianCurrencyInput
                       className={inputClass}
-                      type="number"
-                      min="0"
-                      step="1"
                       value={pricePerHour}
-                      onChange={(event) => setPricePerHour(event.target.value)}
+                      onValueChange={setPricePerHour}
                       required
                     />
                   </label>
@@ -336,13 +336,10 @@ export default function PricingEditForm({
                 <div className="mt-3 grid gap-4 border-t border-obc-border pt-4 sm:grid-cols-2">
                   <label className={labelClass}>
                     Harga paket (Rp)
-                    <input
+                    <IndonesianCurrencyInput
                       className={inputClass}
-                      type="number"
-                      min="0"
-                      step="1"
                       value={packagePrice}
-                      onChange={(event) => setPackagePrice(event.target.value)}
+                      onValueChange={setPackagePrice}
                       required
                     />
                   </label>

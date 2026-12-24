@@ -123,10 +123,13 @@
     "businessUnits": "Unit Bisnis",
     "contactUs": "Hubungi Kami",
     "backToTop": "Kembali ke atas",
-    "copyright": "© {{year}} Onny Barber Center Group. Hak cipta dilindungi.",
+    "rights": "Hak cipta dilindungi undang-undang.",
+    "english": "English (EN)",
+    "indonesian": "Bahasa Indonesia (ID)",
+    "copyright": "© {{year}} Onny Barber Center Group. Hak cipta dilindungi undang-undang.",
     "mobileCopyright": "© {{year}} OBC Group. Hak cipta dilindungi undang-undang.",
     "developedBy": "Dikembangkan oleh",
-    "currentLanguage": "Indonesia (ID)"
+    "currentLanguage": "Bahasa Indonesia (ID)"
   },
   "hero": {
     "slides": {

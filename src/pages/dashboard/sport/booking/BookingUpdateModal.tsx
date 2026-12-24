@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Clock3, MapPin, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import { sportService, type BookingCalendarItem, type ResourceAvailability, type SportBookingDetails } from "../../services/sport/SportService";
 import type { CourtResource } from "../../services/sport/courtService";
@@ -175,7 +176,7 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 					</div>
 
 					<form onSubmit={(event) => { void submit(event); }} className="mt-5 space-y-4 border-t border-obc-border pt-4">
-						<div className="flex items-center gap-2"><CalendarDays size={16} className="text-obc-green" /><h3 className="text-[13px] font-semibold text-obc-charcoal">Jadwalkan ulang</h3></div>
+						<div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><CalendarDays size={16} className="text-obc-green" /><h3 className="text-[13px] font-semibold text-obc-charcoal">Jadwalkan ulang</h3></div><FormGuidelines sections={[{ title: "Jadwal booking", items: ["Pilih tanggal yang masih dapat dipesan dan pastikan tersedia untuk lapangan ini.", "Pilih durasi yang sesuai, lalu pilih jam mulai yang tersedia; slot merah atau nonaktif tidak dapat dipakai.", "Perubahan jadwal akan memperbarui booking yang dipilih. Pastikan pelanggan menyetujui waktu baru.", "Alasan perubahan opsional, maksimal 500 karakter, dan sebaiknya menjelaskan konteks perubahan."] }]} /></div>
 						<div className="grid items-start gap-4 lg:grid-cols-[minmax(260px,0.85fr)_minmax(0,1.15fr)]">
 							<div><BookingCalendar selectedDate={selectedDate} onDateChange={changeDate} visibleMonth={visibleMonth} onVisibleMonthChange={setVisibleMonth} minDate={new Date(new Date().setHours(0, 0, 0, 0))} showClearAction={false} compact emptyDateLabel="Pilih tanggal baru" /></div>
 							<div className="min-w-0 overflow-hidden rounded-xl border border-obc-border bg-white">

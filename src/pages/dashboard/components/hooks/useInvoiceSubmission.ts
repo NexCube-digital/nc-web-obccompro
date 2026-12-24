@@ -44,6 +44,9 @@ type UseInvoiceSubmissionOptions = {
   selectedSportType: string;
   selectedFacilityName?: string;
   paymentMethod: InvoicePaymentMethod | "";
+  membershipSessions?: Array<{ bookingDate: string; startTime: string; endTime: string }>;
+  membershipPackage?: { id: string; name: string; memberPrice: number; sportType: string | null } | null;
+  membershipAmount?: number;
   onSaved: (invoice: Invoice) => void;
 };
 
@@ -74,6 +77,9 @@ export default function useInvoiceSubmission({
   selectedSportType,
   selectedFacilityName,
   paymentMethod,
+  membershipSessions,
+  membershipPackage,
+  membershipAmount,
   onSaved,
 }: UseInvoiceSubmissionOptions) {
   const navigate = useNavigate();
@@ -81,6 +87,7 @@ export default function useInvoiceSubmission({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (membershipSessions && membershipPackage) return;
     if (!resourceId || !issueDate || !startTime || !endTime || !selectedSportType)
       return;
 
@@ -185,28 +192,62 @@ export default function useInvoiceSubmission({
 
     setSaving(true);
     try {
-      const booking = await invoiceService.createBooking({
-        resourceId,
-        bookingDate: issueDate,
-        startTime,
-        endTime,
-        sportType: selectedSportType,
-        bookingType: "regular",
-        paymentChannel: paymentMethod as InvoicePaymentMethod,
-        allowPastSlot: false,
-        invoiceCheckout: true,
-        guestName: clientName.trim(),
-        guestEmail: clientEmail.trim(),
-        guestPhone: phone.trim() || undefined,
-        notes: `Invoice ${finalInvoiceNumber} untuk ${clientName} (${clientEmail})${phone ? `, ${phone}` : ""}`,
-        returnUrl: `${window.location.origin}/invoice-payment/finalizing`,
-      });
+      let booking;
+      if (membershipSessions && membershipPackage) {
+        const bookings = [];
+        for (const session of membershipSessions) {
+          bookings.push(await invoiceService.createBooking({
+            resourceId,
+            bookingDate: session.bookingDate,
+            startTime: session.startTime,
+            endTime: session.endTime,
+            sportType: membershipPackage.sportType ?? selectedSportType,
+            bookingType: "regular",
+            paymentChannel: paymentMethod as InvoicePaymentMethod,
+            allowPastSlot: false,
+            invoiceCheckout: true,
+            guestName: clientName.trim(),
+            guestEmail: clientEmail.trim(),
+            guestPhone: phone.trim() || undefined,
+            notes: `Invoice membership ${membershipPackage.name} ${finalInvoiceNumber} untuk ${clientName} (${clientEmail})${phone ? `, ${phone}` : ""}`,
+            returnUrl: `${window.location.origin}/invoice-payment/finalizing`,
+          }));
+        }
+        booking = bookings[0];
+      } else {
+        booking = await invoiceService.createBooking({
+          resourceId,
+          bookingDate: issueDate,
+          startTime,
+          endTime,
+          sportType: selectedSportType,
+          bookingType: "regular",
+          paymentChannel: paymentMethod as InvoicePaymentMethod,
+          allowPastSlot: false,
+          invoiceCheckout: true,
+          guestName: clientName.trim(),
+          guestEmail: clientEmail.trim(),
+          guestPhone: phone.trim() || undefined,
+          notes: `Invoice ${finalInvoiceNumber} untuk ${clientName} (${clientEmail})${phone ? `, ${phone}` : ""}`,
+          returnUrl: `${window.location.origin}/invoice-payment/finalizing`,
+        });
+      }
       void queryClient.invalidateQueries({ queryKey: ["sport-booking-day"] });
       if (booking.payment && "unavailable" in booking.payment) {
         throw new Error(booking.payment.message);
       }
 
-      const bookingDescription = `${selectedFacilityName ?? "Lapangan"} - ${issueDate} (${startTime}-${endTime})`;
+      const bookingDescription = membershipPackage
+        ? `${membershipPackage.name} - ${membershipSessions?.length ?? 0} sesi`
+        : `${selectedFacilityName ?? "Lapangan"} - ${issueDate} (${startTime}-${endTime})`;
+      const membershipDescription = membershipPackage
+        ? [
+            `Paket membership: ${membershipPackage.name}`,
+            ...(membershipSessions ?? []).map((session, index) =>
+              `Sesi ${index + 1}: ${session.bookingDate} · ${session.startTime}-${session.endTime}`,
+            ),
+          ].join("\n")
+        : null;
       const saved = await invoiceService.createInvoice({
         invoiceNumber: finalInvoiceNumber,
         contactId: contactId || null,
@@ -214,17 +255,17 @@ export default function useInvoiceSubmission({
         clientName: clientName.trim(),
         clientEmail: clientEmail.trim(),
         phone,
-        amount: booking.totalPrice,
+        amount: membershipAmount ?? membershipPackage?.memberPrice ?? booking.totalPrice,
         status: "sent",
         paymentMethod: paymentMethod as InvoicePaymentMethod,
         service: selectedFacilityName || service || "Booking lapangan",
-        description: description || null,
+        description: description || membershipDescription,
         priceBreakdown: savedBreakdown ?? [
           {
             name: bookingDescription,
-            price: booking.totalPrice,
+            price: membershipPackage?.memberPrice ?? booking.totalPrice,
             quantity: 1,
-            subtotal: booking.totalPrice,
+            subtotal: membershipPackage?.memberPrice ?? booking.totalPrice,
           },
         ],
         issueDate: issueDate || null,

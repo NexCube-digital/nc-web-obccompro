@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "../../../../services/api";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import { getTeamPhotoUrl, teamService, type TeamInput, type TeamMember } from "./teamService";
 
 type Props = {
@@ -57,7 +58,7 @@ export default function TeamForm({ team, onCancel, onSaved }: Props) {
 
 	return (
 		<form onSubmit={handleSubmit} className="rounded-xl border border-obc-border bg-white p-4 sm:p-5">
-			<div className="mb-5 flex items-center justify-between gap-3"><h2 className="font-heading text-[16px] font-semibold text-obc-charcoal">{team ? "Ubah anggota tim" : "Anggota tim baru"}</h2><button type="button" onClick={onCancel} aria-label="Tutup form anggota tim" className="grid size-9 place-items-center rounded-lg text-obc-muted hover:bg-[#FDFCF7]"><X size={17} /></button></div>
+			<div className="mb-5 flex items-center justify-between gap-3"><h2 className="font-heading text-[16px] font-semibold text-obc-charcoal">{team ? "Ubah anggota tim" : "Anggota tim baru"}</h2><div className="flex items-center gap-2"><FormGuidelines sections={[{ title: "Identitas", items: ["Nama lengkap wajib diisi; gunakan nama resmi dan hindari singkatan yang membingungkan.", "Jabatan, keahlian, dan bio harus relevan dengan profil anggota."] }, { title: "Foto profil", items: ["URL harus mengarah ke gambar publik berformat JPG, PNG, atau WebP; form ini tidak mengunggah file sehingga tidak ada batas MB dari form.", "Rekomendasi 512 x 512 px (rasio 1:1), persegi, agar pas pada avatar."] }, { title: "Data tambahan", items: ["Urutan tampil harus bilangan bulat nol atau lebih kecil untuk posisi lebih awal.", "ID akun staf harus berupa UUID valid. Nama bank dan nomor rekening hanya diisi bila diperlukan."] }]} /><button type="button" onClick={onCancel} aria-label="Tutup form anggota tim" className="grid size-9 place-items-center rounded-lg text-obc-muted hover:bg-[#FDFCF7]"><X size={17} /></button></div></div>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<label className={labelClass}>Nama lengkap<input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} maxLength={255} required /></label>
 				<label className={labelClass}>Jabatan<input className={inputClass} value={position} onChange={(event) => setPosition(event.target.value)} maxLength={255} /></label>

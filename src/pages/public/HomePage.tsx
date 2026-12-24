@@ -12,7 +12,6 @@ const loadPromoBanner = () => import('./home/PromoBanner')
 const loadTentangKami = () => import('./home/TentangKami')
 const loadUnitBisnis = () => import('./home/UnitBisnis')
 const loadSportCenter = () => import('./home/SportCenter')
-const loadMembership = () => import('./home/Membership')
 const loadGedungMultifungsi = () => import('./home/GedungMultifungsi')
 const loadGaleri = () => import('./home/Galeri')
 const loadTestimoni = () => import('./home/Testimoni')
@@ -23,7 +22,6 @@ const PromoBanner = lazy(loadPromoBanner)
 const TentangKami = lazy(loadTentangKami)
 const UnitBisnis = lazy(loadUnitBisnis)
 const SportCenter = lazy(loadSportCenter)
-const Membership = lazy(loadMembership)
 const GedungMultifungsi = lazy(loadGedungMultifungsi)
 const Galeri = lazy(loadGaleri)
 const Testimoni = lazy(loadTestimoni)
@@ -35,7 +33,6 @@ const sectionLoaders = [
 	loadTentangKami,
 	loadUnitBisnis,
 	loadSportCenter,
-	loadMembership,
 	loadGedungMultifungsi,
 	loadGaleri,
 	loadTestimoni,
@@ -177,7 +174,14 @@ function Section({ minHeight, className = '', children }: { minHeight: number; c
 
 function HomePage() {
 	const isMobile = window.matchMedia?.('(max-width: 767px)').matches ?? window.innerWidth < 768
-	preload(isMobile ? heroImageMobile : heroImage, { as: 'image', fetchPriority: 'high' })
+	preload(heroImage, {
+		as: 'image',
+		fetchPriority: 'high',
+		...(isMobile ? {
+			imageSrcSet: `${heroImageMobile} 720w, ${heroImage} 1448w`,
+			imageSizes: '100svh',
+		} : {}),
+	})
 	usePreloadSections()
 
 	return (
@@ -211,27 +215,22 @@ function HomePage() {
 					<SportCenter />
 				</Section>
 
-				{/* 6. Membership */}
-				<Section minHeight={500}>
-					<Membership />
-				</Section>
-
-				{/* 7. Gedung Multifungsi / Event Space */}
+				{/* 6. Gedung Multifungsi / Event Space */}
 				<Section minHeight={500}>
 					<GedungMultifungsi />
 				</Section>
 
-				{/* 8. Galeri */}
+				{/* 7. Galeri */}
 				<Section minHeight={500}>
 					<Galeri />
 				</Section>
 
-				{/* 9. Testimoni */}
+				{/* 8. Testimoni */}
 				<Section minHeight={400} className="pb-4 lg:pb-6">
 					<Testimoni />
 				</Section>
 
-				{/* 10. Lokasi OBC Group */}
+				{/* 9. Lokasi OBC Group */}
 				<Section minHeight={500} className="pb-8 lg:pb-12">
 					<Lokasi />
 				</Section>

@@ -1,8 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowLeft,
   BadgePercent,
-  CalendarClock,
   ImagePlus,
   LoaderCircle,
   Save,
@@ -10,10 +9,9 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import { getMediaUrl, mediaService } from "../../v2/media/mediaService";
-import { toLocalDateKey } from "../../../../utils/formatters";
-import PromoDateTimeField from "./DateTimeField";
 import type {
   Promo,
   PromoInput,
@@ -42,24 +40,12 @@ const sports: PromoSport[] = [
 const inputClass =
   "mt-1 h-11 w-full rounded-lg border border-obc-border bg-[#FDFCF7] px-3 text-[13px] text-obc-charcoal outline-none transition focus:border-obc-green focus:bg-white focus:ring-2 focus:ring-[#CDF178]";
 const labelClass = "block text-[11px] font-semibold text-obc-charcoal";
-function getDateTimeParts(value?: string) {
-  if (!value) return { date: "", time: "" };
-  const dateTime = new Date(value);
-  if (Number.isNaN(dateTime.getTime())) return { date: "", time: "" };
-  const time = `${String(dateTime.getHours()).padStart(2, "0")}:${String(dateTime.getMinutes()).padStart(2, "0")}`;
-  return { date: toLocalDateKey(dateTime), time };
-}
+const PROMO_END_DATE = "9999-12-31T23:59:59.999Z";
 
 export default function PromoForm({ item, onClose, onSave }: Props) {
-  const initialStart = getDateTimeParts(item?.startDate);
-  const initialEnd = getDateTimeParts(item?.endDate);
   const [code, setCode] = useState(item?.code ?? "");
   const [name, setName] = useState(item?.name ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
-  const [startDate, setStartDate] = useState(initialStart.date);
-  const [startTime, setStartTime] = useState(initialStart.time || "09:00");
-  const [endDate, setEndDate] = useState(initialEnd.date);
-  const [endTime, setEndTime] = useState(initialEnd.time || "10:00");
   const [applicableSports, setApplicableSports] = useState<PromoSport[]>(
     item?.applicableSports ?? [],
   );
@@ -67,11 +53,6 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState(item?.bannerUrl ?? "");
   const [uploadingBanner, setUploadingBanner] = useState(false);
-  const [terms, setTerms] = useState(
-    Array.isArray(item?.termsConditions)
-      ? item.termsConditions.join("\n")
-      : item?.termsConditions ?? "",
-  );
   const [status, setStatus] = useState<PromoStatus>(item?.status ?? "active");
   const [saving, setSaving] = useState(false);
 
@@ -82,18 +63,23 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
     return () => URL.revokeObjectURL(previewUrl);
   }, [bannerFile]);
 
+  const handleBannerChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"].includes(file.type)) {
+      toast.error("Format banner harus JPG, PNG, WebP, GIF, atau SVG.");
+      return;
+    }
+    if (file.size > 1 * 1024 * 1024) {
+      toast.error("Ukuran banner maksimal 1 MB.");
+      return;
+    }
+    setBannerFile(file);
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!startDate || !endDate) {
-      toast.error("Tanggal mulai dan berakhir wajib diisi.");
-      return;
-    }
-    const startsAt = new Date(`${startDate}T${startTime}`);
-    const endsAt = new Date(`${endDate}T${endTime}`);
-    if (endsAt <= startsAt) {
-      toast.error("Tanggal berakhir harus setelah tanggal mulai.");
-      return;
-    }
     setSaving(true);
     try {
       let savedBannerUrl = bannerUrl.trim() || null;
@@ -121,14 +107,10 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
               minOrderAmount: 0,
               quota: null,
             }),
-        startDate: startsAt.toISOString(),
-        endDate: endsAt.toISOString(),
+        startDate: new Date().toISOString(),
+        endDate: PROMO_END_DATE,
         applicableSports: applicableSports.length ? applicableSports : null,
         bannerUrl: savedBannerUrl,
-        termsConditions: terms
-          .split("\n")
-          .map((term) => term.trim())
-          .filter(Boolean),
         status,
       });
       onClose();
@@ -179,6 +161,7 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
             Kembali
           </button>
         </header>
+        <div className="flex justify-end border-b border-obc-border px-5 py-3 sm:px-7"><FormGuidelines sections={[{ title: "Penawaran promo", items: ["Nama promo dan kode harus mudah dikenali serta mengikuti aturan kode pada form.", "Atur diskon, batas penggunaan, dan minimum transaksi sesuai kebijakan promosi.", "Promo aktif tetap berlaku sampai statusnya diubah menjadi Nonaktif."] }, { title: "Banner promo", items: ["Format: JPG, PNG, WebP, GIF, atau SVG. Maksimal 1 MB per file.", "Rekomendasi 1200 x 460 px (rasio sekitar 2.6:1), orientasi landscape.", "Tampilan mobile memotong sisi banner; letakkan teks/logo di area tengah dan sisakan margin aman.", "Pastikan gambar promosi jelas dan memiliki hak penggunaan."] }]} /></div>
         <div className="px-5 py-5 sm:px-7 sm:py-6">
           <div className="mb-5 grid gap-4 border-b border-obc-border pb-5 sm:grid-cols-2">
             <label className={labelClass}>
@@ -186,10 +169,8 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
               <input
                 className="mt-1 block w-full text-[12px] text-obc-muted file:mr-3 file:h-10 file:rounded-lg file:border-0 file:bg-[#E7F5D0] file:px-4 file:text-[12px] file:font-semibold file:text-[#1F3320]"
                 type="file"
-                accept="image/*"
-                onChange={(event) =>
-                  setBannerFile(event.target.files?.[0] ?? null)
-                }
+                accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+                onChange={handleBannerChange}
               />
             </label>
             {bannerPreview && (
@@ -287,29 +268,6 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
             </section>
             <section className="space-y-4">
               <div>
-                <h3 className="flex items-center gap-2 font-heading text-[13px] font-bold text-obc-charcoal">
-                  <CalendarClock size={15} className="text-obc-green" />
-                  Masa berlaku
-                </h3>
-                <div className="mt-3 grid gap-4 border-t border-obc-border pt-4">
-                  <PromoDateTimeField
-                    label="Mulai"
-                    date={startDate}
-                    time={startTime}
-                    onDateChange={setStartDate}
-                    onTimeChange={setStartTime}
-                  />
-                  <PromoDateTimeField
-                    label="Berakhir"
-                    date={endDate}
-                    time={endTime}
-                    minDate={startDate}
-                    onDateChange={setEndDate}
-                    onTimeChange={setEndTime}
-                  />
-                </div>
-              </div>
-              <div>
                 <h3 className="font-heading text-[13px] font-bold text-obc-charcoal">
                   Cakupan olahraga
                 </h3>
@@ -337,18 +295,6 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
                 </div>
               </div>
             </section>
-          </div>
-          <div className="mt-5 grid gap-4 border-t border-obc-border pt-5 sm:grid-cols-2">
-            <label className={labelClass}>
-              Syarat & ketentuan
-              <textarea
-                className="mt-1 w-full rounded-lg border border-obc-border bg-[#FDFCF7] px-3 py-2.5 text-[13px] outline-none focus:border-obc-green focus:ring-2 focus:ring-[#CDF178]"
-                rows={2}
-                value={terms}
-                onChange={(event) => setTerms(event.target.value)}
-                placeholder="Satu syarat per baris"
-              />
-            </label>
           </div>
         </div>
         <footer className="flex flex-col gap-3 rounded-b-2xl border-t border-obc-border bg-[#FDFCF7] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7">

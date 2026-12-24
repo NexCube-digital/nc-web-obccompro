@@ -13,6 +13,7 @@ import Header from "../components/layouts/Header";
 import Footer from "../components/layouts/Footer";
 import { changePassword, getProfile, getProfilePhotoUrl, updateProfile, uploadProfilePhoto, type AccountProfile } from "../../../services/accountService";
 import { getApiErrorMessage } from "../../../services/api";
+import FormGuidelines from "../../../components/ui/FormGuidelines";
 
 /* ───────────── Helper ───────────── */
 const cardCls =
@@ -155,7 +156,7 @@ function ProfilTab({
 
       {/* Form informasi pribadi */}
       <div className={`${cardCls} min-w-0 p-4 sm:p-6`}>
-        <CardTitle title="Informasi pribadi" sub="Data ini tampil di akun admin OBC Sport." />
+        <CardTitle title="Informasi pribadi" sub="Data ini tampil di akun admin OBC Sport." aside={<FormGuidelines sections={[{ title: "Profil", items: ["Nama dan nomor telepon harus mencerminkan informasi kontak staf yang benar.", "Email akun tidak dapat diubah dari halaman ini.", "Foto profil opsional: JPG, PNG, atau WebP, maksimal 2 MB.", "Rekomendasi 512 x 512 px (rasio 1:1), persegi; foto ditampilkan dalam avatar bulat."] }]} />} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nama" icon={User}>
             <input className={inputCls} value={name} onChange={(event) => onNameChange(event.target.value)} disabled={loading} />
@@ -217,7 +218,7 @@ function KeamananTab() {
     <section className="grid max-w-[760px] gap-4">
       {/* Ubah kata sandi */}
       <div className={`${cardCls} p-4 sm:p-6`}>
-        <CardTitle title="Ubah kata sandi" sub="Gunakan minimal 8 karakter dengan kombinasi huruf dan angka." />
+        <CardTitle title="Ubah kata sandi" sub="Gunakan minimal 8 karakter dengan kombinasi huruf dan angka." aside={<FormGuidelines sections={[{ title: "Keamanan kata sandi", items: ["Masukkan kata sandi saat ini sebelum mengganti.", "Kata sandi baru minimal 8 karakter dan wajib mengandung huruf kecil, huruf besar, serta angka.", "Konfirmasi harus sama persis dengan kata sandi baru.", "Jangan bagikan kata sandi kepada orang lain."] }]} />} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Kata sandi saat ini" icon={KeyRound} className="sm:col-span-2">
             <input type="password" className={inputCls} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" />

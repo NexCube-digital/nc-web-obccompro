@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { FileUp, Upload, X } from "lucide-react";
 import { toast } from "sonner";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 
 type Props = {
 	tenantId: string;
@@ -26,7 +27,7 @@ export default function MediaForm({ tenantId, busy, onTenantIdChange, onUpload }
 			return;
 		}
 		if (selected.size > MAX_FILE_SIZE) {
-			toast.error("Ukuran file maksimal 5 MB.");
+			toast.error("Ukuran file maksimal 1 MB.");
 			return;
 		}
 		setFile(selected);
@@ -47,7 +48,7 @@ export default function MediaForm({ tenantId, busy, onTenantIdChange, onUpload }
 
 	return (
 		<form onSubmit={submit} className="rounded-xl border border-obc-border bg-white p-4 sm:p-5">
-			<div className="mb-4"><h2 className="font-heading text-[15px] font-semibold text-obc-charcoal">Upload media</h2><p className="mt-1 text-[12px] text-obc-muted">Pilih gambar atau PDF hingga 5 MB.</p></div>
+			<div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-heading text-[15px] font-semibold text-obc-charcoal">Upload media</h2><p className="mt-1 text-[12px] text-obc-muted">Pilih gambar atau PDF hingga 1 MB.</p></div><FormGuidelines sections={[{ title: "Tenant", items: ["Tenant ID wajib berupa UUID tenant yang benar agar media tersimpan di ruang yang tepat."] }, { title: "File media", items: ["Format: JPG, PNG, WebP, SVG, GIF, atau PDF. Maksimal 1 MB per file.", "Untuk gambar konten umum, rekomendasi sisi terpanjang minimal 1200 px dan pertahankan rasio asli.", "Untuk banner atau avatar, siapkan versi sesuai rasio pada form tujuan; pastikan hak penggunaan media sesuai."] }]} /></div>
 			<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(220px,0.8fr)_auto] sm:items-end">
 				<label className="block text-[12px] font-medium text-obc-charcoal">Tenant ID
 					<input className={`${inputClass} mt-1`} value={tenantId} onChange={(event) => onTenantIdChange(event.target.value)} placeholder="UUID tenant" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" title="Masukkan UUID tenant yang valid." />

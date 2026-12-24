@@ -8,6 +8,10 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
+import ThemedSelect from "../../components/common/ThemedSelect";
+import IndonesianCurrencyInput from "../../components/common/IndonesianCurrencyInput";
+import { courtService, type CourtResource } from "../../services/sport/courtService";
 import type {
   PricingPackage,
   PricingPackageUpdateInput,
@@ -15,7 +19,7 @@ import type {
 } from "../../services/sport/SportService";
 
 type Props = {
-  item: PricingPackage;
+  item: PricingPackage | null;
   onClose: () => void;
   onSave: (payload: PricingPackageUpdateInput) => Promise<void>;
 };
@@ -35,21 +39,51 @@ const sports: SportType[] = [
 const inputClass =
   "mt-1 h-11 w-full rounded-lg border border-obc-border bg-[#FDFCF7] px-3 text-[13px] text-obc-charcoal outline-none transition-colors focus:border-obc-green focus:bg-white focus:ring-2 focus:ring-[#CDF178]";
 const labelClass = "block text-[11px] font-semibold text-obc-charcoal";
+const timeOptions = Array.from({ length: 25 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
+
+const inferMizoneSchedule = (item: PricingPackage | null) => {
+  if (!item) return null;
+  const text = `${item.name} ${item.description ?? ""}`;
+  const dayMatch = /\bweekday\b/i.test(text) ? "weekday" : /\bweekend\b/i.test(text) ? "weekend" : null;
+  const timeMatch = text.match(/(\d{2})[.:](\d{2})\s*[-–]\s*(\d{2})[.:](\d{2})/);
+  if (!dayMatch || !timeMatch) return null;
+  return {
+    dayOption: dayMatch as "weekday" | "weekend",
+    startTime: `${timeMatch[1]}:${timeMatch[2]}`,
+    endTime: `${timeMatch[3]}:${timeMatch[4]}`,
+  };
+};
 
 export default function PaketForm({ item, onClose, onSave }: Props) {
-  const [name, setName] = useState(item.name);
-  const [description, setDescription] = useState(item.description ?? "");
+  const [name, setName] = useState(item?.name ?? "");
+  const [description, setDescription] = useState(item?.description ?? "");
   const [sportType, setSportType] = useState<SportType | "">(
-    item.sportType ?? "",
+    item?.sportType ?? "",
   );
+  const inferredSchedule = inferMizoneSchedule(item);
+  const [dayOption, setDayOption] = useState<"no_preference" | "weekday" | "weekend">(
+    item?.dayOption && item.dayOption !== "no_preference"
+      ? item.dayOption
+      : inferredSchedule?.dayOption ?? "no_preference",
+  );
+  const [startTime, setStartTime] = useState(item?.startTime ?? inferredSchedule?.startTime ?? "");
+  const [endTime, setEndTime] = useState(item?.endTime ?? inferredSchedule?.endTime ?? "");
+  const [resourceId, setResourceId] = useState(item?.resource?.id ?? "");
+  const [resources, setResources] = useState<CourtResource[]>([]);
   const [durationHours, setDurationHours] = useState(
-    String(item.durationMinutes / 60),
+    String(item ? item.durationMinutes / 60 : 1),
   );
-  const [packagePrice, setPackagePrice] = useState(String(item.packagePrice));
+  const [packagePrice, setPackagePrice] = useState(String(item?.packagePrice ?? ""));
   const [discountPercent, setDiscountPercent] = useState(
-    item.discountPercent == null ? "" : String(item.discountPercent),
+    item?.discountPercent == null ? "" : String(item.discountPercent),
   );
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    courtService.getResources("obc-sport")
+      .then(setResources)
+      .catch(() => setResources([]));
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -61,13 +95,32 @@ export default function PaketForm({ item, onClose, onSave }: Props) {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if ((startTime && !endTime) || (!startTime && endTime)) {
+      toast.error("Jam mulai dan jam selesai harus diisi bersamaan.");
+      return;
+    }
+    const timeToMinutes = (time: string) => {
+      if (time === "24:00") return 1440;
+      const [hours, minutes] = time.split(":").map(Number);
+      return hours * 60 + minutes;
+    };
+    const hasTimeRange = Boolean(startTime && endTime);
+    const rangeDuration = hasTimeRange ? timeToMinutes(endTime) - timeToMinutes(startTime) : 0;
+    if (hasTimeRange && rangeDuration <= 0) {
+      toast.error("Jam selesai harus lebih besar dari jam mulai.");
+      return;
+    }
     setSaving(true);
     try {
       await onSave({
         name: name.trim(),
         description: description.trim(),
+        ...(resourceId ? { resourceId } : {}),
         ...(sportType ? { sportType } : {}),
-        durationMinutes: Math.round(Number(durationHours) * 60),
+        dayOption,
+        startTime: startTime || null,
+        endTime: endTime || null,
+        durationMinutes: hasTimeRange ? rangeDuration : Math.round(Number(durationHours) * 60),
         packagePrice: Number(packagePrice),
         ...(discountPercent !== ""
           ? { discountPercent: Number(discountPercent) }
@@ -107,13 +160,13 @@ export default function PaketForm({ item, onClose, onSave }: Props) {
             </span>
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-obc-green">
-                Katalog paket durasi
+                Katalog paket durasi / {item ? "Edit" : "Tambah"}
               </p>
               <h2
                 id="paket-form-title"
                 className="mt-1 truncate font-heading text-lg font-bold text-obc-charcoal"
               >
-                {name || "Ubah paket durasi"}
+                {name || (item ? "Ubah paket durasi" : "Paket durasi baru")}
               </h2>
               <p className="mt-0.5 text-[11px] text-obc-muted">
                 Atur durasi, cakupan olahraga, dan harga paket.
@@ -130,6 +183,7 @@ export default function PaketForm({ item, onClose, onSave }: Props) {
             <X size={17} />
           </button>
         </header>
+        <div className="flex justify-end border-b border-obc-border px-5 py-3 sm:px-6"><FormGuidelines sections={[{ title: "Paket durasi", items: ["Nama paket wajib diisi dan minimal 3 karakter.", "Deskripsi harus menjelaskan cakupan paket secara ringkas.", "Pilih jenis olahraga tertentu atau Semua olahraga bila paket berlaku umum."] }, { title: "Durasi dan harga", items: ["Durasi dan harga harus sesuai satuan serta kebijakan fasilitas.", "Perubahan paket dapat memengaruhi pemesanan berikutnya; periksa nilainya sebelum menyimpan."] }]} /></div>
         <div className="overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">
           <section>
             <h3 className="flex items-center gap-2 font-heading text-[13px] font-semibold text-obc-charcoal">
@@ -160,33 +214,83 @@ export default function PaketForm({ item, onClose, onSave }: Props) {
               </label>
               <label className={labelClass}>
                 Jenis olahraga
-                <select
-                  className={inputClass}
-                  value={sportType}
-                  onChange={(event) =>
-                    setSportType(event.target.value as SportType | "")
-                  }
-                >
-                  <option value="">Semua olahraga</option>
-                  {sports.map((sport) => (
-                    <option key={sport} value={sport}>
-                      {sport.replaceAll("_", " ")}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={labelClass}>
-                Durasi paket (jam)
-                <input
-                  className={inputClass}
-                  type="number"
-                  min="0.5"
-                  step="0.5"
-                  value={durationHours}
-                  onChange={(event) => setDurationHours(event.target.value)}
-                  required
+                <ThemedSelect
+                  label="Jenis olahraga"
+                  value={sportType || "__all__"}
+                  options={[{ value: "__all__", label: "Semua olahraga" }, ...sports.map((sport) => ({ value: sport, label: sport.replaceAll("_", " ") }))]}
+                  onValueChange={(value) => setSportType(value === "__all__" ? "" : value as SportType)}
+                  className="mt-1 h-11 w-full text-[13px]"
                 />
               </label>
+              <label className={labelClass}>
+                Berlaku pada
+                <ThemedSelect
+                  label="Berlaku pada"
+                  value={dayOption}
+                  options={[
+                    { value: "no_preference", label: "Semua hari" },
+                    { value: "weekday", label: "Weekday" },
+                    { value: "weekend", label: "Weekend" },
+                  ]}
+                  onValueChange={(value) => setDayOption(value as typeof dayOption)}
+                  className="mt-1 h-11 w-full text-[13px]"
+                />
+              </label>
+              <label className={labelClass}>
+                Lapangan
+                <ThemedSelect
+                  label="Lapangan"
+                  value={resourceId || "__all__"}
+                  options={[{ value: "__all__", label: "Semua lapang" }, ...resources.map((resource) => ({ value: resource.id, label: resource.name }))]}
+                  onValueChange={(value) => setResourceId(value === "__all__" ? "" : value)}
+                  className="mt-1 h-11 w-full text-[13px]"
+                />
+              </label>
+              <div className={`${labelClass} grid grid-cols-[1fr_1fr_auto] items-end gap-2`}>
+                <label>
+                  Jam mulai
+                  <ThemedSelect
+                    label="Jam mulai"
+                    value={startTime || "__none__"}
+                    options={[{ value: "__none__", label: "Tidak ditentukan" }, ...timeOptions.filter((time) => time !== "24:00").map((time) => ({ value: time, label: time }))]}
+                    onValueChange={(value) => setStartTime(value === "__none__" ? "" : value)}
+                    className="mt-1 h-11 w-full text-[13px]"
+                  />
+                </label>
+                <label>
+                  Jam selesai
+                  <ThemedSelect
+                    label="Jam selesai"
+                    value={endTime || "__none__"}
+                    options={[{ value: "__none__", label: "Tidak ditentukan" }, ...timeOptions.map((time) => ({ value: time, label: time }))]}
+                    onValueChange={(value) => setEndTime(value === "__none__" ? "" : value)}
+                    className="mt-1 h-11 w-full text-[13px]"
+                  />
+                </label>
+                {(startTime || endTime) && (
+                  <button
+                    type="button"
+                    onClick={() => { setStartTime(""); setEndTime(""); }}
+                    className="h-11 rounded-lg border border-obc-border px-3 text-[11px] font-semibold text-obc-muted hover:border-obc-red hover:text-obc-red"
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
+              {!startTime && !endTime && (
+                <label className={`${labelClass} sm:col-span-2`}>
+                  Durasi paket (jam)
+                  <input
+                    className={`${inputClass} appearance-none`}
+                    type="number"
+                    min="0.5"
+                    step="0.5"
+                    value={durationHours}
+                    onChange={(event) => setDurationHours(event.target.value)}
+                    required
+                  />
+                </label>
+              )}
             </div>
           </section>
           <section className="mt-6">
@@ -197,13 +301,10 @@ export default function PaketForm({ item, onClose, onSave }: Props) {
             <div className="mt-3 grid gap-4 border-t border-obc-border pt-4 sm:grid-cols-2">
               <label className={labelClass}>
                 Harga paket (Rp)
-                <input
+                <IndonesianCurrencyInput
                   className={inputClass}
-                  type="number"
-                  min="0"
-                  step="1"
                   value={packagePrice}
-                  onChange={(event) => setPackagePrice(event.target.value)}
+                  onValueChange={setPackagePrice}
                   required
                 />
               </label>

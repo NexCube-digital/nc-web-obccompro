@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "../../../../services/api";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import { cmsPageService, type CmsPage, type CmsPageInput, type CmsPageStatus, type CmsPageType } from "./pageService";
 
 type Props = {
@@ -53,7 +54,7 @@ export default function CmsPageForm({ page, tenantId, tenantLocked, onTenantIdCh
 
 	return (
 		<form onSubmit={handleSubmit} className="rounded-xl border border-obc-border bg-white p-4 sm:p-5">
-			<div className="mb-5 flex items-center justify-between gap-3"><div><h2 className="font-heading text-[16px] font-semibold text-obc-charcoal">{page ? "Ubah halaman CMS" : "Halaman CMS baru"}</h2><p className="mt-1 text-[12px] text-obc-muted">Kelola metadata halaman. Isi section dikelola terpisah.</p></div><button type="button" onClick={onCancel} aria-label="Tutup form halaman" className="grid size-9 place-items-center rounded-lg text-obc-muted hover:bg-[#FDFCF7]"><X size={17} /></button></div>
+			<div className="mb-5 flex items-center justify-between gap-3"><div><h2 className="font-heading text-[16px] font-semibold text-obc-charcoal">{page ? "Ubah halaman CMS" : "Halaman CMS baru"}</h2><p className="mt-1 text-[12px] text-obc-muted">Kelola metadata halaman. Isi section dikelola terpisah.</p></div><div className="flex items-center gap-2"><FormGuidelines sections={[{ title: "Judul dan alamat", items: ["Judul wajib diisi, mudah dipahami, dan sesuai dengan isi halaman.", "Slug wajib diisi dengan huruf kecil dan tanda hubung, tanpa garis miring; contoh: tentang-kami.", "Tipe halaman menentukan konteks halaman. Gunakan Custom bila tidak sesuai tipe yang tersedia."] }, { title: "Publikasi", items: ["Urutan tampil harus bilangan bulat nol atau lebih.", "Status Draft belum dipublikasikan; pilih Published hanya setelah isi halaman siap.", "Tenant ID saat membuat halaman harus UUID tenant yang benar."] }]} /><button type="button" onClick={onCancel} aria-label="Tutup form halaman" className="grid size-9 place-items-center rounded-lg text-obc-muted hover:bg-[#FDFCF7]"><X size={17} /></button></div></div>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<label className={labelClass}>Judul halaman<input className={inputClass} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} required /></label>
 				<label className={labelClass}>Slug<input className={inputClass} value={slug} onChange={(event) => setSlug(event.target.value)} maxLength={255} required placeholder="tentang-kami" /></label>

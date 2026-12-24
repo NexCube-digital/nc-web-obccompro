@@ -1,5 +1,6 @@
 import type { Invoice } from "../../services/admin/invoiceService";
 import { formatIdr as money } from "../../../../utils/formatters";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 
 type Props = {
   invoice: Invoice | null;
@@ -40,6 +41,7 @@ export default function InvoicePaymentModal({
             Catat pembayaran termin
           </h2>
           <p className="mt-1 text-[12px] text-obc-muted">{invoice.invoiceNumber}</p>
+          <div className="mt-3"><FormGuidelines sections={[{ title: "Pencatatan pembayaran", items: ["Pilih termin yang benar dan pastikan belum tercatat lunas.", "Metode pembayaran tulis sesuai bukti transaksi, misalnya transfer bank, QRIS, atau tunai.", "Tanggal dibayar harus sesuai tanggal dana diterima.", "Catatan opsional dapat memuat referensi transaksi; jangan masukkan data kartu atau informasi rahasia."] }]} /></div>
         </div>
         <div className="space-y-4 p-5">
           <label className="block text-[13px] font-medium">

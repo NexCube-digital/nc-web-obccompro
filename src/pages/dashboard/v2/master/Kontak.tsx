@@ -11,6 +11,7 @@ import {
 import DashboardLayout from "../../components/layouts/DashboardLayout";
 import Pagination from "../../components/common/Pagination";
 import { formatShortIdDate as formatDate, getInitials as initials } from "../../../../utils/formatters";
+import apiClient from "../../../../services/api";
 
 type Contact = {
 	id?: string;
@@ -22,7 +23,7 @@ type Contact = {
 	status?: "Aktif" | "Menunggu" | "Nonaktif";
 };
 
-const API_BASE = "/api/v1/admin/contacts";
+const API_PATH = "/admin/contacts";
 
 const MOCK_CONTACTS: Contact[] = [
 	{ id: "1", name: "PT Maju Jaya", email: "info@majujaya.com", phone: "081234567890", address: "Jl. Ahmad Yani No. 45, Bandung", status: "Aktif", createdAt: "2026-01-10" },
@@ -94,18 +95,8 @@ export default function Kontak() {
 	const loadContacts = async () => {
 		try {
 			setLoading(true);
-			const res = await fetch(API_BASE);
-			if (!res.ok) throw new Error(`${res.status}`);
-			
-			const contentType = res.headers.get('content-type');
-			if (!contentType?.includes('application/json')) {
-				console.warn('[Kontak] API not ready, using mock data');
-				setContactData(MOCK_CONTACTS);
-				return;
-			}
-			
-			const data = await res.json();
-			setContactData(data.data || []);
+			const response = await apiClient.get<{ data?: Contact[] }>(API_PATH);
+			setContactData(response.data.data || []);
 		} catch (error) {
 			console.warn('[Kontak] API error, using mock data:', error);
 			setContactData(MOCK_CONTACTS);

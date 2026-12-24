@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ImagePlus, Save, Star, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { getTestimonialAvatarUrl } from "../../../../services/Public/Testimonial";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import type { Testimonial } from "../../services/cms/testimonialService";
 import type { TestimonialPayload } from "../../services/cms/testimonialService";
@@ -104,9 +106,12 @@ export default function TestimonialForm({
             </h2>
           </div>
         </div>
-        <span className="w-fit rounded-md bg-[#F1EFE8] px-2.5 py-1 text-[11px] font-semibold capitalize text-obc-olive">
-          {values.status}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <FormGuidelines sections={[{ title: "Identitas pelanggan", items: ["Nama pelanggan wajib diisi dengan nama yang boleh dipublikasikan.", "Nama perusahaan atau peran bersifat opsional; isi secara akurat dan ringkas."] }, { title: "Foto profil", items: ["Format: JPG, PNG, atau WebP. Maksimal 5 MB.", "Rekomendasi 512 x 512 px (rasio 1:1), gambar persegi; foto akan tampil dalam lingkaran.", "Gunakan foto yang jelas dan berizin untuk ditampilkan."] }, { title: "Ulasan", items: ["Isi testimoni asli dan pertahankan maksud pelanggan; jangan menambahkan klaim baru.", "Rating dipilih dari skala yang tersedia. Terjemahan bahasa Inggris harus sepadan dengan teks utama.", "Gunakan status Draft saat belum siap ditayangkan dan ubah status setelah proses persetujuan."] }]} />
+          <span className="w-fit rounded-md bg-[#F1EFE8] px-2.5 py-1 text-[11px] font-semibold capitalize text-obc-olive">
+            {values.status}
+          </span>
+        </div>
       </header>
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -170,6 +175,11 @@ export default function TestimonialForm({
                       className="sr-only"
                       onChange={(event) => {
                         const file = event.target.files?.[0] ?? null;
+                        if (file && file.size > 5 * 1024 * 1024) {
+                          toast.error("Ukuran foto maksimal 5 MB.");
+                          event.target.value = "";
+                          return;
+                        }
                         setAvatarFile(file);
                         if (file) updateValue("avatar", "");
                       }}

@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "../../../../services/api";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import { getPackageImageUrl, packageService, type PackageInput, type PackageStatus, type ServicePackage } from "./packageService";
 
 type Props = {
@@ -39,8 +40,8 @@ export default function PackageForm({ packageItem, onCancel, onSaved }: Props) {
 			toast.error("Semua file harus berupa gambar.");
 			return;
 		}
-		if (selected.some((file) => file.size > 10 * 1024 * 1024)) {
-			toast.error("Ukuran setiap gambar maksimal 10 MB.");
+		if (selected.some((file) => file.size > 5 * 1024 * 1024)) {
+			toast.error("Ukuran setiap gambar maksimal 5 MB.");
 			return;
 		}
 		setImages((current) => [...current, ...selected]);
@@ -86,7 +87,7 @@ export default function PackageForm({ packageItem, onCancel, onSaved }: Props) {
 
 	return (
 		<form onSubmit={handleSubmit} className="rounded-xl border border-obc-border bg-white p-4 sm:p-5">
-			<div className="mb-5 flex items-center justify-between gap-3"><h2 className="font-heading text-[16px] font-semibold text-obc-charcoal">{packageItem ? "Ubah paket" : "Paket baru"}</h2><button type="button" onClick={onCancel} aria-label="Tutup form" className="grid size-9 place-items-center rounded-lg text-obc-muted hover:bg-[#FDFCF7]"><X size={17} /></button></div>
+			<div className="mb-5 flex items-center justify-between gap-3"><h2 className="font-heading text-[16px] font-semibold text-obc-charcoal">{packageItem ? "Ubah paket" : "Paket baru"}</h2><div className="flex items-center gap-2"><FormGuidelines sections={[{ title: "Informasi paket", items: ["Nama paket dan tipe wajib diisi dengan nama yang jelas; tipe sebaiknya konsisten, misalnya website.", "Harga harus angka bulat nol atau lebih dalam rupiah. Tier boleh dikosongkan jika tidak digunakan.", "Deskripsi menjelaskan cakupan paket. Tulis fitur satu per baris agar tampil rapi."] }, { title: "Galeri gambar", items: ["Format gambar: JPG, PNG, WebP, GIF, atau SVG. Maksimal 5 MB per file.", "Rekomendasi 1200 x 900 px (rasio 4:3), orientasi landscape; gambar akan dipotong agar seragam.", "Gambar baru ditambahkan ke galeri; gambar lama tidak terhapus otomatis."] }, { title: "Status", items: ["Pilih status aktif agar paket dapat ditampilkan. Tandai populer hanya untuk paket unggulan."] }]} /><button type="button" onClick={onCancel} aria-label="Tutup form" className="grid size-9 place-items-center rounded-lg text-obc-muted hover:bg-[#FDFCF7]"><X size={17} /></button></div></div>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<label className={labelClass}>Nama paket<input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} maxLength={255} required /></label>
 				<label className={labelClass}>Tipe<input className={inputClass} value={type} onChange={(event) => setType(event.target.value)} maxLength={100} required placeholder="Contoh: website" /></label>

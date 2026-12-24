@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { ImagePlus, X } from "lucide-react";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import { getMediaUrl } from "../media/mediaService";
 import type { SportResource, SportResourceInput, SportType } from "../../services/sport/SportService";
 
@@ -36,7 +37,7 @@ export default function ResourceForm({ resource, locations, onClose, onSave }: P
     } finally { setSaving(false); }
   };
 
-  return <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><form onSubmit={submit} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5"><div className="mb-5 flex justify-between"><h2 className="font-heading text-xl font-semibold">{resource ? "Edit resource" : "Tambah resource"}</h2><button type="button" aria-label="Tutup" onClick={onClose}><X size={18}/></button></div><div className="grid gap-4 sm:grid-cols-2">
+  return <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><form onSubmit={submit} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5"><div className="mb-5 flex items-center justify-between"><h2 className="font-heading text-xl font-semibold">{resource ? "Edit resource" : "Tambah resource"}</h2><div className="flex items-center gap-2"><FormGuidelines sections={[{ title: "Identitas resource", items: ["Nama wajib diisi. Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.", "Pilih jenis resource, lokasi, dan minimal satu jenis olahraga yang sesuai.", "Kapasitas minimal 1 orang. Pilih durasi slot dari opsi yang tersedia."] }, { title: "Fasilitas dan gambar", items: ["Tulis daftar fasilitas satu per baris.", "Format: JPG, PNG, WebP, GIF, atau SVG. Maksimal 10 MB.", "Rekomendasi 800 x 800 px (rasio 1:1), persegi, karena foto resource ditampilkan square.", "Pilih status aktif hanya saat resource siap dipesan; gunakan maintenance saat sedang diperbaiki."] }]} /><button type="button" aria-label="Tutup" onClick={onClose}><X size={18}/></button></div></div><div className="grid gap-4 sm:grid-cols-2">
     <label className="text-[13px] font-medium">Nama<input required value={name} onChange={(event) => setName(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-obc-border px-3 font-normal"/></label>
     <label className="text-[13px] font-medium">Slug<input required pattern="[a-z0-9-]+" value={slug} onChange={(event) => setSlug(event.target.value.toLowerCase())} className="mt-1 h-10 w-full rounded-lg border border-obc-border px-3 font-normal"/></label>
     <label className="text-[13px] font-medium sm:col-span-2">Deskripsi<textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 w-full rounded-lg border border-obc-border p-3 font-normal"/></label>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CalendarDays, CheckCircle2, Clock3, MapPin, Search, UserRound, X } from "lucide-react";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import { sportService, type AdminBookingCustomer, type AdminFullDayBookingResult, type SportType } from "../../services/sport/SportService";
 import type { CourtResource } from "../../services/sport/courtService";
 
@@ -94,6 +95,7 @@ export default function FullDayBookingModal({ resource, date, startTime, endTime
 					<div className="rounded-xl bg-[#F7F8F4] px-4 py-3"><p className="text-[10px] uppercase tracking-wide text-obc-muted">ID booking utama</p><p className="mt-1 break-all font-mono text-xs font-semibold text-obc-charcoal">{result.bookingId}</p><p className="mt-2 text-[11px] text-obc-muted">{result.bookingIds.length} unit kapasitas terisi</p></div>
 					<button type="button" onClick={onClose} className="h-11 w-full rounded-xl bg-obc-green text-sm font-semibold text-white transition-colors hover:bg-[#162A17]">Selesai</button>
 				</div> : <form onSubmit={(event) => { void handleSubmit(event); }} className="space-y-5 p-5 sm:p-7">
+					<div className="flex justify-end"><FormGuidelines sections={[{ title: "Data pelanggan", items: ["Pilih akun pelanggan yang benar, atau gunakan mode Walk-in untuk pelanggan tanpa akun.", "Nama walk-in dan email wajib diisi dengan data yang dapat dihubungi. Telepon bersifat opsional.", "Pastikan tanggal, lapangan, dan rentang waktu yang tercantum di bagian atas sesuai permintaan."] }, { title: "Konfirmasi", items: ["Reservasi akan mengisi kapasitas lapangan pada jadwal tersebut.", "Simpan hanya setelah identitas pelanggan dan jadwal sudah diperiksa."] }]} /></div>
 					<div className="grid grid-cols-2 gap-1 rounded-xl bg-[#F0F3EC] p-1" role="group" aria-label="Jenis pelanggan">
 						<button type="button" aria-pressed={mode === "customer"} onClick={() => { setMode("customer"); setError(""); }} className={`h-10 rounded-lg text-xs font-semibold transition-colors ${mode === "customer" ? "bg-white text-obc-green shadow-sm" : "text-obc-muted hover:text-obc-charcoal"}`}>Pelanggan terdaftar</button>
 						<button type="button" aria-pressed={mode === "walkin"} onClick={() => { setMode("walkin"); setSelectedCustomer(null); setError(""); }} className={`h-10 rounded-lg text-xs font-semibold transition-colors ${mode === "walkin" ? "bg-white text-obc-green shadow-sm" : "text-obc-muted hover:text-obc-charcoal"}`}>Walk-in</button>

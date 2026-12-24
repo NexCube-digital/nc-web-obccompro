@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "../../../../services/api";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import ReportPeriodPicker from "./ReportPeriodPicker";
 import {
@@ -101,6 +102,7 @@ export default function ReportForm({ onGenerated }: Props) {
           </p>
         </div>
       </div>
+      <div className="flex justify-end border-b border-obc-border px-4 py-3 sm:px-5"><FormGuidelines sections={[{ title: "Pembuatan laporan", items: ["Pilih jenis laporan yang sesuai: invoice atau pemasukan finance.", "Pilih periode yang tepat dan pastikan tanggal awal tidak melewati tanggal akhir.", "Rentang tanggal yang dipilih menentukan data yang masuk ke laporan; periksa kembali sebelum membuat."] }]} /></div>
       <div className="p-4 sm:p-5">
         <div
           role="radiogroup"
