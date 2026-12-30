@@ -9,6 +9,16 @@ export type PriceBreakdownItem = {
 
 export type InvoicePaymentMethod = "qris" | "gopay" | "shopeepay" | "ovo" | "dana" | "credit_card" | "bca_va" | "bni_va" | "bri_va" | "mandiri_va" | "permata_va" | "alfamart" | "indomaret" | "cod";
 
+export type PricingPaymentMethod = "bank_transfer" | "credit_card" | "ewallet" | "convenience_store" | "qris" | "other";
+
+export function toPricingPaymentMethod(method: InvoicePaymentMethod): PricingPaymentMethod | undefined {
+	if (method === "cod") return undefined;
+	if (method === "qris" || method === "credit_card") return method;
+	if (["gopay", "shopeepay", "ovo", "dana"].includes(method)) return "ewallet";
+	if (["alfamart", "indomaret"].includes(method)) return "convenience_store";
+	return "bank_transfer";
+}
+
 export type InvoiceContact = {
 	id: string;
 	name: string;
@@ -88,6 +98,11 @@ export interface BookingPricePreview {
 	totalPrice: number;
 	durationMinutes: number;
 	breakdown: Array<{ tierName: string; minutes: number; subtotal: number }>;
+	feeRule: {
+		feeType: "percent" | "flat" | "percent_plus_flat";
+		value: number;
+		flatAmount: number;
+	} | null;
 }
 
 export type PaymentLink = {
@@ -122,6 +137,14 @@ export interface InvoiceBookingResult {
 	holdExpiresAt: string | null;
 	message: string;
 }
+
+export interface InvoiceMembershipCheckoutResult {
+	bookingIds: string[];
+	totalAmount: number;
+	totalAmountFormatted: string;
+	payment: InvoiceBookingResult["payment"];
+	holdExpiresAt: string;
+};
 
 export interface InvoiceBookingDetails {
 	id: string;
@@ -210,6 +233,27 @@ export const invoiceService = {
 		returnUrl: string;
 	}): Promise<InvoiceBookingResult> {
 		const response = await apiClient.post<ApiSuccess<InvoiceBookingResult>>("/sports/bookings", payload);
+		return response.data.data;
+	},
+	async createMembershipCheckout(payload: {
+		items: Array<{
+			resourceId: string;
+			bookingDate: string;
+			startTime: string;
+			endTime: string;
+			sportType: string;
+			bookingType: "regular";
+		}>;
+		paymentChannel: InvoicePaymentMethod;
+		invoiceCheckout: true;
+		invoiceAmount: number;
+		invoiceLabel: string;
+		guestName: string;
+		guestEmail: string;
+		guestPhone?: string;
+		notes: string;
+	}): Promise<InvoiceMembershipCheckoutResult> {
+		const response = await apiClient.post<ApiSuccess<InvoiceMembershipCheckoutResult>>("/sports/bookings/checkout-cart", payload);
 		return response.data.data;
 	},
 

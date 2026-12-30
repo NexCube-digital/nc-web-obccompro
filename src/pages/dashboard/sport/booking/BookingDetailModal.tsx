@@ -1,11 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarDays, ChevronDown, Clock3, CreditCard, FileText, MapPin, Receipt, UserRound, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, Clock3, CreditCard, FileText, MapPin, Receipt, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
-import { sportService, type BookingCalendarItem, type BookingStatus, type ResourceAvailability, type SportBookingDetails, type SportType } from "../../services/sport/SportService";
+import { sportService, type BookingCalendarItem, type BookingStatus, type MembershipPackage, type ResourceAvailability, type SportBookingDetails, type SportType } from "../../services/sport/SportService";
+import { invoiceService } from "../../services/admin/invoiceService";
 import type { CourtResource } from "../../services/sport/courtService";
 import { formatBookingDate as formatDate, formatIdDateTime as formatDateTime, formatIdr as formatMoney } from "../../../../utils/formatters";
 import BookingUpdateModal from "./BookingUpdateModal";
+import DetailDisclosure from "./BookingDetailDisclosure";
 
 type Props = {
 	resource: CourtResource;
@@ -58,25 +60,35 @@ const humanize = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, 
 const isFullDayBooking = (detail: SportBookingDetails | null) =>
 	Boolean(detail?.notes?.includes("[FULL_DAY]"));
 
-type DetailDisclosureProps = {
-	id: string;
-	title: string;
-	icon: LucideIcon;
-	expanded: boolean;
-	onToggle: () => void;
-	children: ReactNode;
-};
+const isMembershipInvoice = (detail: SportBookingDetails | null) =>
+	Boolean(detail?.notes?.includes("Invoice membership"));
 
-function DetailDisclosure({ id, title, icon: Icon, expanded, onToggle, children }: DetailDisclosureProps) {
-	return (
-		<section className="border-t border-obc-border pt-3">
-			<button type="button" aria-expanded={expanded} aria-controls={id} onClick={onToggle} className="flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-[11px] font-semibold text-obc-charcoal transition-colors hover:bg-obc-ivory">
-				<span className="flex items-center gap-2"><Icon size={14} className="text-obc-green" />{title}</span>
-				<span className="flex items-center gap-1 text-obc-muted">{expanded ? "Sembunyikan" : "Lihat"}<ChevronDown size={14} className={`transition-transform ${expanded ? "rotate-180" : ""}`} /></span>
-			</button>
-			{expanded && <div id={id} className="mt-2">{children}</div>}
-		</section>
-	);
+const isMembershipRescheduleWithinWindow = (detail: SportBookingDetails | null) =>
+	Boolean(detail && new Date(`${detail.bookingDate}T${detail.startTime}:00`).getTime() - Date.now() >= 48 * 60 * 60 * 1000);
+
+type MembershipPackageDetails = Pick<MembershipPackage, "name" | "dayOption" | "equipmentOption" | "startTime" | "endTime" | "totalSessions" | "validityDays">;
+
+function parseMembershipPackageDetails(value: string): MembershipPackageDetails | null {
+	try {
+		const parsed: unknown = JSON.parse(value);
+		if (typeof parsed !== "object" || parsed === null) return null;
+		const packageData = parsed as Record<string, unknown>;
+		if (typeof packageData.name !== "string") return null;
+		const dayOption = packageData.dayOption;
+		if (dayOption !== "no_preference" && dayOption !== "weekday" && dayOption !== "weekend") return null;
+		const equipmentOption = packageData.equipmentOption;
+		return {
+			name: packageData.name,
+			dayOption,
+			equipmentOption: equipmentOption === "with_equipment" || equipmentOption === "without_equipment" || equipmentOption === "bundling_mizone" ? equipmentOption : "no_preference",
+			startTime: typeof packageData.startTime === "string" ? packageData.startTime : null,
+			endTime: typeof packageData.endTime === "string" ? packageData.endTime : null,
+			totalSessions: typeof packageData.totalSessions === "number" ? packageData.totalSessions : 0,
+			validityDays: typeof packageData.validityDays === "number" ? packageData.validityDays : 0,
+		};
+	} catch {
+		return null;
+	}
 }
 
 export default function BookingDetailModal({ resource, slot, bookings, date, sportType, onClose, onBookingChanged }: Props) {
@@ -84,9 +96,21 @@ export default function BookingDetailModal({ resource, slot, bookings, date, spo
 	const [details, setDetails] = useState<BookingDetailResult[]>([]);
 	const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
 	const [loading, setLoading] = useState(bookings.length > 0);
+	const [membershipRescheduleStatus, setMembershipRescheduleStatus] = useState<"idle" | "loading" | "available" | "used" | "error">("idle");
+	const [membershipPackageDetails, setMembershipPackageDetails] = useState<MembershipPackageDetails | null>(null);
+	const [loadingMembershipPackage, setLoadingMembershipPackage] = useState(false);
 	const [checkingAvailability, setCheckingAvailability] = useState(false);
 	const [rescheduleTarget, setRescheduleTarget] = useState<{ booking: BookingCalendarItem; detail: SportBookingDetails } | null>(null);
 	const fullDayDetail = details.find(({ detail }) => isFullDayBooking(detail))?.detail;
+	const membershipInvoiceNumber = details
+		.find(({ detail }) => isMembershipInvoice(detail))
+		?.detail?.notes?.match(/\bINV-\d{6}-\d{6}\b/)?.[0] ?? "";
+	const membershipBookingNote = details.find(({ detail }) => isMembershipInvoice(detail))?.detail?.notes ?? "";
+	const packageSnapshot = membershipBookingNote.match(/\[MEMBERSHIP_PACKAGE\](.*?)\[\/MEMBERSHIP_PACKAGE\]/s)?.[1] ?? "";
+	const packageSnapshotDetails = packageSnapshot ? parseMembershipPackageDetails(packageSnapshot) : null;
+	const membershipPackageName = packageSnapshotDetails?.name
+		?? membershipBookingNote.match(/^Invoice membership\s+(.+?)\s+INV-\d{6}-\d{6}\b/)?.[1]
+		?? "";
 	const toggleDetail = (bookingId: string, section: string) => {
 		const key = `${bookingId}:${section}`;
 		setExpandedDetails((current) => ({ ...current, [key]: !(current[key] ?? true) }));
@@ -110,6 +134,86 @@ export default function BookingDetailModal({ resource, slot, bookings, date, spo
 
 		return () => { active = false; };
 	}, [bookings]);
+
+	useEffect(() => {
+		let active = true;
+		if (!membershipInvoiceNumber) {
+			setMembershipRescheduleStatus("idle");
+			return;
+		}
+		setMembershipRescheduleStatus("loading");
+		void sportService.getBookingsByInvoiceNumber(membershipInvoiceNumber)
+			.then((relatedBookings) => {
+				if (!active) return;
+				setMembershipRescheduleStatus(
+					relatedBookings.some((item) => item.notes?.includes("[Reschedule dari booking "))
+						? "used"
+						: "available",
+				);
+			})
+			.catch(() => {
+				if (active) setMembershipRescheduleStatus("error");
+			});
+		return () => { active = false; };
+	}, [membershipInvoiceNumber]);
+
+	useEffect(() => {
+		let active = true;
+		if (!membershipPackageName) {
+			setMembershipPackageDetails(null);
+			setLoadingMembershipPackage(false);
+			return;
+		}
+		setLoadingMembershipPackage(true);
+		if (packageSnapshotDetails) {
+			setMembershipPackageDetails(packageSnapshotDetails);
+			setLoadingMembershipPackage(false);
+			return;
+		}
+		void Promise.all([
+			sportService.getMembershipPackages({ page: 1, limit: 100 }),
+			invoiceService.getInvoiceList(),
+		]).then(([{ data: packages }, invoices]) => {
+				if (!active) return;
+				const bookingDetail = details.find(({ detail }) => isMembershipInvoice(detail))?.detail;
+				const bookingDay = bookingDetail ? new Date(`${bookingDetail.bookingDate}T00:00:00`).getDay() : -1;
+				const bookingIsWeekend = bookingDay === 0 || bookingDay === 6;
+				const toMinutes = (time: string) => {
+					const [hours, minutes] = time.split(":").map(Number);
+					return (hours ?? 0) * 60 + (minutes ?? 0);
+				};
+				const candidates = packages.filter((item) => {
+					if (item.name !== membershipPackageName) return false;
+					if (item.dayOption === "weekday" && bookingIsWeekend) return false;
+					if (item.dayOption === "weekend" && !bookingIsWeekend) return false;
+					if (bookingDetail && item.startTime && toMinutes(bookingDetail.startTime) < toMinutes(item.startTime)) return false;
+					if (bookingDetail && item.endTime) {
+						const packageEnd = item.endTime === "24:00" ? 1440 : toMinutes(item.endTime);
+						if (toMinutes(bookingDetail.endTime) > packageEnd) return false;
+					}
+					return true;
+				});
+				const invoice = invoices.find((item) => item.invoiceNumber === membershipInvoiceNumber);
+				const packagePrice = invoice?.priceBreakdown?.find((item) => item.name === membershipPackageName)?.subtotal;
+				const membershipPackage = candidates.find((item) => item.memberPrice === packagePrice) ?? candidates[0];
+				setMembershipPackageDetails(membershipPackage ? {
+					name: membershipPackage.name,
+					dayOption: membershipPackage.dayOption,
+					equipmentOption: membershipPackage.equipmentOption,
+					startTime: membershipPackage.startTime,
+					endTime: membershipPackage.endTime,
+					totalSessions: membershipPackage.totalSessions,
+					validityDays: membershipPackage.validityDays,
+				} : null);
+			})
+			.catch(() => {
+				if (active) setMembershipPackageDetails(null);
+			})
+			.finally(() => {
+				if (active) setLoadingMembershipPackage(false);
+			});
+		return () => { active = false; };
+	}, [membershipPackageName, membershipInvoiceNumber, packageSnapshot]);
 
 	const createInvoiceForSlot = async () => {
 		setCheckingAvailability(true);
@@ -160,18 +264,18 @@ export default function BookingDetailModal({ resource, slot, bookings, date, spo
 								<div className="flex min-w-0 items-start gap-2.5"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-obc-ivory text-obc-green"><UserRound size={17} /></span><div className="min-w-0"><h3 className="truncate text-[14px] font-semibold text-obc-charcoal">{detail?.customer?.name ?? detail?.guest?.name ?? detail?.staffCreator?.name ?? "Walk-in / tanpa akun"}</h3><p className="mt-0.5 text-[11px] text-obc-muted">ID booking · {booking.id}</p></div></div>
 								<div className="flex flex-wrap items-center gap-2">
 									<span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${bookingStatusClasses[detail?.status ?? booking.status]}`}>{bookingStatusLabels[detail?.status ?? booking.status]}</span>
-										{detail && !isFullDayBooking(detail) && !["cancelled", "expired", "refunded"].includes(detail.status) && <button type="button" onClick={() => setRescheduleTarget({ booking, detail })} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-obc-border px-2.5 text-[11px] font-semibold text-obc-charcoal transition-colors hover:bg-obc-ivory"><CalendarDays size={14} />Jadwalkan ulang</button>}
+								{detail && !isFullDayBooking(detail) && !["cancelled", "expired", "refunded"].includes(detail.status) && <button type="button" disabled={isMembershipInvoice(detail) && (membershipRescheduleStatus !== "available" || !isMembershipRescheduleWithinWindow(detail) || loadingMembershipPackage || !membershipPackageDetails)} onClick={() => setRescheduleTarget({ booking, detail })} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-obc-border px-2.5 text-[11px] font-semibold text-obc-charcoal transition-colors hover:bg-obc-ivory disabled:cursor-not-allowed disabled:opacity-50"><CalendarDays size={14} />{isMembershipInvoice(detail) && membershipRescheduleStatus === "used" ? "Jatah reschedule terpakai" : isMembershipInvoice(detail) && !isMembershipRescheduleWithinWindow(detail) ? "Lewat batas H-2" : isMembershipInvoice(detail) && loadingMembershipPackage ? "Memuat paket..." : isMembershipInvoice(detail) && membershipRescheduleStatus === "loading" ? "Memeriksa jatah..." : isMembershipInvoice(detail) && membershipRescheduleStatus === "error" ? "Jatah tidak dapat diperiksa" : "Jadwalkan ulang"}</button>}
 								</div>
 							</div>
 
 							{error && <p role="alert" className="rounded-lg bg-[#FDF2F2] px-3 py-2 text-[12px] text-[#A53B3B]">{error}</p>}
-
+							{isMembershipInvoice(detail) && <div className="rounded-lg border border-obc-border bg-[#FDFCF7] px-3 py-2.5"><p className="text-[10px] font-semibold uppercase tracking-wide text-obc-green">Paket membership</p><p className="mt-1 text-[12px] font-semibold text-obc-charcoal">{membershipPackageDetails?.name ?? membershipPackageName ?? "Paket tidak ditemukan"}</p>{membershipPackageDetails && <p className="mt-1 text-[11px] text-obc-muted">{membershipPackageDetails.dayOption === "weekend" ? "Weekend" : membershipPackageDetails.dayOption === "weekday" ? "Weekday" : "Semua hari"}{membershipPackageDetails.startTime && membershipPackageDetails.endTime ? ` · ${membershipPackageDetails.startTime}–${membershipPackageDetails.endTime}` : ""}{membershipPackageDetails.totalSessions ? ` · ${membershipPackageDetails.totalSessions} sesi` : ""}</p>}{loadingMembershipPackage && <p role="status" className="mt-1 text-[11px] text-obc-muted">Memuat ketentuan paket...</p>}<p className="mt-2 text-[11px] leading-5 text-obc-muted">{membershipRescheduleStatus === "used" ? "Jatah reschedule membership sudah digunakan. Sesi lainnya tetap mengikuti jadwal awal." : membershipRescheduleStatus === "error" ? "Jatah reschedule gagal diperiksa. Coba muat ulang sebelum melanjutkan." : membershipRescheduleStatus === "loading" ? "Memeriksa jatah reschedule membership..." : !isMembershipRescheduleWithinWindow(detail) ? "Reschedule sesi membership hanya tersedia paling lambat H-2 sebelum jadwal." : "Paket membership mendapat satu kali reschedule untuk seluruh sesi. Sesi lain tidak ikut berubah."}</p></div>}
 							<DetailDisclosure id={`customer-details-${booking.id}`} title="Data pelanggan" icon={UserRound} expanded={expandedDetails[`${booking.id}:customer`] ?? true} onToggle={() => toggleDetail(booking.id, "customer")}>
 								<dl className="grid gap-x-4 gap-y-3 rounded-lg border border-obc-border bg-[#FDFCF7] p-3 text-[12px] sm:grid-cols-2">
 									<div><dt className="text-[10px] text-obc-muted">Email</dt><dd className="mt-0.5 break-all font-medium text-obc-charcoal">{detail?.customer?.email ?? detail?.guest?.email ?? detail?.staffCreator?.email ?? "-"}</dd></div>
 									<div><dt className="text-[10px] text-obc-muted">Telepon</dt><dd className="mt-0.5 font-medium text-obc-charcoal">{detail?.customer?.phone ?? detail?.guest?.phone ?? "-"}</dd></div>
 									<div><dt className="text-[10px] text-obc-muted">Dibuat oleh</dt><dd className="mt-0.5 font-medium text-obc-charcoal">{detail?.staffCreator?.name ?? "Pelanggan"}</dd></div>
-									<div><dt className="text-[10px] text-obc-muted">Jenis booking</dt><dd className="mt-0.5 capitalize font-medium text-obc-charcoal">{detail ? `${humanize(detail.sportType)} · ${humanize(detail.bookingType)}` : "-"}</dd></div>
+										<div><dt className="text-[10px] text-obc-muted">Jenis booking</dt><dd className="mt-0.5 capitalize font-medium text-obc-charcoal">{detail ? `${humanize(detail.sportType)} · ${detail.notes?.includes("Invoice membership") ? "Membership" : humanize(detail.bookingType)}` : "-"}</dd></div>
 								</dl>
 							</DetailDisclosure>
 
@@ -193,7 +297,7 @@ export default function BookingDetailModal({ resource, slot, bookings, date, spo
 									</div>
 								</DetailDisclosure>
 
-								<DetailDisclosure id={`booking-cost-${booking.id}`} title="Rincian biaya" icon={CreditCard} expanded={expandedDetails[`${booking.id}:cost`] ?? true} onToggle={() => toggleDetail(booking.id, "cost")}>
+								{!isMembershipInvoice(detail) && <DetailDisclosure id={`booking-cost-${booking.id}`} title="Rincian biaya" icon={CreditCard} expanded={expandedDetails[`${booking.id}:cost`] ?? true} onToggle={() => toggleDetail(booking.id, "cost")}>
 									<div className="mt-2 divide-y divide-obc-border rounded-lg border border-obc-border px-3 text-[12px]">
 										<div className="flex justify-between gap-3 py-2.5"><span className="text-obc-muted">Harga booking</span><span className="font-medium text-obc-charcoal">{formatMoney(detail.basePrice)}</span></div>
 										{detail.discountAmount > 0 && <div className="flex justify-between gap-3 py-2.5"><span className="text-obc-muted">Diskon</span><span className="font-medium text-obc-green">- {formatMoney(detail.discountAmount)}</span></div>}
@@ -201,7 +305,7 @@ export default function BookingDetailModal({ resource, slot, bookings, date, spo
 										<div className="flex justify-between gap-3 py-2.5 font-semibold"><span className="text-obc-charcoal">Total</span><span className="text-obc-charcoal">{detail.totalPriceFormatted || formatMoney(detail.totalPrice)}</span></div>
 										{detail.refundedAmount > 0 && <div className="flex justify-between gap-3 py-2.5"><span className="text-obc-muted">Dana dikembalikan</span><span className="font-medium text-[#A53B3B]">{detail.refundedAmountFormatted || formatMoney(detail.refundedAmount)}</span></div>}
 									</div>
-								</DetailDisclosure>
+								</DetailDisclosure>}
 
 								<DetailDisclosure id={`booking-payments-${booking.id}`} title="Riwayat pembayaran" icon={CreditCard} expanded={expandedDetails[`${booking.id}:payments`] ?? true} onToggle={() => toggleDetail(booking.id, "payments")}>
 									{detail.payments.length ? <div className="mt-2 divide-y divide-obc-border rounded-lg border border-obc-border px-3">{detail.payments.map((payment) => <div key={payment.id} className="py-3 text-[12px]">
@@ -229,7 +333,7 @@ export default function BookingDetailModal({ resource, slot, bookings, date, spo
 				</footer>
 			</section>
 		</div>
-		{rescheduleTarget && <BookingUpdateModal resource={resource} booking={rescheduleTarget.booking} detail={rescheduleTarget.detail} slotStatusLabel={slotStatusLabels[slot.status]} bookingStatusLabel={bookingStatusLabels[rescheduleTarget.detail.status]} onClose={() => setRescheduleTarget(null)} onUpdated={onBookingChanged} />}
+		{rescheduleTarget && <BookingUpdateModal resource={resource} booking={rescheduleTarget.booking} detail={rescheduleTarget.detail} membershipPackage={membershipPackageDetails} slotStatusLabel={slotStatusLabels[slot.status]} bookingStatusLabel={bookingStatusLabels[rescheduleTarget.detail.status]} onClose={() => setRescheduleTarget(null)} onUpdated={() => { onBookingChanged(); onClose(); }} />}
 		</>
 	);
 }

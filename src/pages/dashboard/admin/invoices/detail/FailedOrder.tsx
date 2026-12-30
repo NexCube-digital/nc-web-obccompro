@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CircleX } from "lucide-react";
+import { CalendarDays, CircleX } from "lucide-react";
 import { invoiceService, type InvoiceBookingDetails } from "../../../services/admin/invoiceService";
+import useInvoiceMembershipSessions from "./useInvoiceMembershipSessions";
 
 function FailedOrder() {
   const navigate = useNavigate();
@@ -9,6 +10,8 @@ function FailedOrder() {
   const bookingId = new URLSearchParams(location.search).get("bookingId") ?? "";
   const [booking, setBooking] = useState<InvoiceBookingDetails | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
+  const isMembership = booking?.notes?.includes("Invoice membership") ?? false;
+  const membershipSessions = useInvoiceMembershipSessions(booking);
 
   useEffect(() => {
     if (!bookingId) {
@@ -73,12 +76,43 @@ function FailedOrder() {
             "Pembayaran tidak selesai atau sudah kedaluwarsa. Slot ini tidak lagi ditahan."}
         </p>
         {booking && (
-          <p className="mt-4 text-xs text-obc-muted">
-            Kode booking:{" "}
-            <span className="font-semibold text-obc-charcoal">
-              {booking.id.slice(-8).toUpperCase()}
-            </span>
-          </p>
+          <>
+            <p className="mt-4 text-xs text-obc-muted">
+              Kode booking:{" "}
+              <span className="font-semibold text-obc-charcoal">
+                {booking.id.slice(-8).toUpperCase()}
+              </span>
+            </p>
+            {isMembership && (
+              <section className="mt-4 rounded-lg border border-obc-border bg-[#FDFCF7] p-3 text-left">
+                <h2 className="flex items-center gap-2 text-xs font-bold text-obc-charcoal">
+                  <CalendarDays size={15} className="text-obc-green" />
+                  Jadwal sesi membership ({membershipSessions.length || 1})
+                </h2>
+                <ol className="mt-2 space-y-2">
+                  {(membershipSessions.length ? membershipSessions : [{
+                    id: booking.id,
+                    facilityName: booking.resource.name,
+                    bookingDate: booking.bookingDate,
+                    startTime: booking.startTime,
+                    endTime: booking.endTime,
+                  }]).map((session, index) => (
+                    <li key={session.id} className="rounded-md bg-white px-3 py-2 text-xs">
+                      <p className="font-semibold">Sesi {index + 1} · {session.facilityName}</p>
+                      <p className="mt-1 text-obc-muted">
+                        {new Date(`${session.bookingDate}T00:00:00`).toLocaleDateString("id-ID", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })} · {session.startTime} - {session.endTime}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+          </>
         )}
         <button
           type="button"

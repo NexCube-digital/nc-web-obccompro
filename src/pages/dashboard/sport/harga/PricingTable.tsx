@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Clock3, Eye, Search, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Check, Clock3, Eye, Pencil, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import Pagination from "../../components/common/Pagination";
 import { useDebouncedValue } from "../../components/hooks/useDebouncedValue";
 import ThemedSelect from "../../components/common/ThemedSelect";
@@ -13,6 +13,7 @@ type Props = {
   loading: boolean;
   onStatusChange: (item: PricingRule, status: ActiveStatus) => void;
   onView: (item: PricingRule, resource: CourtResource | null) => void;
+  onEdit: (item: PricingRule, resource: CourtResource | null) => void;
   onDelete: (item: PricingRule) => void;
 };
 
@@ -84,6 +85,7 @@ export default function PricingTable({
   loading,
   onStatusChange,
   onView,
+  onEdit,
   onDelete,
 }: Props) {
   const [selectedSport, setSelectedSport] = useState("all");
@@ -353,6 +355,15 @@ export default function PricingTable({
                           className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green"
                         >
                           <Eye size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onEdit(rule, selectedResource)}
+                          title="Edit aturan tarif"
+                          aria-label={`Edit tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
+                          className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green"
+                        >
+                          <Pencil size={14} />
                         </button>
                         <button
                           type="button"

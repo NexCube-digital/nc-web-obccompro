@@ -11,7 +11,6 @@ import {
   FileBarChart,
   Globe,
   LayoutGrid,
-  Package,
   BadgePercent,
   Receipt,
   Users,
@@ -53,7 +52,6 @@ const MENU: MenuItem[] = [
   { label: "Lapangan", category: "Data master", icon: Building2, to: "/sport/court", roles: OPERATIONAL_ROLES },
   { label: "Harga & Tarif", category: "Data master", icon: Receipt, to: "/sport/harga", roles: OPERATIONAL_ROLES },
   { label: "Staff", category: "Data master", icon: Users, to: "/staff", roles: SUPER_ADMIN_ROLE },
-  { label: "Paket", category: "Data master", icon: Package, to: "/sport/paket", roles: OPERATIONAL_ROLES },
   { label: "Promo", category: "Data master", icon: BadgePercent, to: "/sport/promo", roles: OPERATIONAL_ROLES },
   { label: "Membership", category: "Data master", icon: Users, to: "/sport/membership", roles: OPERATIONAL_ROLES },
   { label: "Invoice", category: "Administrasi", icon: Receipt, to: "/admin/invoices", roles: ADMIN_ROLES },
@@ -103,7 +101,11 @@ export default function Sidebar({
   const activeGroup = visibleMenu.find((item) => item.children?.some((child) =>
     location.pathname === child.to || location.pathname.startsWith(`${child.to}/`),
   ))?.label ?? null;
-  const [expanded, setExpanded] = useState<string | null>(() => activeGroup);
+  const [expanded, setExpanded] = useState<string | null>(() =>
+    (role === "marketing" || role === "sport") && visibleMenu.some((item) => item.label === "Konten Website")
+      ? "Konten Website"
+      : activeGroup,
+  );
 
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -212,7 +214,7 @@ export default function Sidebar({
                 );
               }
 
-              const isOpen = expanded === item.label;
+              const isOpen = role === "marketing" || role === "sport" || expanded === item.label;
               const hasActiveChild = item.children.some((child) =>
                 location.pathname === child.to || location.pathname.startsWith(`${child.to}/`),
               );
@@ -223,15 +225,15 @@ export default function Sidebar({
                   <li>
                     <button
                       type="button"
-                      onClick={() => handleGroup(item.label)}
-                      aria-expanded={isOpen}
+                      onClick={() => role !== "marketing" && role !== "sport" && handleGroup(item.label)}
+                      aria-expanded={role === "marketing" || role === "sport" ? true : isOpen}
                       aria-controls={groupLabelId}
                       title={tip}
                       className={`${itemCls} w-full ${isOpen || hasActiveChild ? "bg-[#F6F9E9] text-[#1F3320]" : idle}`}
                     >
                       <Icon size={18} strokeWidth={1.8} className="shrink-0" />
                       <span className={`flex-1 truncate text-left ${hide}`}>{item.label}</span>
-                      <ChevronDown size={16} className={`shrink-0 text-obc-muted transition-transform ${hide} ${isOpen ? "rotate-180" : ""}`} />
+                      {role !== "marketing" && role !== "sport" && <ChevronDown size={16} className={`shrink-0 text-obc-muted transition-transform ${hide} ${isOpen ? "rotate-180" : ""}`} />}
                     </button>
                     {isOpen && (
                       <ul id={groupLabelId} aria-label={item.label} className={`ml-[21px] mt-0.5 space-y-0.5 border-l border-obc-border pl-3 ${hide}`}>

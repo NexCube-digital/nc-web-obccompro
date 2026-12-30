@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, CheckCircle2, Clock3, MapPin } from "lucide-react";
 import { invoiceService, type InvoiceBookingDetails } from "../../../services/admin/invoiceService";
+import useInvoiceMembershipSessions from "./useInvoiceMembershipSessions";
 
 const isConfirmed = (booking: InvoiceBookingDetails) =>
   ["fully_paid", "completed"].includes(booking.status) ||
@@ -19,6 +20,8 @@ function SuccessOrder() {
   const [booking, setBooking] = useState<InvoiceBookingDetails | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const isCod = booking?.notes?.startsWith("[PAYMENT:COD]") ?? false;
+  const isMembership = booking?.notes?.includes("Invoice membership") ?? false;
+  const membershipSessions = useInvoiceMembershipSessions(booking);
 
   useEffect(() => {
     if (!bookingId) {
@@ -123,26 +126,56 @@ function SuccessOrder() {
               <dd className="mt-0.5 font-semibold">{booking.resource.name}</dd>
             </div>
           </div>
-          <div className="flex items-start gap-3">
-            <CalendarDays
-              size={17}
-              className="mt-0.5 shrink-0 text-obc-green"
-            />
-            <div>
-              <dt className="text-xs text-obc-muted">Tanggal</dt>
-              <dd className="mt-0.5 font-semibold">{bookingDate}</dd>
+          {isMembership ? (
+            <div className="flex items-start gap-3">
+              <CalendarDays size={17} className="mt-0.5 shrink-0 text-obc-green" />
+              <div className="min-w-0 flex-1">
+                <dt className="text-xs text-obc-muted">
+                  Jadwal sesi membership ({membershipSessions.length || 1})
+                </dt>
+                <dd className="mt-2 space-y-2">
+                  {(membershipSessions.length ? membershipSessions : [{
+                    id: booking.id,
+                    facilityName: booking.resource.name,
+                    bookingDate: booking.bookingDate,
+                    startTime: booking.startTime,
+                    endTime: booking.endTime,
+                  }]).map((session, index) => (
+                    <div key={session.id} className="rounded-lg bg-[#F7F8F4] px-3 py-2">
+                      <p className="text-xs font-semibold">Sesi {index + 1} · {session.facilityName}</p>
+                      <p className="mt-1 text-xs text-obc-muted">
+                        {new Date(`${session.bookingDate}T00:00:00`).toLocaleDateString("id-ID", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })} · {session.startTime} - {session.endTime}
+                      </p>
+                    </div>
+                  ))}
+                </dd>
+              </div>
             </div>
-          </div>
-          <div className="flex items-start gap-3">
-            <Clock3 size={17} className="mt-0.5 shrink-0 text-obc-green" />
-            <div>
-              <dt className="text-xs text-obc-muted">Waktu</dt>
-              <dd className="mt-0.5 font-semibold">
-                {booking.startTime} - {booking.endTime} (
-                {booking.durationMinutes / 60} jam)
-              </dd>
-            </div>
-          </div>
+          ) : (
+            <>
+              <div className="flex items-start gap-3">
+                <CalendarDays size={17} className="mt-0.5 shrink-0 text-obc-green" />
+                <div>
+                  <dt className="text-xs text-obc-muted">Tanggal</dt>
+                  <dd className="mt-0.5 font-semibold">{bookingDate}</dd>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Clock3 size={17} className="mt-0.5 shrink-0 text-obc-green" />
+                <div>
+                  <dt className="text-xs text-obc-muted">Waktu</dt>
+                  <dd className="mt-0.5 font-semibold">
+                    {booking.startTime} - {booking.endTime} ({booking.durationMinutes / 60} jam)
+                  </dd>
+                </div>
+              </div>
+            </>
+          )}
         </dl>
         <div className="mt-5 flex items-center justify-between border-t border-obc-border pt-4">
           <span className="text-sm font-semibold">

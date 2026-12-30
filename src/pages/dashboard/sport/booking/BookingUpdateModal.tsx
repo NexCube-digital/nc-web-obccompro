@@ -4,7 +4,7 @@ import { CalendarDays, Clock3, MapPin, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
-import { sportService, type BookingCalendarItem, type ResourceAvailability, type SportBookingDetails } from "../../services/sport/SportService";
+import { sportService, type BookingCalendarItem, type MembershipPackage, type ResourceAvailability, type SportBookingDetails } from "../../services/sport/SportService";
 import type { CourtResource } from "../../services/sport/courtService";
 import { formatBookingDate, toLocalDateKey } from "../../../../utils/formatters";
 import BookingCalendar from "./BookingCalendar";
@@ -13,6 +13,7 @@ type Props = {
 	resource: CourtResource;
 	booking: BookingCalendarItem;
 	detail: SportBookingDetails;
+	membershipPackage?: Pick<MembershipPackage, "dayOption" | "startTime" | "endTime"> | null;
 	slotStatusLabel: string;
 	bookingStatusLabel: string;
 	onClose: () => void;
@@ -26,33 +27,51 @@ const toMinutes = (value: string) => {
 
 const toTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-function getAvailableStartTimes(availability: ResourceAvailability, durationMinutes: number, selectedDate: string, detail: SportBookingDetails) {
+function getStartTimeOptions(
+	availability: ResourceAvailability,
+	durationMinutes: number,
+	selectedDate: string,
+	detail: SportBookingDetails,
+	membershipPackage?: Pick<MembershipPackage, "startTime" | "endTime"> | null,
+) {
 	const interval = Math.max(availability.startIntervalMinutes, 1);
 	const slotsByStart = new Map(availability.slots.map((item) => [toMinutes(item.startTime), item]));
 	const existingStart = toMinutes(detail.startTime);
 	const existingEnd = toMinutes(detail.endTime);
+	const packageStart = membershipPackage?.startTime ? toMinutes(membershipPackage.startTime) : null;
+	const packageEnd = membershipPackage?.endTime ? membershipPackage.endTime === "24:00" ? 24 * 60 : toMinutes(membershipPackage.endTime) : null;
 	return availability.slots
-		.filter((item) => {
+		.map((item) => {
 			const start = toMinutes(item.startTime);
 			const end = start + durationMinutes;
-			if (end > 24 * 60) return false;
+			let available = end <= 24 * 60
+				&& (packageStart === null || start >= packageStart)
+				&& (packageEnd === null || end <= packageEnd);
 			for (let minute = start; minute < end; minute += interval) {
 				const overlapsExistingBooking = selectedDate === detail.bookingDate
 					&& minute < existingEnd
 					&& minute + interval > existingStart;
-				if (overlapsExistingBooking) continue;
-				if (slotsByStart.get(minute)?.status !== "available") return false;
+				if (overlapsExistingBooking || slotsByStart.get(minute)?.status !== "available") {
+					available = false;
+					break;
+				}
 			}
-			return true;
+			return { time: item.startTime, available };
 		})
-		.map((item) => item.startTime);
+		.filter(({ time }) => {
+			const start = toMinutes(time);
+			const end = start + durationMinutes;
+			return end <= 24 * 60
+				&& (packageStart === null || start >= packageStart)
+				&& (packageEnd === null || end <= packageEnd);
+		});
 }
 
 function isPastStartTime(time: string, selectedDate: string, now: Date) {
 	return selectedDate === toLocalDateKey(now) && toMinutes(time) <= now.getHours() * 60 + now.getMinutes();
 }
 
-export default function BookingUpdateModal({ resource, booking, detail, slotStatusLabel, bookingStatusLabel, onClose, onUpdated }: Props) {
+export default function BookingUpdateModal({ resource, booking, detail, membershipPackage, slotStatusLabel, bookingStatusLabel, onClose, onUpdated }: Props) {
 	const queryClient = useQueryClient();
 	const [selectedDate, setSelectedDate] = useState(() => {
 		const today = new Date();
@@ -75,17 +94,26 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 	const [loadingAvailability, setLoadingAvailability] = useState(true);
 	const [saving, setSaving] = useState(false);
 	const [now, setNow] = useState(() => new Date());
+	const isMembershipInvoice = detail.notes?.includes("Invoice membership") ?? false;
 	const minimumDurationMinutes = String(detail.sportType) === "sepakbola" ? 120 : 60;
+	const durationCandidates = isMembershipInvoice
+		? [detail.durationMinutes]
+		: Array.from({ length: Math.floor((480 - minimumDurationMinutes) / 60) + 1 }, (_, index) => minimumDurationMinutes + index * 60);
 	const availableDurationOptions = availability
-		? Array.from({ length: Math.floor((480 - minimumDurationMinutes) / 60) + 1 }, (_, index) => minimumDurationMinutes + index * 60)
-			.filter((duration) => getAvailableStartTimes(availability, duration, selectedDate, detail)
-				.some((time) => !isPastStartTime(time, selectedDate, now)))
+		? durationCandidates
+			.filter((duration) => getStartTimeOptions(availability, duration, selectedDate, detail, isMembershipInvoice ? membershipPackage : null)
+				.some(({ time, available }) => available && !isPastStartTime(time, selectedDate, now)))
 		: [];
-	const availableTimes = availability
-		? getAvailableStartTimes(availability, durationMinutes, selectedDate, detail)
+	const timeOptions = availability
+		? getStartTimeOptions(availability, durationMinutes, selectedDate, detail, isMembershipInvoice ? membershipPackage : null)
 		: [];
-	const selectableTimes = availableTimes.filter((time) => !isPastStartTime(time, selectedDate, now));
+	const selectableTimes = timeOptions.filter(({ time, available }) => available && !isPastStartTime(time, selectedDate, now)).map(({ time }) => time);
 	const selectedStartTime = selectableTimes.includes(startTime) ? startTime : selectableTimes[0] ?? "";
+	const membershipDisabledWeekdays = membershipPackage?.dayOption === "weekend"
+		? [1, 2, 3, 4, 5]
+		: membershipPackage?.dayOption === "weekday"
+			? [0, 6]
+			: [];
 	useEffect(() => {
 		if (availableDurationOptions.length && !availableDurationOptions.includes(durationMinutes)) {
 			setDurationMinutes(availableDurationOptions[0]!);
@@ -114,6 +142,17 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 	}, [detail, resource.id, selectedDate]);
 
 	const changeDate = (value: string) => {
+		const dayOfWeek = new Date(`${value}T00:00:00`).getDay();
+		const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+		if (membershipPackage?.dayOption === "weekday" && isWeekend) {
+			setError("Paket membership ini hanya dapat dijadwalkan pada weekday.");
+			return;
+		}
+		if (membershipPackage?.dayOption === "weekend" && !isWeekend) {
+			setError("Paket membership ini hanya dapat dijadwalkan pada weekend.");
+			return;
+		}
+		setError("");
 		setSelectedDate(value);
 		setStartTime("");
 		setAvailability(null);
@@ -139,10 +178,10 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 				endTime: toTime(toMinutes(selectedStartTime) + durationMinutes),
 				reason: reason.trim() || undefined,
 			});
-			await queryClient.invalidateQueries({ queryKey: ["admin-invoices"] });
+			onClose();
 			toast.success(result.invoiceNumber ? `${result.message} No. invoice: ${result.invoiceNumber}` : result.message);
 			onUpdated();
-			onClose();
+			void queryClient.invalidateQueries({ queryKey: ["admin-invoices"] });
 		} catch (submitError) {
 			setError(submitError instanceof Error ? submitError.message : "Jadwal booking gagal diperbarui.");
 		} finally {
@@ -177,8 +216,9 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 
 					<form onSubmit={(event) => { void submit(event); }} className="mt-5 space-y-4 border-t border-obc-border pt-4">
 						<div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><CalendarDays size={16} className="text-obc-green" /><h3 className="text-[13px] font-semibold text-obc-charcoal">Jadwalkan ulang</h3></div><FormGuidelines sections={[{ title: "Jadwal booking", items: ["Pilih tanggal yang masih dapat dipesan dan pastikan tersedia untuk lapangan ini.", "Pilih durasi yang sesuai, lalu pilih jam mulai yang tersedia; slot merah atau nonaktif tidak dapat dipakai.", "Perubahan jadwal akan memperbarui booking yang dipilih. Pastikan pelanggan menyetujui waktu baru.", "Alasan perubahan opsional, maksimal 500 karakter, dan sebaiknya menjelaskan konteks perubahan."] }]} /></div>
+						{isMembershipInvoice && <p className="rounded-lg border border-obc-border bg-[#FDFCF7] px-3 py-2 text-[11px] leading-5 text-obc-muted">Reschedule membership hanya dapat dilakukan paling lambat H-2. Jatah berlaku satu kali untuk seluruh paket; sesi lain tetap pada jadwal awal.</p>}
 						<div className="grid items-start gap-4 lg:grid-cols-[minmax(260px,0.85fr)_minmax(0,1.15fr)]">
-							<div><BookingCalendar selectedDate={selectedDate} onDateChange={changeDate} visibleMonth={visibleMonth} onVisibleMonthChange={setVisibleMonth} minDate={new Date(new Date().setHours(0, 0, 0, 0))} showClearAction={false} compact emptyDateLabel="Pilih tanggal baru" /></div>
+							<div><BookingCalendar selectedDate={selectedDate} onDateChange={changeDate} visibleMonth={visibleMonth} onVisibleMonthChange={setVisibleMonth} minDate={new Date(new Date().setHours(0, 0, 0, 0))} disabledWeekdays={membershipDisabledWeekdays} showClearAction={false} compact emptyDateLabel="Pilih tanggal baru" /></div>
 							<div className="min-w-0 overflow-hidden rounded-xl border border-obc-border bg-white">
 												<div className="flex flex-wrap items-center justify-between gap-3 border-b border-obc-border bg-[#FDFCF7] px-3 py-2.5">
 													<div className="flex min-w-0 items-center gap-2"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#E7F5D0] text-obc-green"><Clock3 size={15} /></span><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-obc-muted">Pilih jam mulai</p><p className="text-[10px] text-obc-muted">Durasi {durationMinutes / 60} jam</p></div></div>
@@ -196,7 +236,7 @@ export default function BookingUpdateModal({ resource, booking, detail, slotStat
 									{selectedStartTime && <span className="shrink-0 rounded-md bg-obc-green px-2.5 py-1 text-[12px] font-bold text-white">{selectedStartTime}</span>}
 								</div>
 								<div className="p-3">
-									{loadingAvailability ? <p role="status" className="rounded-lg bg-[#FDFCF7] px-3 py-8 text-center text-[12px] text-obc-muted">Memeriksa slot tersedia...</p> : availabilityError ? <p role="alert" className="rounded-lg bg-[#FDF2F2] px-3 py-3 text-[12px] text-[#A53B3B]">{availabilityError}</p> : !availableTimes.length ? <p className="rounded-lg bg-[#FDFCF7] px-3 py-8 text-center text-[12px] text-obc-muted">Tidak ada jam mulai yang tersedia untuk durasi ini.</p> : <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">{availableTimes.map((time) => { const isPast = isPastStartTime(time, selectedDate, now); const isSelected = selectedStartTime === time; return <button key={time} type="button" disabled={isPast} aria-pressed={isSelected} aria-label={isPast ? `${time}, sudah lewat` : time} onClick={() => setStartTime(time)} className={`h-9 rounded-lg border text-[11px] font-semibold transition-colors ${isPast ? "cursor-not-allowed border-red-300 bg-red-50 text-red-600" : isSelected ? "border-obc-green bg-obc-green text-white shadow-sm" : "border-obc-border bg-white text-obc-charcoal hover:border-obc-green hover:bg-[#F3F8E8]"}`}>{time}</button>; })}</div>}
+									{loadingAvailability ? <p role="status" className="rounded-lg bg-[#FDFCF7] px-3 py-8 text-center text-[12px] text-obc-muted">Memeriksa slot tersedia...</p> : availabilityError ? <p role="alert" className="rounded-lg bg-[#FDF2F2] px-3 py-3 text-[12px] text-[#A53B3B]">{availabilityError}</p> : !timeOptions.length ? <p className="rounded-lg bg-[#FDFCF7] px-3 py-8 text-center text-[12px] text-obc-muted">Tidak ada jam mulai untuk durasi ini dalam rentang paket.</p> : <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">{timeOptions.map(({ time, available }) => { const isPast = isPastStartTime(time, selectedDate, now); const unavailable = !available || isPast; const isSelected = selectedStartTime === time; return <button key={time} type="button" disabled={unavailable} aria-pressed={isSelected} aria-label={unavailable ? `${time}, ${isPast ? "sudah lewat" : "sudah terisi"}` : time} onClick={() => setStartTime(time)} className={`h-9 rounded-lg border text-[11px] font-semibold transition-colors ${unavailable ? "cursor-not-allowed border-red-300 bg-red-50 text-red-600" : isSelected ? "border-obc-green bg-obc-green text-white shadow-sm" : "border-obc-border bg-white text-obc-charcoal hover:border-obc-green hover:bg-[#F3F8E8]"}`}>{time}</button>; })}</div>}
 								</div>
 							</div>
 						</div>

@@ -182,6 +182,7 @@ export type PricingRule = {
 	minDurationMinutes: number | null;
 	priority: number;
 	status: ActiveStatus;
+	sportTypes?: SportType[] | null;
 	resource: { id: string; name: string; slug: string } | null;
 };
 
@@ -200,7 +201,21 @@ export type PricingPackage = {
 	resource: { id: string; name: string; slug: string } | null;
 };
 
+export type PricingRuleCreateInput = {
+	resourceId?: string;
+	sportTypes?: SportType[] | null;
+	dayType: PricingRule["dayType"];
+	tierStart: string;
+	tierEnd: string;
+	pricePerHour: number;
+	minBookingPrice?: number;
+	minDurationMinutes?: number;
+	priority: number;
+	status?: ActiveStatus;
+};
+
 export type PricingRuleUpdateInput = {
+	sportTypes?: SportType[] | null;
 	dayType: PricingRule["dayType"];
 	tierStart: string;
 	tierEnd: string;
@@ -226,6 +241,14 @@ export type PricingPackageUpdateInput = {
 	priority?: number;
 };
 
+export type MembershipSchedule = {
+	startTime: string;
+	endTime: string;
+	originalPrice: number;
+	memberPrice: number;
+	discountPercent: number;
+};
+
 export type MembershipPackage = {
 	id: string;
 	name: string;
@@ -233,9 +256,11 @@ export type MembershipPackage = {
 	description: string | null;
 	descriptionEn: string | null;
 	sportType: SportType | null;
+	sportTypes?: SportType[] | null;
+	schedules?: MembershipSchedule[] | null;
 	resourceId: string | null;
 	dayOption: "no_preference" | "weekday" | "weekend";
-	equipmentOption: "no_preference" | "with_equipment" | "without_equipment";
+	equipmentOption: "no_preference" | "with_equipment" | "without_equipment" | "bundling_mizone";
 	startTime: string | null;
 	endTime: string | null;
 	totalSessions: number;
@@ -255,9 +280,11 @@ export type MembershipPackageInput = {
 	description: string;
 	descriptionEn?: string;
 	sportType?: SportType | null;
+	sportTypes?: SportType[] | null;
+	schedules?: MembershipSchedule[] | null;
 	resourceId?: string | null;
 	dayOption: "no_preference" | "weekday" | "weekend";
-	equipmentOption: "no_preference" | "with_equipment" | "without_equipment";
+	equipmentOption: "no_preference" | "with_equipment" | "without_equipment" | "bundling_mizone";
 	startTime?: string | null;
 	endTime?: string | null;
 	totalSessions: number;

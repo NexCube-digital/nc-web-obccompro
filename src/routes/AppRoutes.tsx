@@ -80,7 +80,7 @@ const SettingAccountPage = lazyPreload(() => import('../pages/dashboard/auth/Set
 const SportBookingPage = lazyPreload(() => import('../pages/dashboard/sport/booking/SportBooking'))
 const SportCourtPage = lazyPreload(() => import('../pages/dashboard/sport/court/Management'))
 const SportHargaPage = lazyPreload(() => import('../pages/dashboard/sport/harga/SportHarga'))
-const SportPackagePage = lazyPreload(() => import('../pages/dashboard/sport/paket/Management'))
+const SportPackagePage = lazyPreload(() => import('../pages/dashboard/v2/paket/Management'))
 const SportPromoPage = lazyPreload(() => import('../pages/dashboard/sport/promo/Management'))
 const SportMembershipPage = lazyPreload(() => import('../pages/dashboard/sport/membership/SportMembership'))
 const TestimoniPage = lazyPreload(() => import('../pages/dashboard/cms/testimonial/Testimoni'))

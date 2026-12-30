@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
-  BadgePercent,
   CalendarDays,
   CircleDollarSign,
   LoaderCircle,
@@ -11,13 +10,13 @@ import {
 import { toast } from "sonner";
 import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
-import IndonesianCurrencyInput from "../../components/common/IndonesianCurrencyInput";
 import type {
   MembershipPackage,
   MembershipPackageUpdateInput,
+  MembershipSchedule,
   SportType,
 } from "../../services/sport/SportService";
-import { courtService, type CourtResource } from "../../services/sport/courtService";
+import MembershipScheduleEditor, { type ScheduleDraft } from "./MembershipScheduleEditor";
 
 type Props = {
   item: MembershipPackage | null;
@@ -32,77 +31,86 @@ const sports: SportType[] = [
   "volleyball",
   "pickleball",
   "tennis",
-  "table_tennis",
   "billiard",
-  "swimming",
   "sepakbola",
-  "event",
-  "other",
 ];
 const inputClass =
   "mt-1 h-11 w-full rounded-lg border border-obc-border bg-[#FDFCF7] px-3 text-[13px] text-obc-charcoal outline-none transition-colors focus:border-obc-green focus:bg-white focus:ring-2 focus:ring-[#CDF178]";
 const labelClass = "block text-[11px] font-semibold text-obc-charcoal";
-const timeOptions = Array.from({ length: 25 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
+
+const timeToMinutes = (time: string) => {
+  if (!time) return -1;
+  if (time === "24:00") return 24 * 60;
+  const [hour, minute] = time.split(":").map(Number);
+  return hour * 60 + minute;
+};
 
 export default function MembershipForm({ item, onClose, onSave }: Props) {
   const [name, setName] = useState(item?.name ?? "");
   const [nameEn, setNameEn] = useState(item?.nameEn ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
   const [descriptionEn, setDescriptionEn] = useState(item?.descriptionEn ?? "");
-  const [sportType, setSportType] = useState<SportType | "">(item?.sportType ?? "");
+  const [sportTypes, setSportTypes] = useState<SportType[]>(
+    item?.sportTypes?.length
+      ? item.sportTypes
+      : item?.sportType
+        ? [item.sportType]
+        : [],
+  );
   const [dayOption, setDayOption] = useState<"no_preference" | "weekday" | "weekend">(item?.dayOption ?? "no_preference");
-  const [equipmentOption, setEquipmentOption] = useState<"no_preference" | "with_equipment" | "without_equipment">(item?.equipmentOption ?? "no_preference");
-  const [startTime, setStartTime] = useState(item?.startTime ?? "");
-  const [endTime, setEndTime] = useState(item?.endTime ?? "");
-  const [resourceId, setResourceId] = useState(item?.resourceId ?? item?.resource?.id ?? "");
-  const [resources, setResources] = useState<CourtResource[]>([]);
+  const [equipmentOption, setEquipmentOption] = useState<"no_preference" | "with_equipment" | "without_equipment" | "bundling_mizone">(
+    item?.equipmentOption && item.equipmentOption !== "no_preference"
+      ? item.equipmentOption
+      : "without_equipment",
+  );
   const [totalSessions, setTotalSessions] = useState(String(item?.totalSessions ?? 4));
   const [validityDays, setValidityDays] = useState(String(item?.validityDays ?? 30));
-  const [originalPrice, setOriginalPrice] = useState(String(item?.originalPrice ?? 300000));
-  const [discountPercent, setDiscountPercent] = useState(String(item?.discountPercent ?? 20));
+  const [schedules, setSchedules] = useState<ScheduleDraft[]>(
+    item?.schedules?.length
+      ? item.schedules.map((schedule) => ({
+          startTime: schedule.startTime,
+          endTime: schedule.endTime,
+          originalPrice: String(schedule.originalPrice),
+          discountPercent: "20",
+        }))
+      : [{
+          startTime: item?.startTime ?? "",
+          endTime: item?.endTime ?? "",
+          originalPrice: String(item?.originalPrice ?? 300000),
+          discountPercent: "20",
+        }],
+  );
   const [saving, setSaving] = useState(false);
-  const calculatedMemberPrice = useMemo(() => {
-    const normalPrice = Number(originalPrice);
-    const discount = Number(discountPercent);
-    if (!Number.isFinite(normalPrice) || normalPrice < 0) return 0;
-    if (!Number.isFinite(discount) || discount < 0) return normalPrice;
-    return Math.round(normalPrice * (1 - Math.min(discount, 100) / 100));
-  }, [discountPercent, originalPrice]);
-
-  useEffect(() => {
-    courtService.getResources("obc-sport")
-      .then((data) => setResources(data))
-      .catch(() => setResources([]));
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !saving) onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, saving]);
+  const [schedulesExpanded, setSchedulesExpanded] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const original = Number(originalPrice);
-    const discount = Number(discountPercent);
-    if (!Number.isFinite(original) || original < 0) {
-      toast.error("Harga normal tidak valid.");
-      return;
-    }
-    if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
-      toast.error("Diskon harus berada di antara 0 sampai 100%.");
-      return;
-    }
-    const member = calculatedMemberPrice;
-    if ((startTime && !endTime) || (!startTime && endTime)) {
-      toast.error("Jam mulai dan jam selesai harus diisi bersamaan.");
-      return;
-    }
-    if (startTime && endTime && endTime <= startTime) {
-      toast.error("Jam selesai harus lebih besar dari jam mulai.");
-      return;
+    for (let index = 0; index < schedules.length; index += 1) {
+      const schedule = schedules[index];
+      if (!schedule.startTime || !schedule.endTime) {
+        toast.error("Jam mulai dan jam selesai pada setiap jadwal wajib diisi.");
+        return;
+      }
+      if (schedule.endTime <= schedule.startTime) {
+        toast.error("Jam selesai jadwal harus lebih besar dari jam mulai.");
+        return;
+      }
+      for (let otherIndex = 0; otherIndex < schedules.length; otherIndex += 1) {
+        if (index === otherIndex) continue;
+        const other = schedules[otherIndex];
+        if (!other.startTime || !other.endTime) continue;
+        const overlaps = timeToMinutes(schedule.startTime) < timeToMinutes(other.endTime)
+          && timeToMinutes(schedule.endTime) > timeToMinutes(other.startTime);
+        if (overlaps) {
+          toast.error(`Jadwal ${index + 1} bertabrakan dengan Jadwal ${otherIndex + 1}. Pilih rentang waktu yang berbeda.`);
+          return;
+        }
+      }
+      const scheduleOriginal = Number(schedule.originalPrice);
+      if (!Number.isFinite(scheduleOriginal) || scheduleOriginal < 0) {
+        toast.error("Harga normal pada jadwal tidak valid.");
+        return;
+      }
     }
     setSaving(true);
     try {
@@ -111,17 +119,32 @@ export default function MembershipForm({ item, onClose, onSave }: Props) {
         nameEn: nameEn.trim(),
         description: description.trim(),
         descriptionEn: descriptionEn.trim(),
-        ...(sportType ? { sportType } : { sportType: null }),
-        resourceId: resourceId || null,
+        ...(sportTypes.length ? { sportType: sportTypes[0], sportTypes } : { sportType: null, sportTypes: [] }),
+        resourceId: null,
         dayOption,
         equipmentOption,
-        startTime: startTime || null,
-        endTime: endTime || null,
+        startTime: schedules[0]?.startTime || null,
+        endTime: schedules[0]?.endTime || null,
         totalSessions: Number(totalSessions),
         validityDays: Number(validityDays),
-        originalPrice: original,
-        memberPrice: member,
-        discountPercent: Number(discountPercent),
+        originalPrice: Number(schedules[0]?.originalPrice ?? 0),
+        memberPrice: (() => {
+          const schedule = schedules[0];
+          if (!schedule) return 0;
+          const scheduleOriginal = Number(schedule.originalPrice);
+          return Math.round(scheduleOriginal * 0.8);
+        })(),
+        discountPercent: 20,
+        schedules: schedules.map((schedule) => {
+          const scheduleOriginal = Number(schedule.originalPrice);
+          return {
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+            originalPrice: scheduleOriginal,
+            memberPrice: Math.round(scheduleOriginal * 0.8),
+            discountPercent: 20,
+          } satisfies MembershipSchedule;
+        }),
       });
       onClose();
     } catch (error) {
@@ -136,20 +159,11 @@ export default function MembershipForm({ item, onClose, onSave }: Props) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
-      }}
+    <form
+      onSubmit={submit}
+      aria-labelledby="membership-form-title"
+      className="mb-5 flex w-full flex-col overflow-hidden rounded-xl border border-obc-border bg-white shadow-[0_2px_12px_rgba(31,51,32,0.04)]"
     >
-      <form
-        onSubmit={submit}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="membership-form-title"
-        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-obc-border bg-white shadow-2xl"
-      >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-obc-border bg-[#FDFCF7] px-5 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#E7F5D0] text-obc-green">
@@ -235,111 +249,59 @@ export default function MembershipForm({ item, onClose, onSave }: Props) {
               <Users size={15} className="text-obc-green" />
               Manfaat membership
             </h3>
-            <div className="mt-3 grid gap-4 border-t border-obc-border pt-4 sm:grid-cols-3">
-              <label className={labelClass}>
-                Jenis olahraga
-                <ThemedSelect
-                  label="Jenis olahraga"
-                  value={sportType || "__all__"}
-                  options={[
-                    { value: "__all__", label: "Semua jenis olahraga" },
-                    ...sports.map((sport) => ({
-                      value: sport,
-                      label: sport.replaceAll("_", " "),
-                    })),
-                  ]}
-                  onValueChange={(value) => {
-                    setSportType(value === "__all__" ? "" : value as SportType);
-                    setResourceId("");
-                  }}
-                  className="mt-1 h-11 w-full text-[13px]"
-                />
-              </label>
-              <label className={labelClass}>
-                Resource / lapangan
-                <ThemedSelect
-                  label="Resource"
-                  value={resourceId || "__all__"}
-                  options={[
-                    { value: "__all__", label: "Semua lapangan" },
-                    ...resources.map((resource) => ({
-                      value: resource.id,
-                      label: resource.name,
-                    })),
-                  ]}
-                  onValueChange={(value) => setResourceId(value === "__all__" ? "" : value)}
-                  className="mt-1 h-11 w-full text-[13px]"
-                />
-              </label>
-              <fieldset className="sm:col-span-3">
-                <legend className="text-[12px] font-semibold text-obc-charcoal">Pilihan hari</legend>
-                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {([
-                    ["no_preference", "Tanpa pilihan"],
-                    ["weekday", "Weekday"],
-                    ["weekend", "Weekend"],
-                  ] as const).map(([value, label]) => (
-                    <label
-                      key={value}
-                      className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-center text-[12px] transition-colors ${dayOption === value ? "border-[#9AAD3E] bg-[#F3F8E8] font-semibold text-obc-green" : "border-obc-border text-obc-muted hover:bg-[#FDFCF7]"}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={dayOption === value}
-                        onChange={(event) => {
-                          if (event.target.checked) setDayOption(value);
-                          else if (dayOption === value) setDayOption("no_preference");
-                        }}
-                        className="accent-obc-green"
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset className="sm:col-span-3">
-                <legend className="text-[12px] font-semibold text-obc-charcoal">Peralatan</legend>
-                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {([
-                    ["no_preference", "Tanpa pilihan"],
-                    ["with_equipment", "Dengan peralatan"],
-                    ["without_equipment", "Tanpa peralatan"],
-                  ] as const).map(([value, label]) => (
-                    <label
-                      key={value}
-                      className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-center text-[12px] transition-colors ${equipmentOption === value ? "border-[#9AAD3E] bg-[#F3F8E8] font-semibold text-obc-green" : "border-obc-border text-obc-muted hover:bg-[#FDFCF7]"}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={equipmentOption === value}
-                        onChange={(event) => {
-                          if (event.target.checked) setEquipmentOption(value);
-                          else if (equipmentOption === value) setEquipmentOption("no_preference");
-                        }}
-                        className="accent-obc-green"
-                      />
-                      {label}
-                    </label>
-                  ))}
+            <div className="mt-3 grid gap-4 border-t border-obc-border pt-4 sm:grid-cols-2">
+              <fieldset className="sm:col-span-2">
+                <legend className="text-[12px] font-semibold text-obc-charcoal">Jenis olahraga</legend>
+                <p className="mt-1 text-[11px] text-obc-muted">Pilih satu atau lebih jenis olahraga yang dicakup paket.</p>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                  {sports.map((sport) => {
+                    const selected = sportTypes.includes(sport);
+                    return (
+                      <label
+                        key={sport}
+                        className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-[12px] capitalize transition-colors ${selected ? "border-[#9AAD3E] bg-[#F3F8E8] font-semibold text-obc-green" : "border-obc-border bg-[#FDFCF7] text-obc-muted hover:border-obc-green/50 hover:text-obc-charcoal"}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          onChange={(event) => {
+                            setSportTypes((current) => event.target.checked
+                              ? [...current, sport]
+                              : current.filter((item) => item !== sport));
+                          }}
+                          className="size-4 accent-obc-green"
+                        />
+                        {sport.replaceAll("_", " ")}
+                      </label>
+                    );
+                  })}
                 </div>
               </fieldset>
               <label className={labelClass}>
-                Jam mulai
+                Pilihan hari
                 <ThemedSelect
-                  label="Jam mulai"
-                  value={startTime || "__none__"}
-                  options={[{ value: "__none__", label: "Tanpa jam" }, ...timeOptions.filter((time) => time !== "24:00").map((time) => ({ value: time, label: time }))]}
-                  onValueChange={(value) => setStartTime(value === "__none__" ? "" : value)}
+                  label="Pilihan hari"
+                  value={dayOption}
+                  options={[
+                    { value: "no_preference", label: "Tanpa pilihan" },
+                    { value: "weekday", label: "Weekday" },
+                    { value: "weekend", label: "Weekend" },
+                  ]}
+                  onValueChange={(value) => setDayOption(value as typeof dayOption)}
                   className="mt-1 h-11 w-full text-[13px]"
                 />
               </label>
               <label className={labelClass}>
-                Jam selesai
+                Paket
                 <ThemedSelect
-                  label="Jam selesai"
-                  value={endTime || "__none__"}
-                  options={[{ value: "__none__", label: "Tanpa jam" }, ...timeOptions.map((time) => ({ value: time, label: time }))]}
-                  onValueChange={(value) => setEndTime(value === "__none__" ? "" : value)}
+                  label="Paket"
+                  value={equipmentOption}
+                  options={[
+                    { value: "without_equipment", label: "Tanpa Alat" },
+                    { value: "with_equipment", label: "Dengan Alat" },
+                    { value: "bundling_mizone", label: "Bundling Mizone" },
+                  ]}
+                  onValueChange={(value) => setEquipmentOption(value as typeof equipmentOption)}
                   className="mt-1 h-11 w-full text-[13px]"
                 />
               </label>
@@ -371,51 +333,14 @@ export default function MembershipForm({ item, onClose, onSave }: Props) {
               </label>
             </div>
           </section>
+          <MembershipScheduleEditor
+            schedules={schedules}
+            onSchedulesChange={setSchedules}
+            expanded={schedulesExpanded}
+            onExpandedChange={setSchedulesExpanded}
+            inputClass={inputClass}
+          />
           <section className="mt-6">
-            <h3 className="flex items-center gap-2 font-heading text-[13px] font-semibold text-obc-charcoal">
-              <CircleDollarSign size={15} className="text-obc-green" />
-              Harga dan diskon
-            </h3>
-            <div className="mt-3 grid gap-4 border-t border-obc-border pt-4 sm:grid-cols-3">
-              <label className={labelClass}>
-                Diskon (%)
-                <span className="relative mt-1 block">
-                  <input
-                    className={`${inputClass} pr-10`}
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.01"
-                    value={discountPercent}
-                    onChange={(event) => setDiscountPercent(event.target.value)}
-                    required
-                  />
-                  <BadgePercent
-                    size={15}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-obc-muted"
-                  />
-                </span>
-              </label>
-              <label className={labelClass}>
-                Harga normal (Rp)
-                <IndonesianCurrencyInput
-                  className={inputClass}
-                  value={originalPrice}
-                  onValueChange={setOriginalPrice}
-                  required
-                />
-              </label>
-              <label className={labelClass}>
-                Harga member (Rp)
-                <input
-                  className={`${inputClass} cursor-not-allowed bg-obc-ivory font-semibold text-obc-charcoal`}
-                  type="text"
-                    value={calculatedMemberPrice.toLocaleString("id-ID")}
-                  readOnly
-                  aria-live="polite"
-                />
-              </label>
-            </div>
             <div className="mt-4 flex items-start gap-2 rounded-lg bg-[#F3F8E8] p-3 text-[11px] text-obc-muted">
               <CalendarDays
                 size={14}
@@ -467,7 +392,6 @@ export default function MembershipForm({ item, onClose, onSave }: Props) {
             </button>
           </div>
         </footer>
-      </form>
-    </div>
+    </form>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   CalendarDays,
+  ChevronDown,
+  ChevronUp,
   CircleDollarSign,
   Clock3,
   LoaderCircle,
@@ -16,17 +18,19 @@ import type {
   PricingPackage,
   PricingPackageUpdateInput,
   PricingRule,
+  PricingRuleCreateInput,
   PricingRuleUpdateInput,
   SportType,
 } from "../../services/sport/SportService";
 
 type PricingItem = PricingRule | PricingPackage;
 type Props = {
-  item: PricingItem;
+  item: PricingItem | null;
+  resources?: Array<{ id: string; name: string; sportTypes?: SportType[] }>;
   rateUnitLabel?: "jam" | "2 jam";
   onClose: () => void;
   onSave: (
-    payload: PricingRuleUpdateInput | PricingPackageUpdateInput,
+    payload: PricingRuleCreateInput | PricingRuleUpdateInput | PricingPackageUpdateInput,
   ) => Promise<void>;
 };
 
@@ -38,52 +42,121 @@ const sports: SportType[] = [
   "pickleball",
   "tennis",
   "billiard",
-  "swimming",
-  "event",
-  "other",
 ];
 const inputClass =
   "mt-1 h-11 w-full rounded-lg border border-obc-border bg-[#FDFCF7] px-3 text-[13px] text-obc-charcoal outline-none transition-colors focus:border-obc-green focus:bg-white focus:ring-2 focus:ring-[#CDF178]";
 const labelClass = "block text-[11px] font-semibold text-obc-charcoal";
 
+const timeOptions = Array.from({ length: 25 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
+
+function ScheduleTimePicker({
+  label,
+  value,
+  onChange,
+  minimumTime,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  minimumTime?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const options = label.includes("selesai")
+    ? timeOptions
+    : timeOptions.filter((time) => time !== "24:00");
+  const periods = [
+    { label: "Pagi", style: "bg-[#FBF0D3] text-[#8A6100]", items: options.filter((time) => Number(time.slice(0, 2)) < 12) },
+    { label: "Siang", style: "bg-[#EAF4F0] text-[#296049]", items: options.filter((time) => Number(time.slice(0, 2)) >= 12 && Number(time.slice(0, 2)) < 17) },
+    { label: "Malam", style: "bg-[#EEEAF7] text-[#5B4B7A]", items: options.filter((time) => Number(time.slice(0, 2)) >= 17) },
+  ];
+
+  return (
+    <fieldset>
+      <legend className="text-[11px] font-bold uppercase tracking-wide text-obc-charcoal">{label}</legend>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className={`mt-2 flex h-11 w-full items-center justify-between rounded-lg border px-3 text-[12px] font-semibold transition-colors ${open ? "border-obc-green bg-[#F3F8E8] text-obc-charcoal" : "border-obc-border bg-white text-obc-muted hover:border-obc-green/60 hover:text-obc-charcoal"}`}
+      >
+        <span className="flex items-center gap-2"><Clock3 size={15} className="text-obc-green" /><span className="font-heading text-[13px] tabular-nums">{value || "Pilih waktu"}</span></span>
+        {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2 rounded-lg border border-obc-border bg-[#FDFCF7] p-3">
+          {periods.map((period) => period.items.length > 0 && (
+            <div key={period.label}>
+              <span className={`mb-1.5 inline-flex h-6 items-center rounded-md px-2 text-[9px] font-bold uppercase tracking-wide ${period.style}`}>{period.label}</span>
+              <div className="grid grid-cols-4 gap-2">
+                {period.items.map((time) => {
+                  const selected = value === time;
+                  const disabled = Boolean(minimumTime && time <= minimumTime);
+                  return (
+                    <label key={time} className={`relative flex h-10 cursor-pointer items-center justify-center rounded-md border px-2 text-[12px] font-semibold tabular-nums transition-all ${disabled ? "cursor-not-allowed border-obc-border bg-[#F1F1ED] text-obc-muted/45" : selected ? "border-obc-green bg-[#E9F4D6] text-obc-green shadow-[0_0_0_1px_rgba(154,173,62,0.12)]" : "border-obc-border bg-white text-obc-muted hover:border-obc-green/60 hover:bg-[#FAFCF5] hover:text-obc-charcoal"}`}>
+                      <input type="checkbox" checked={selected} disabled={disabled} onChange={(event) => { if (event.target.checked) { onChange(time); setOpen(false); } else if (selected) onChange(""); }} className="sr-only" />
+                      {time}
+                      {selected && <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-obc-green" />}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
 export default function PricingEditForm({
   item,
+  resources = [],
   rateUnitLabel = "jam",
   onClose,
   onSave,
 }: Props) {
-  const isRule = "dayType" in item;
+  const isRule = item ? "dayType" in item : true;
   const minimumBookingHours = rateUnitLabel === "2 jam" ? 2 : 1;
+  const [resourceId, setResourceId] = useState(
+    item && "resource" in item ? item.resource?.id ?? "" : "",
+  );
   const [dayType, setDayType] = useState<PricingRule["dayType"]>(
-    isRule ? item.dayType : "weekday",
+    isRule && item && "dayType" in item ? item.dayType : "weekday",
   );
   const [tierStart, setTierStart] = useState(
-    isRule ? item.tierStartTime : "08:00",
+    isRule && item && "tierStartTime" in item ? item.tierStartTime : "08:00",
   );
-  const [tierEnd, setTierEnd] = useState(isRule ? item.tierEndTime : "09:00");
+  const [tierEnd, setTierEnd] = useState(isRule && item && "tierEndTime" in item ? item.tierEndTime : "09:00");
   const [pricePerHour, setPricePerHour] = useState(
-    isRule ? String(item.pricePerHour) : "",
+    isRule && item && "pricePerHour" in item ? String(item.pricePerHour) : "",
   );
   const [minimumBookingDuration, setMinimumBookingDuration] = useState(() =>
     isRule
-      ? String(Math.max(minimumBookingHours, (item.minDurationMinutes ?? 0) / 60))
+      ? String(Math.max(minimumBookingHours, (item && "minDurationMinutes" in item ? item.minDurationMinutes ?? 0 : 0) / 60))
       : String(minimumBookingHours),
   );
-  const [name, setName] = useState(!isRule ? item.name : "");
+  const [name, setName] = useState(!isRule && item && "name" in item ? item.name : "");
   const [description, setDescription] = useState(
-    !isRule ? (item.description ?? "") : "",
+    !isRule && item && "description" in item ? (item.description ?? "") : "",
   );
   const [sportType, setSportType] = useState<SportType | "">(
-    !isRule ? (item.sportType ?? "") : "",
+    !isRule && item && "sportType" in item ? (item.sportType ?? "") : "",
   );
   const [durationHours, setDurationHours] = useState(
-    !isRule ? String(item.durationMinutes / 60) : "0.5",
+    !isRule && item && "durationMinutes" in item ? String(item.durationMinutes / 60) : "0.5",
   );
   const [packagePrice, setPackagePrice] = useState(
-    !isRule ? String(item.packagePrice) : "",
+    !isRule && item && "packagePrice" in item ? String(item.packagePrice) : "",
   );
   const [discountPercent, setDiscountPercent] = useState(
-    !isRule && item.discountPercent != null ? String(item.discountPercent) : "",
+    !isRule && item && "discountPercent" in item && item.discountPercent != null ? String(item.discountPercent) : "",
+  );
+  const [selectedSportTypes, setSelectedSportTypes] = useState<SportType[]>(
+    item && "sportTypes" in item && item.sportTypes?.length
+      ? item.sportTypes
+      : item && "resource" in item
+        ? resources.find((resource) => resource.id === item.resource?.id)?.sportTypes ?? []
+        : [],
   );
   const [saving, setSaving] = useState(false);
 
@@ -101,6 +174,8 @@ export default function PricingEditForm({
     try {
       const payload: PricingRuleUpdateInput | PricingPackageUpdateInput = isRule
         ? {
+            ...(item ? {} : { resourceId: resourceId || undefined }),
+            sportTypes: selectedSportTypes,
             dayType,
             tierStart,
             tierEnd,
@@ -109,7 +184,7 @@ export default function PricingEditForm({
               minimumBookingHours * 60,
               Math.round(Number(minimumBookingDuration) * 60),
             ),
-            priority: item.priority,
+            priority: item && "priority" in item ? item.priority : 0,
           }
         : {
             name: name.trim(),
@@ -135,19 +210,10 @@ export default function PricingEditForm({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
-      }}
-    >
       <form
         onSubmit={submit}
-        role="dialog"
-        aria-modal="true"
         aria-labelledby="pricing-edit-title"
-        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-obc-border bg-white shadow-2xl"
+        className="mb-5 flex w-full flex-col overflow-hidden rounded-xl border border-obc-border bg-white shadow-[0_2px_12px_rgba(31,51,32,0.04)]"
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-obc-border bg-[#FDFCF7] px-5 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
@@ -192,6 +258,20 @@ export default function PricingEditForm({
                 </h3>
                 <div className="mt-3 grid gap-4 border-t border-obc-border pt-4 sm:grid-cols-2">
                   <label className={labelClass}>
+                      Lapangan
+                      <ThemedSelect
+                        label="Pilih lapangan"
+                        value={resourceId || ""}
+                        placeholder="Pilih lapangan"
+                        options={resources.map((resource) => ({ value: resource.id, label: resource.name }))}
+                        onValueChange={(value) => {
+                          setResourceId(value);
+                          setSelectedSportTypes(resources.find((resource) => resource.id === value)?.sportTypes ?? []);
+                        }}
+                        className="mt-1 h-11 w-full"
+                      />
+                    </label>
+                  <label className={labelClass}>
                     Jenis hari
                     <ThemedSelect
                       label="Jenis hari tarif"
@@ -207,26 +287,35 @@ export default function PricingEditForm({
                       className="mt-1 h-11 w-full"
                     />
                   </label>
-                  <label className={labelClass}>
-                    Jam mulai
-                    <input
-                      className={inputClass}
-                      type="time"
-                      value={tierStart}
-                      onChange={(event) => setTierStart(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label className={labelClass}>
-                    Jam selesai
-                    <input
-                      className={inputClass}
-                      type="time"
-                      value={tierEnd}
-                      onChange={(event) => setTierEnd(event.target.value)}
-                      required
-                    />
-                  </label>
+                  <fieldset className="sm:col-span-2">
+                    <legend className="text-[12px] font-semibold text-obc-charcoal">Jenis olahraga</legend>
+                    <p className="mt-1 text-[11px] text-obc-muted">Pilih satu atau lebih jenis olahraga yang berlaku untuk lapangan ini.</p>
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                      {(sports.filter((sport) => !resourceId || (resources.find((resource) => resource.id === resourceId)?.sportTypes ?? []).includes(sport))).map((sport) => {
+                        const selected = selectedSportTypes.includes(sport);
+                        return (
+                          <label key={sport} className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[11px] capitalize transition-colors ${selected ? "border-[#9AAD3E] bg-[#F3F8E8] font-semibold text-obc-green" : "border-obc-border bg-[#FDFCF7] text-obc-muted hover:border-obc-green/50 hover:text-obc-charcoal"}`}>
+                            <input type="checkbox" checked={selected} onChange={(event) => setSelectedSportTypes((current) => event.target.checked ? [...current, sport] : current.filter((value) => value !== sport))} className="size-4 accent-obc-green" />
+                            {sport.replaceAll("_", " ")}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                  <ScheduleTimePicker
+                    label="Pilih jam mulai"
+                    value={tierStart}
+                    onChange={(value) => {
+                      setTierStart(value);
+                      if (tierEnd && value && tierEnd <= value) setTierEnd("");
+                    }}
+                  />
+                  <ScheduleTimePicker
+                    label="Pilih jam selesai"
+                    value={tierEnd}
+                    minimumTime={tierStart}
+                    onChange={setTierEnd}
+                  />
                 </div>
               </section>
               <section className="mt-6">
@@ -395,6 +484,5 @@ export default function PricingEditForm({
           </div>
         </footer>
       </form>
-    </div>
   );
 }

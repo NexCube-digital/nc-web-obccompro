@@ -29,6 +29,7 @@ type RetriableRequest = InternalAxiosRequestConfig & { authRetry?: boolean };
 interface ApiErrorBody {
 	error?: string;
 	message?: string;
+	details?: Array<{ field?: string; message?: string }>;
 }
 
 export class ApiError extends Error {
@@ -190,10 +191,16 @@ apiClient.interceptors.response.use(
 				}
 			}
 
-			const message = error.response?.data?.message ??
-				(error.response
+			const responseData = error.response?.data;
+			const detailMessage = responseData?.details
+				?.map((detail) => detail.message)
+				.filter(Boolean)
+				.join("\n");
+			const message = detailMessage
+				? detailMessage
+				: (responseData?.message ?? (error.response
 					? "Permintaan tidak dapat diproses. Silakan coba lagi."
-					: "Tidak dapat terhubung ke server. Periksa koneksi Anda.");
+					: "Tidak dapat terhubung ke server. Periksa koneksi Anda."));
 
 			return Promise.reject(
 				new ApiError(message, error.response?.status, error.response?.data?.error),

@@ -59,6 +59,7 @@ export default function SportHarga() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<ActiveStatus | "all">("all");
   const [editingItem, setEditingItem] = useState<PricingRule | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [detailItem, setDetailItem] = useState<PricingDetail | null>(null);
   const [editingRateUnitLabel, setEditingRateUnitLabel] =
     useState<PricingDetail["rateUnitLabel"]>("jam");
@@ -110,12 +111,23 @@ export default function SportHarga() {
     }
   };
 
-  const saveItem = async (item: PricingRule, payload: PricingUpdate) => {
+  const saveItem = async (item: PricingRule | null, payload: PricingUpdate) => {
+    if (!item) {
+      if (!("tierStart" in payload)) throw new Error("Data aturan tarif tidak valid.");
+      const created = await sportService.createPricingRule(payload as Parameters<typeof sportService.createPricingRule>[0]);
+      queryClient.setQueryData<PricingData>(pricingQueryKey, (current) =>
+        current ? [current[0], [created, ...current[1]]] : current,
+      );
+      toast.success("Aturan tarif berhasil dibuat.");
+      setFormOpen(false);
+      return;
+    }
     const updated = await sportService.updatePricingRule(item.id, payload);
     queryClient.setQueryData<PricingData>(pricingQueryKey, (current) =>
       current ? [current[0], current[1].map((rule) => rule.id === updated.id ? updated : rule)] : current,
     );
     toast.success("Item harga berhasil diperbarui.");
+    setFormOpen(false);
   };
 
   const confirmDeactivate = async () => {
@@ -149,13 +161,26 @@ export default function SportHarga() {
           <p className="text-[11px] font-semibold uppercase tracking-wide text-obc-green">
             OBC Sport / Operasional
           </p>
-          <h1 className="mt-1 font-heading text-[26px] font-bold text-obc-charcoal">
-            Harga & tarif
-          </h1>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <h1 className="font-heading text-[26px] font-bold text-obc-charcoal">
+              Harga & tarif
+            </h1>
+            {!formOpen && (
+              <button
+                type="button"
+                onClick={() => { setEditingItem(null); setFormOpen(true); }}
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white hover:bg-obc-green-hover"
+              >
+                + Tambah aturan
+              </button>
+            )}
+          </div>
           <p className="mt-1 max-w-2xl text-[13px] text-obc-muted">
             Kelola aturan tarif lapangan per jam.
           </p>
         </header>
+        {!formOpen && (
+        <>
         <section className="mb-5 grid gap-3 sm:grid-cols-3">
           <SummaryMetric
             label="Aturan tarif"
@@ -220,31 +245,36 @@ export default function SportHarga() {
                 : "jam",
             })
           }
+          onEdit={(rule, resource) => {
+            setEditingItem(rule);
+            setEditingRateUnitLabel(resource?.sportTypes.includes("sepakbola") ? "2 jam" : "jam");
+            setFormOpen(true);
+          }}
           onDelete={setDeletingItem}
         />
-        {detailItem && (
+        </>
+        )}
+        {detailItem && !formOpen && (
           <PricingRuleDetailModal
             rule={detailItem.rule}
             rateUnitLabel={detailItem.rateUnitLabel}
             onClose={() => setDetailItem(null)}
             onEdit={() => {
               setEditingItem(detailItem.rule);
+              setFormOpen(true);
               setEditingRateUnitLabel(detailItem.rateUnitLabel);
               setDetailItem(null);
             }}
           />
         )}
-        {editingItem && (
+        {formOpen && (
           <PricingEditForm
-            key={editingItem.id}
+            key={editingItem?.id ?? "new-pricing-rule"}
             item={editingItem}
+            resources={resources.map((resource) => ({ id: resource.id, name: resource.name, sportTypes: resource.sportTypes as never }))}
             rateUnitLabel={editingRateUnitLabel}
-            onClose={() => setEditingItem(null)}
-            onSave={(payload) =>
-              "dayType" in payload
-                ? saveItem(editingItem, payload)
-                : Promise.resolve()
-            }
+            onClose={() => { setFormOpen(false); setEditingItem(null); }}
+            onSave={(payload) => saveItem(editingItem, payload as PricingUpdate)}
           />
         )}
         <DeleteModal

@@ -1,17 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import * as Dialog from "@radix-ui/react-dialog";
-import {
-	BadgePercent,
-	ChevronLeft,
-	ChevronRight,
-	X,
-	ZoomIn,
-	ZoomOut,
-} from "lucide-react";
+import { BadgePercent, ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 import { getMediaUrl } from "../../dashboard/v2/media/mediaService";
 import SectionStatus from "../../../components/common/SectionStatus";
 import { getPublicPromos, type PublicPromo } from "../../../services/publicPromoService";
+import { InstagramLogo } from "../../../components/common/SocialIcons";
+
+const AUTOPLAY_MS = 4500;
+const SWIPE_THRESHOLD = 40;
+const DEFAULT_RATIO = 0.72; // dipakai sebelum gambar selesai dimuat
+const PEEK_PX = 70; // bagian kartu samping yang mengintip
+
+// Lebar kartu mengikuti rasio asli gambar, dibatasi tinggi panggung (--h) dan lebar layar
+const cardWidth = (ratio: number) => `min(calc(var(--h) * ${ratio}), calc(100vw - 40px), 760px)`;
 
 export default function PromoBanner() {
 	const { t } = useTranslation();
@@ -19,21 +21,17 @@ export default function PromoBanner() {
 	const [isLoading, setIsLoading] = useState(true);
 	const [loadFailed, setLoadFailed] = useState(false);
 	const [promoIndex, setPromoIndex] = useState(0);
-	const [previousPromoIndex, setPreviousPromoIndex] = useState<number | null>(null);
-	const [preloadPromoIndex, setPreloadPromoIndex] = useState<number | null>(null);
-	const [isPromoHovered, setIsPromoHovered] = useState(false);
-	const [promoTouchStartX, setPromoTouchStartX] = useState<number | null>(null);
+	const [isPaused, setIsPaused] = useState(false);
+	const [touchStartX, setTouchStartX] = useState<number | null>(null);
 	const [selectedPromo, setSelectedPromo] = useState<PublicPromo | null>(null);
 	const [zoom, setZoom] = useState(1);
-	const nextPromoIndex = promos.length ? (promoIndex + 1) % promos.length : 0;
-	const openPromoDetails = (promo: PublicPromo) => {
-		setSelectedPromo(promo);
-		setZoom(1);
-	};
-	const closePromoDetails = () => {
-		setSelectedPromo(null);
-		setZoom(1);
-	};
+	// Rasio (lebar/tinggi) asli tiap gambar
+	const [ratios, setRatios] = useState<Record<string, number>>({});
+
+	const total = promos.length;
+	const activePromo = promos[promoIndex];
+	// Autoplay berhenti saat disorot, disentuh, atau saat detail gambar terbuka
+	const isAutoplaying = total > 1 && !isPaused && selectedPromo === null;
 
 	useEffect(() => {
 		const controller = new AbortController();
@@ -48,237 +46,274 @@ export default function PromoBanner() {
 		return () => controller.abort();
 	}, []);
 
-	const selectPromo = (index: number) => {
-		if (index === promoIndex) return;
-		setPreviousPromoIndex(promoIndex);
-		setPromoIndex(index);
-		setPreloadPromoIndex(null);
+	const goPrev = () => setPromoIndex((i) => (i - 1 + total) % total);
+	const goNext = () => setPromoIndex((i) => (i + 1) % total);
+
+	const openDetails = (promo: PublicPromo) => {
+		setSelectedPromo(promo);
+		setZoom(1);
 	};
-	const goPrev = () => selectPromo((promoIndex - 1 + promos.length) % promos.length);
-	const goNext = () => selectPromo(nextPromoIndex);
 
-	useEffect(() => {
-		if (isPromoHovered || promos.length <= 1) return;
-		const nextIndex = (promoIndex + 1) % promos.length;
-		const preloadTimer = window.setTimeout(() => setPreloadPromoIndex(nextIndex), 3800);
-		const advanceTimer = window.setTimeout(() => {
-			setPreviousPromoIndex(promoIndex);
-			setPromoIndex(nextIndex);
-			setPreloadPromoIndex(null);
-		}, 4500);
-		return () => {
-			window.clearTimeout(preloadTimer);
-			window.clearTimeout(advanceTimer);
-		};
-	}, [isPromoHovered, promoIndex, promos.length]);
+	// Posisi kartu relatif terhadap kartu aktif
+	const getPosition = (index: number) => {
+		if (index === promoIndex) return "active";
+		if (index === (promoIndex - 1 + total) % total) return "prev";
+		if (index === (promoIndex + 1) % total) return "next";
+		return "hidden";
+	};
 
-	useEffect(() => {
-		if (previousPromoIndex === null) return;
-		const timer = window.setTimeout(() => setPreviousPromoIndex(null), 700);
-		return () => window.clearTimeout(timer);
-	}, [promoIndex, previousPromoIndex]);
+	const positionClass = {
+		active: "z-30 opacity-100",
+		prev: "z-20 opacity-100 brightness-75",
+		next: "z-20 opacity-100 brightness-75",
+		hidden: "pointer-events-none z-10 opacity-0",
+	};
 
-	if (!isLoading && (loadFailed || promos.length === 0)) {
-		return (
-			<section className="home-promo-empty bg-obc-ivory py-4 sm:py-5 md:px-6 md:py-6" aria-label="Promo OBC">
-				<div className="mx-auto w-[calc(100%-32px)] max-w-311.5 sm:w-[calc(100%-40px)]">
-					<div className="mb-4 md:mb-5 md:px-1">
-						<p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-obc-green sm:text-[11px]">
-							<BadgePercent size={14} />
-							Penawaran OBC
-						</p>
-						<h2 className="font-heading text-xl font-bold leading-tight text-obc-charcoal sm:text-2xl md:text-3xl">
-							{t("promoBanner.title")}
-						</h2>
-					</div>
+	const activeWidth = cardWidth((activePromo && ratios[activePromo.id]) || DEFAULT_RATIO);
+
+	// Kartu samping selalu mengintip di tepi kartu aktif, berapa pun ukurannya
+	const getTransform = (position: keyof typeof positionClass, width: string) => {
+		// Urutan fungsi transform disamakan agar peralihannya mulus
+		if (position === "active") return "translateX(0) scale(1) rotate(0deg)";
+		if (position === "hidden") return "translateX(0) scale(0.7) rotate(0deg)";
+		const offset = `calc(${activeWidth} / 2 - ${width} * 0.425 + ${PEEK_PX}px)`;
+		return position === "prev"
+			? `translateX(calc(-1 * ${offset})) scale(0.85) rotate(-3deg)`
+			: `translateX(${offset}) scale(0.85) rotate(3deg)`;
+	};
+
+	const header = (
+		<div className="mb-6 text-center md:mb-8">
+			<p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-obc-green/20 bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-obc-green shadow-sm sm:text-[11px]">
+				<BadgePercent size={14} aria-hidden="true" />
+				{t("promoBanner.eyebrow", "Penawaran OBC")}
+			</p>
+			<h2 className="mx-auto max-w-4xl font-heading text-2xl font-bold leading-[1.12] text-obc-green sm:text-3xl md:text-[40px]">
+				{t("promoBanner.title")}
+			</h2>
+		</div>
+	);
+
+	const isEmpty = !isLoading && (loadFailed || total === 0);
+
+	return (
+		<section
+			className="overflow-hidden bg-linear-to-b from-[#F7FAF2] to-[#EAF3DF] py-8 sm:py-10 md:px-6 md:py-14"
+			aria-label="Promo OBC"
+		>
+			<style>{`@keyframes promo-progress { from { width: 0 } to { width: 100% } }`}</style>
+
+			<div className="mx-auto w-[calc(100%-32px)] max-w-311.5 sm:w-[calc(100%-40px)]">
+				{header}
+
+				{isLoading ? (
+					<div className="mx-auto h-[340px] w-[238px] animate-pulse rounded-2xl bg-[#dfe8d5] sm:h-[390px] sm:w-[280px] md:h-[440px] md:w-[320px]" />
+				) : isEmpty ? (
 					<SectionStatus
 						icon={<BadgePercent size={18} aria-hidden="true" />}
 						role={loadFailed ? "alert" : "status"}
 						title={t(loadFailed ? "promoBanner.loadErrorTitle" : "promoBanner.emptyTitle")}
 						description={t(loadFailed ? "promoBanner.loadErrorDescription" : "promoBanner.emptyDescription")}
 					/>
-				</div>
-			</section>
-		);
-	}
-
-	return (
-		<section className="bg-obc-ivory py-7 sm:py-9 md:px-6 md:py-12" aria-label="Promo OBC">
-			<div className="mx-auto w-[calc(100%-32px)] max-w-311.5 sm:w-[calc(100%-40px)]">
-				<div className="mb-4 flex items-end justify-between gap-4 md:mb-5 md:px-1">
-					<div>
-						<p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-obc-green sm:text-[11px]">
-							<BadgePercent size={14} />
-							Penawaran OBC
-						</p>
-						<h2 className="font-heading text-xl font-bold leading-tight text-obc-charcoal sm:text-2xl md:text-3xl">
-							{t("promoBanner.title")}
-						</h2>
-					</div>
-					{promos.length > 1 && !isLoading && (
-						<div className="hidden gap-2 sm:flex">
-							<CarouselButton label="Promo sebelumnya" onClick={goPrev}>
-								<ChevronLeft size={18} />
-							</CarouselButton>
-							<CarouselButton label="Promo berikutnya" onClick={goNext}>
-								<ChevronRight size={18} />
-							</CarouselButton>
-						</div>
-					)}
-				</div>
-
-				{isLoading ? (
-					<div className="aspect-[1.35/1] animate-pulse rounded-2xl bg-[#e8ede3] sm:aspect-2/1 lg:aspect-1200/460" />
 				) : (
-					<>
+					<div className="mx-auto flex w-full max-w-5xl flex-col items-center">
 						<div
-							className="group relative aspect-[1.35/1] w-full overflow-hidden rounded-2xl bg-[#163321] shadow-[0_16px_38px_rgba(27,52,32,0.2)] sm:aspect-2/1 sm:rounded-[22px] lg:aspect-1200/460"
-							onMouseEnter={() => {
-								setIsPromoHovered(true);
-								setPreloadPromoIndex(null);
+							className="relative h-(--h) w-full [--h:340px] sm:[--h:390px] md:[--h:440px]"
+							// Jeda hanya saat mouse di atas gambar; tombol next/prev tidak ikut menjeda
+							onPointerOver={(e) => {
+								if (e.pointerType === "mouse") setIsPaused((e.target as HTMLElement).closest("[data-card]") !== null);
 							}}
-							onMouseLeave={() => setIsPromoHovered(false)}
-							onTouchStart={(event) => {
-								setPromoTouchStartX(event.touches[0].clientX);
-								setIsPromoHovered(true);
-								setPreloadPromoIndex(null);
+							onPointerLeave={(e) => e.pointerType === "mouse" && setIsPaused(false)}
+							onKeyDown={(e) => {
+								if (total <= 1) return;
+								if (e.key === "ArrowLeft") goPrev();
+								if (e.key === "ArrowRight") goNext();
 							}}
-							onTouchEnd={(event) => {
-								if (promoTouchStartX !== null) {
-									const difference = promoTouchStartX - event.changedTouches[0].clientX;
-									if (Math.abs(difference) > 40) {
-										if (difference > 0) goNext();
+							onTouchStart={(e) => {
+								setTouchStartX(e.touches[0].clientX);
+								setIsPaused(true);
+							}}
+							onTouchEnd={(e) => {
+								if (touchStartX !== null && total > 1) {
+									const diff = touchStartX - e.changedTouches[0].clientX;
+									if (Math.abs(diff) > SWIPE_THRESHOLD) {
+										if (diff > 0) goNext();
 										else goPrev();
 									}
-									setPromoTouchStartX(null);
 								}
-								setIsPromoHovered(false);
+								setTouchStartX(null);
+								setIsPaused(false);
+							}}
+							onTouchCancel={() => {
+								setTouchStartX(null);
+								setIsPaused(false);
 							}}
 						>
-							<div
-								className="flex h-full transition-transform duration-700 ease-in-out"
-								style={{
-									width: `${promos.length * 100}%`,
-									transform: `translateX(-${(promoIndex * 100) / promos.length}%)`,
-								}}
-							>
-								{promos.map((promo, index) => {
-									const shouldRender = index === promoIndex || index === previousPromoIndex || index === preloadPromoIndex;
-									return (
-										<div
-											key={promo.id}
-											role="button"
-											tabIndex={index === promoIndex ? 0 : -1}
-											aria-label={`Lihat detail gambar promo ${promo.name}`}
-											title="Klik untuk melihat detail gambar"
-											onClick={() => openPromoDetails(promo)}
-											onKeyDown={(event) => {
-												if (event.key === "Enter" || event.key === " ") {
-													event.preventDefault();
-													openPromoDetails(promo);
-												}
-											}}
-											className="relative h-full shrink-0 cursor-zoom-in overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#d9f99d]"
-											style={{ width: `${100 / promos.length}%` }}
+							{promos.map((promo, index) => {
+								const position = getPosition(index);
+								const isActive = position === "active";
+								const ratio = ratios[promo.id] || DEFAULT_RATIO;
+								const width = cardWidth(ratio);
+
+								return (
+									<button
+										key={promo.id}
+										type="button"
+										tabIndex={isActive ? 0 : -1}
+										aria-hidden={position === "hidden"}
+										aria-label={isActive ? `Lihat detail promo ${promo.name}` : `Tampilkan promo ${promo.name}`}
+										// Kartu samping digeser ke tengah dulu, kartu aktif membuka detail
+										onClick={() => (isActive ? openDetails(promo) : setPromoIndex(index))}
+										style={{ transform: getTransform(position, width) }}
+										className={`group pointer-events-none absolute inset-0 flex items-center justify-center outline-none transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${positionClass[position]}`}
+									>
+										{/* Bingkai sesuai rasio gambar; ukurannya tidak ikut dianimasikan */}
+										<span
+											data-card
+											style={{ width, height: `calc(${width} / ${ratio})` }}
+											className={`relative block overflow-hidden rounded-2xl bg-white ring-4 ring-white shadow-[0_20px_45px_rgba(31,51,32,0.22)] group-focus-visible:ring-[#CDF178] ${position === "hidden" ? "" : "pointer-events-auto"} ${isActive ? "cursor-zoom-in" : "cursor-pointer"}`}
 										>
-											<div className="absolute inset-0 bg-[linear-gradient(120deg,#173322_0%,#355b31_58%,#73803a_100%)]" />
-											{shouldRender && promo.bannerUrl && (
-												<img src={getMediaUrl(promo.bannerUrl)} alt="" loading={index === promoIndex || index === preloadPromoIndex ? "eager" : "lazy"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none" }} className="absolute inset-0 h-full w-full object-cover object-center" />
+											{/* Semua gambar dimuat sejak awal agar tidak muncul mendadak saat bergeser */}
+											{promo.bannerUrl && (
+												<img
+													src={getMediaUrl(promo.bannerUrl)}
+													alt=""
+													decoding="async"
+													onLoad={(e) => {
+														const { naturalWidth, naturalHeight } = e.currentTarget;
+														if (naturalHeight) setRatios((prev) => ({ ...prev, [promo.id]: naturalWidth / naturalHeight }));
+													}}
+													onError={(e) => {
+														e.currentTarget.style.display = "none";
+													}}
+													className="h-full w-full object-contain"
+												/>
 											)}
-											<div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(13,31,20,0.94)_0%,rgba(17,39,23,0.8)_48%,rgba(16,35,22,0.2)_100%)]" />
-											{shouldRender && (
-											<div className="relative z-10 flex h-full flex-col justify-center px-5 py-5 text-white sm:px-8 sm:py-7 md:px-11 md:py-9">
-												<div className="max-w-[72%] sm:max-w-[66%]">
-													<div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/20 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-[#d9f99d] backdrop-blur-sm sm:text-[10px]">
-														<BadgePercent size={12} /> Promo aktif
-													</div>
-													<h3 className="mt-2 line-clamp-2 font-heading text-lg font-bold leading-tight sm:mt-3 sm:text-2xl md:text-4xl">{promo.name}</h3>
-												</div>
-											</div>
-										)}
-									</div>
-									);
-								})}
-							</div>
-				<Dialog.Root
-					open={selectedPromo !== null}
-					onOpenChange={(open) => {
-						if (!open) closePromoDetails();
-					}}
-				>
-					<Dialog.Portal>
-						<Dialog.Overlay className="fixed inset-0 z-100 bg-[#0d1711]/85 backdrop-blur-sm" />
-						<Dialog.Content
-							className="fixed inset-0 z-101 flex items-center justify-center overflow-auto p-3 focus:outline-none sm:p-6"
-							onPointerDown={(event) => {
-								if (event.target === event.currentTarget) closePromoDetails();
-							}}
-						>
-							<Dialog.Title className="sr-only">
-								Gambar promo {selectedPromo?.name ?? ""}
-							</Dialog.Title>
-							<Dialog.Description className="sr-only">
-								Gunakan tombol zoom untuk memperbesar atau memperkecil gambar.
-							</Dialog.Description>
-							{selectedPromo?.bannerUrl && (
-								<img
-									src={getMediaUrl(selectedPromo.bannerUrl)}
-									alt={selectedPromo.name}
-									style={{ transform: `scale(${zoom})` }}
-									className="max-h-[calc(100dvh-140px)] max-w-[calc(100vw-24px)] select-none object-contain transition-transform duration-200 sm:max-w-[calc(100vw-48px)]"
-									draggable={false}
-								/>
-							)}
-							<Dialog.Close asChild>
-								<button
-									type="button"
-									aria-label="Tutup gambar"
-									title="Tutup"
-									onClick={closePromoDetails}
-									className="absolute right-4 top-4 grid size-10 place-items-center rounded-full border border-white/20 bg-[#111c15]/75 text-white shadow-lg backdrop-blur transition hover:bg-[#111c15] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9f99d]"
-								>
-									<X size={18} />
-								</button>
-							</Dialog.Close>
-							<div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
-								<ZoomButton
-									label="Perkecil gambar"
-									disabled={zoom <= 1}
-									onClick={() => setZoom((value) => Math.max(1, value - 0.25))}
-								>
-									<ZoomOut size={17} />
-								</ZoomButton>
-								<ZoomButton
-									label="Perbesar gambar"
-									disabled={zoom >= 3}
-									onClick={() => setZoom((value) => Math.min(3, value + 0.25))}
-								>
-									<ZoomIn size={17} />
-								</ZoomButton>
-							</div>
-						</Dialog.Content>
-					</Dialog.Portal>
-				</Dialog.Root>
-							{promos.length > 1 && (
-								<div className="absolute inset-x-0 bottom-0 z-20 flex justify-center gap-1.5 pb-2.5 sm:pb-3">
-									{promos.map((promo, index) => <button key={promo.id} type="button" aria-label={`Tampilkan promo ${index + 1}`} aria-current={index === promoIndex ? "true" : undefined} onClick={() => selectPromo(index)} className={`h-1.5 rounded-full transition-all duration-300 ${index === promoIndex ? "w-7 bg-[#d9f99d]" : "w-1.5 bg-white/55 hover:bg-white"}`} />)}
-								</div>
+											{isActive && (
+												<span className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-[#111c15]/70 text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+													<ZoomIn size={17} aria-hidden="true" />
+												</span>
+											)}
+										</span>
+									</button>
+								);
+							})}
+
+							{total > 1 && (
+								<>
+									<CarouselButton label={t("promoBanner.previous", "Promo sebelumnya")} onClick={goPrev} className="left-0">
+										<ChevronLeft size={20} />
+									</CarouselButton>
+									<CarouselButton label={t("promoBanner.next", "Promo berikutnya")} onClick={goNext} className="right-0">
+										<ChevronRight size={20} />
+									</CarouselButton>
+								</>
 							)}
 						</div>
-					</>
+
+						<p className="mt-5 line-clamp-1 text-center font-heading text-base font-bold text-obc-charcoal sm:text-lg">
+							{activePromo?.name}
+						</p>
+
+						{total > 1 && (
+							<div className="mt-3 flex justify-center gap-2">
+								{promos.map((promo, index) => (
+									<button
+										key={promo.id}
+										type="button"
+										aria-label={`Tampilkan promo ${index + 1}`}
+										aria-current={index === promoIndex ? "true" : undefined}
+										onClick={() => setPromoIndex(index)}
+										className={`h-2 overflow-hidden rounded-full bg-[#BFD8B7] transition-all duration-300 ${index === promoIndex ? "w-10" : "w-2 hover:bg-obc-green"}`}
+									>
+										{/* Indikator waktu menuju promo berikutnya */}
+										{index === promoIndex && (
+											<span
+												key={promoIndex} // animasi selalu mulai dari nol tiap ganti promo
+												className="block h-full w-full bg-obc-green"
+												style={{
+													animation: `promo-progress ${AUTOPLAY_MS}ms linear forwards`,
+													// Saat dijeda, isi bar berhenti di tempat lalu lanjut lagi
+													animationPlayState: isAutoplaying ? "running" : "paused",
+												}}
+												onAnimationEnd={goNext}
+											/>
+										)}
+									</button>
+								))}
+							</div>
+						)}
+
+						<a
+							href="https://instagram.com/obcgroup.bdg"
+							target="_blank"
+							rel="noreferrer"
+							// Tanda "!" mencegah warna teks tertimpa CSS global untuk tag <a>
+							className="group mt-6 inline-flex items-center gap-3 rounded-full border border-obc-green/15 bg-white py-1.5 pl-1.5 pr-5 text-[13px] font-bold text-obc-green! shadow-[0_8px_20px_rgba(31,51,32,0.12)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_26px_rgba(31,51,32,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obc-green"
+						>
+							<span className="grid size-9 place-items-center rounded-full bg-linear-to-tr from-[#FEDA75] via-[#D62976] to-[#4F5BD5] text-white">
+								<InstagramLogo className="size-4.5" />
+							</span>
+							{t("promoBanner.instagram", "Lihat Instagram OBC")}
+							<ChevronRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
+						</a>
+					</div>
 				)}
 			</div>
+
+			<Dialog.Root open={selectedPromo !== null} onOpenChange={(open) => !open && setSelectedPromo(null)}>
+				<Dialog.Portal>
+					<Dialog.Overlay className="fixed inset-0 z-100 bg-[#0d1711]/85 backdrop-blur-sm" />
+					<Dialog.Content
+						className="fixed inset-0 z-101 flex items-center justify-center overflow-auto p-3 focus:outline-none sm:p-6"
+						onPointerDown={(e) => {
+							if (e.target === e.currentTarget) setSelectedPromo(null);
+						}}
+					>
+						<Dialog.Title className="sr-only">Gambar promo {selectedPromo?.name ?? ""}</Dialog.Title>
+						<Dialog.Description className="sr-only">
+							Gunakan tombol zoom untuk memperbesar atau memperkecil gambar.
+						</Dialog.Description>
+						{selectedPromo?.bannerUrl && (
+							<img
+								src={getMediaUrl(selectedPromo.bannerUrl)}
+								alt={selectedPromo.name}
+								style={{ transform: `scale(${zoom})` }}
+								className="max-h-[calc(100dvh-140px)] max-w-[calc(100vw-24px)] select-none rounded-lg object-contain transition-transform duration-200 sm:max-w-[calc(100vw-48px)]"
+								draggable={false}
+							/>
+						)}
+						<Dialog.Close
+							aria-label="Tutup gambar"
+							className="fixed right-4 top-4 grid size-10 place-items-center rounded-full border border-white/20 bg-[#111c15]/75 text-white shadow-lg backdrop-blur hover:bg-[#111c15] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9f99d]"
+						>
+							<X size={18} />
+						</Dialog.Close>
+						<div className="fixed bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#111c15]/75 p-1.5 text-white backdrop-blur">
+							<ZoomButton label="Perkecil gambar" disabled={zoom <= 1} onClick={() => setZoom((v) => Math.max(1, v - 0.25))}>
+								<ZoomOut size={17} />
+							</ZoomButton>
+							<span className="w-12 text-center text-xs font-bold">{Math.round(zoom * 100)}%</span>
+							<ZoomButton label="Perbesar gambar" disabled={zoom >= 3} onClick={() => setZoom((v) => Math.min(3, v + 0.25))}>
+								<ZoomIn size={17} />
+							</ZoomButton>
+						</div>
+					</Dialog.Content>
+				</Dialog.Portal>
+			</Dialog.Root>
 		</section>
 	);
 }
 
 function CarouselButton({
 	label,
+	className,
 	children,
 	onClick,
 }: {
 	label: string;
-	children: React.ReactNode;
+	className: string;
+	children: ReactNode;
 	onClick: () => void;
 }) {
 	return (
@@ -287,7 +322,7 @@ function CarouselButton({
 			aria-label={label}
 			title={label}
 			onClick={onClick}
-			className="grid size-9 shrink-0 place-items-center rounded-full border border-obc-border bg-white text-obc-green shadow-sm transition hover:border-obc-green hover:bg-[#F3F8E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obc-green sm:size-10"
+			className={`absolute top-1/2 z-40 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-obc-border bg-white text-obc-green shadow-md transition hover:bg-obc-green hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obc-green sm:grid ${className}`}
 		>
 			{children}
 		</button>
@@ -303,7 +338,7 @@ function ZoomButton({
 	label: string;
 	disabled: boolean;
 	onClick: () => void;
-	children: React.ReactNode;
+	children: ReactNode;
 }) {
 	return (
 		<button
@@ -312,7 +347,7 @@ function ZoomButton({
 			title={label}
 			disabled={disabled}
 			onClick={onClick}
-			className="grid size-10 place-items-center rounded-lg border border-white/25 bg-[#111c15]/75 text-white shadow-lg backdrop-blur transition hover:bg-[#111c15] disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9f99d]"
+			className="grid size-9 place-items-center rounded-full hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9f99d]"
 		>
 			{children}
 		</button>

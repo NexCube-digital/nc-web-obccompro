@@ -6,14 +6,13 @@ import {
   CalendarDays,
   CircleDollarSign,
   Clock3,
-  MapPin,
   Pencil,
   Package,
   Search,
   Trash2,
 } from "lucide-react";
 import ThemedSelect from "../../components/common/ThemedSelect";
-import type { ActiveStatus, MembershipPackage, SportType } from "../../services/sport/SportService";
+import type { ActiveStatus, MembershipPackage, MembershipSchedule, SportType } from "../../services/sport/SportService";
 
 type Props = {
   packages: MembershipPackage[];
@@ -21,6 +20,9 @@ type Props = {
   onStatusChange: (item: MembershipPackage, status: ActiveStatus) => void;
   onEdit: (item: MembershipPackage) => void;
   onDelete: (item: MembershipPackage) => void;
+  selectionOnly?: boolean;
+  onSelect?: (item: MembershipPackage) => void;
+  selectedPackage?: MembershipPackage | null;
 };
 
 const packageStatuses: ActiveStatus[] = ["active", "inactive"];
@@ -33,20 +35,18 @@ const statusClasses: Record<ActiveStatus, string> = {
   inactive: "!bg-[#F1EFE8] !text-obc-muted",
 };
 
-type CategoryKey = "weekend-equipped" | "weekend-no-equipment" | "weekday-equipped" | "weekday-no-equipment" | "uncategorized";
+type CategoryKey = "with-equipment" | "without-equipment" | "bundling-mizone" | "uncategorized";
 
-const categories: { key: Exclude<CategoryKey, "uncategorized">; label: string; detail: string }[] = [
-  { key: "weekend-equipped", label: "Weekend", detail: "Dengan alat" },
-  { key: "weekend-no-equipment", label: "Weekend", detail: "Tanpa alat" },
-  { key: "weekday-equipped", label: "Weekday", detail: "Dengan alat" },
-  { key: "weekday-no-equipment", label: "Weekday", detail: "Tanpa alat" },
+const categories: { key: Exclude<CategoryKey, "uncategorized">; label: string }[] = [
+  { key: "with-equipment", label: "Dengan alat" },
+  { key: "without-equipment", label: "Tanpa alat" },
+  { key: "bundling-mizone", label: "Bundling Mizone" },
 ];
 
 function getCategory(item: MembershipPackage): CategoryKey {
-  if (item.dayOption === "weekend" && item.equipmentOption === "with_equipment") return "weekend-equipped";
-  if (item.dayOption === "weekend" && item.equipmentOption === "without_equipment") return "weekend-no-equipment";
-  if (item.dayOption === "weekday" && item.equipmentOption === "with_equipment") return "weekday-equipped";
-  if (item.dayOption === "weekday" && item.equipmentOption === "without_equipment") return "weekday-no-equipment";
+  if (item.equipmentOption === "with_equipment") return "with-equipment";
+  if (item.equipmentOption === "without_equipment") return "without-equipment";
+  if (item.equipmentOption === "bundling_mizone") return "bundling-mizone";
   return "uncategorized";
 }
 
@@ -54,9 +54,9 @@ function getDisplayName(item: MembershipPackage) {
   const parts = [item.name];
   if (item.dayOption === "weekday") parts.push("Weekday");
   if (item.dayOption === "weekend") parts.push("Weekend");
-  if (item.equipmentOption === "with_equipment") parts.push("Dengan Peralatan");
-  if (item.equipmentOption === "without_equipment") parts.push("Tanpa Peralatan");
-  if (item.startTime && item.endTime) parts.push(`${item.startTime}-${item.endTime}`);
+  if (item.equipmentOption === "with_equipment") parts.push("Dengan Alat");
+  if (item.equipmentOption === "without_equipment") parts.push("Tanpa Alat");
+  if (item.equipmentOption === "bundling_mizone") parts.push("Bundling Mizone");
   return parts.join(" ");
 }
 
@@ -66,6 +66,9 @@ export default function MembershipTable({
   onStatusChange,
   onEdit,
   onDelete,
+  selectionOnly = false,
+  onSelect,
+  selectedPackage = null,
 }: Props) {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -80,6 +83,7 @@ export default function MembershipTable({
         [
           item.name,
           item.nameEn,
+          ...(item.sportTypes ?? []),
           item.description,
           item.descriptionEn,
           item.sportType,
@@ -100,26 +104,34 @@ export default function MembershipTable({
     selectedSport === "all"
       ? visiblePackages
       : selectedSport === "all_sports"
-        ? visiblePackages.filter((item) => item.sportType === null)
-        : visiblePackages.filter((item) => item.sportType === selectedSport),
+        ? visiblePackages.filter((item) => !item.sportTypes?.length && item.sportType === null)
+        : visiblePackages.filter((item) =>
+            item.sportTypes?.includes(selectedSport) ||
+            (!item.sportTypes?.length && item.sportType === selectedSport)),
   [visiblePackages, selectedSport]);
   const sportCounts = useMemo(() => {
     const counts: Partial<Record<SportType, number>> = {};
     visiblePackages.forEach((item) => {
-      if (item.sportType) counts[item.sportType] = (counts[item.sportType] ?? 0) + 1;
+      const selectedSports = item.sportTypes?.length
+        ? item.sportTypes
+        : item.sportType
+          ? [item.sportType]
+          : [];
+      selectedSports.forEach((sport) => {
+        counts[sport] = (counts[sport] ?? 0) + 1;
+      });
     });
     return counts;
   }, [visiblePackages]);
   const categoryCounts = useMemo(() => {
     const counts: Record<CategoryKey, number> = {
-      "weekend-equipped": 0,
-      "weekend-no-equipment": 0,
-      "weekday-equipped": 0,
-      "weekday-no-equipment": 0,
+      "with-equipment": 0,
+      "without-equipment": 0,
+      "bundling-mizone": 0,
       uncategorized: 0,
     };
     sportPackages.forEach((item) => {
-      counts[getCategory(item)] += 1;
+      counts[getCategory(item)] += item.schedules?.length || 1;
     });
     return counts;
   }, [sportPackages]);
@@ -128,6 +140,17 @@ export default function MembershipTable({
     "uncategorized";
   const categoryPackages = sportPackages.filter(
     (item) => getCategory(item) === activeCategory,
+  );
+  const scheduleCards = categoryPackages.reduce<Array<{ item: MembershipPackage; schedule: MembershipSchedule | null }>>(
+    (cards, item) => {
+      if (item.schedules?.length) {
+        cards.push(...item.schedules.map((schedule) => ({ item, schedule })));
+      } else {
+        cards.push({ item, schedule: null });
+      }
+      return cards;
+    },
+    [],
   );
 
   return (
@@ -138,7 +161,7 @@ export default function MembershipTable({
             Daftar paket membership
           </h2>
           <p className="mt-0.5 text-[11px] text-obc-muted">
-            {categoryPackages.length} paket dalam kategori ini
+            {scheduleCards.length} jadwal dalam kategori ini
             {debouncedSearch.trim() ? ` · ${visiblePackages.length} hasil pencarian` : ""}
           </p>
         </div>
@@ -159,7 +182,7 @@ export default function MembershipTable({
       </header>
       <div className="border-b border-obc-border bg-white px-4 py-4 sm:px-5">
         <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Kategori olahraga">
-          {(["all", ...(visiblePackages.some((item) => item.sportType === null) ? ["all_sports"] : []), ...Array.from(new Set(visiblePackages.map((item) => item.sportType).filter((sport): sport is SportType => Boolean(sport))))] as (SportType | "all" | "all_sports")[]).map((sport) => (
+          {(["all", ...(visiblePackages.some((item) => !item.sportTypes?.length && item.sportType === null) ? ["all_sports"] : []), ...Array.from(new Set(visiblePackages.flatMap((item) => item.sportTypes?.length ? item.sportTypes : item.sportType ? [item.sportType] : [])))] as (SportType | "all" | "all_sports")[]).map((sport) => (
             <button
               key={sport}
               type="button"
@@ -168,12 +191,12 @@ export default function MembershipTable({
               onClick={() => setSelectedSport(sport)}
               className={`h-8 shrink-0 rounded-full border px-3 text-[10px] font-semibold ${selectedSport === sport ? "border-obc-green bg-[#F3F8E8] text-obc-green" : "border-obc-border bg-white text-obc-muted hover:text-obc-charcoal"}`}
             >
-              {sport === "all" ? `Semua olahraga (${visiblePackages.length})` : sport === "all_sports" ? `Cakupan semua (${visiblePackages.filter((item) => item.sportType === null).length})` : `${sport.replaceAll("_", " ")} (${sportCounts[sport] ?? 0})`}
+              {sport === "all" ? `Semua olahraga (${visiblePackages.length})` : sport === "all_sports" ? `Cakupan semua (${visiblePackages.filter((item) => !item.sportTypes?.length && item.sportType === null).length})` : `${sport.replaceAll("_", " ")} (${sportCounts[sport] ?? 0})`}
             </button>
           ))}
         </div>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="tablist" aria-label="Kategori membership">
-          {categories.map(({ key, label, detail }) => (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="tablist" aria-label="Kategori membership">
+          {categories.map(({ key, label }) => (
             <button
               key={key}
               type="button"
@@ -188,7 +211,6 @@ export default function MembershipTable({
             >
               <span>
                 <span className="block text-[12px] font-semibold">{label}</span>
-                <span className="mt-0.5 block text-[10px]">{detail}</span>
               </span>
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-[11px] font-bold text-obc-charcoal">
                 {categoryCounts[key]}
@@ -220,10 +242,14 @@ export default function MembershipTable({
               Memuat paket membership...
             </span>
           </div>
-        ) : categoryPackages.length ? (
+        ) : scheduleCards.length ? (
           <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-            {categoryPackages.map((item) => (
-              <article key={item.id} className="flex min-w-0 flex-col rounded-lg border border-obc-border bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+            {scheduleCards.map(({ item, schedule }, scheduleIndex) => {
+              const isSelected = selectedPackage?.id === item.id &&
+                selectedPackage.startTime === (schedule?.startTime ?? item.startTime) &&
+                selectedPackage.endTime === (schedule?.endTime ?? item.endTime);
+              return (
+              <article key={`${item.id}-${schedule?.startTime}-${schedule?.endTime}-${scheduleIndex}`} className={`flex min-w-0 flex-col rounded-lg border bg-white p-4 shadow-sm transition-shadow hover:shadow-md ${isSelected ? "border-obc-green ring-1 ring-obc-green" : "border-obc-border"}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#E7F5D0] text-obc-green">
@@ -234,27 +260,40 @@ export default function MembershipTable({
                       {item.nameEn && <p className="mt-0.5 truncate text-[10px] text-obc-muted" title={item.nameEn}>{item.nameEn}</p>}
                     </div>
                   </div>
-                  <ThemedSelect
-                    label={`Status paket ${item.name}`}
-                    value={item.status}
-                    options={packageStatuses.map((status) => ({
-                      value: status,
-                      label: statusLabels[status],
-                    }))}
-                    onValueChange={(value) => onStatusChange(item, value as ActiveStatus)}
-                    className={`h-8 w-fit shrink-0 rounded-full border-0 px-2.5 py-1.5 text-[10px] font-bold ${statusClasses[item.status]}`}
-                  />
+                  {!selectionOnly && (
+                    <ThemedSelect
+                      label={`Status paket ${item.name}`}
+                      value={item.status}
+                      options={packageStatuses.map((status) => ({
+                        value: status,
+                        label: statusLabels[status],
+                      }))}
+                      onValueChange={(value) => onStatusChange(item, value as ActiveStatus)}
+                      className={`h-8 w-fit shrink-0 rounded-full border-0 px-2.5 py-1.5 text-[10px] font-bold ${statusClasses[item.status]}`}
+                    />
+                  )}
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-[#F1EFE8] px-2.5 py-1 text-[10px] font-semibold capitalize text-obc-charcoal">
-                    {item.sportType ? item.sportType.replaceAll("_", " ") : "Semua olahraga"}
-                  </span>
-                  <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] text-obc-muted">
-                    <MapPin size={12} className="shrink-0 text-obc-green" />
-                    <span className="truncate">{item.resource?.name || "Semua resource"}</span>
+                  <span className="flex flex-wrap gap-1">
+                    {(item.sportTypes?.length ? item.sportTypes : item.sportType ? [item.sportType] : []).map((sport) => (
+                      <span key={sport} className="rounded-md bg-[#F1EFE8] px-2.5 py-1 text-[10px] font-semibold capitalize text-obc-charcoal">
+                        {sport.replaceAll("_", " ")}
+                      </span>
+                    ))}
+                    {!item.sportTypes?.length && !item.sportType && (
+                      <span className="rounded-md bg-[#F1EFE8] px-2.5 py-1 text-[10px] font-semibold text-obc-charcoal">Semua olahraga</span>
+                    )}
                   </span>
                 </div>
                 {item.description && <p className="mt-3 line-clamp-2 text-[11px] leading-5 text-obc-muted">{item.description}</p>}
+                {(schedule || (item.startTime && item.endTime)) && (
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-obc-green">
+                    <Clock3 size={13} className="shrink-0" />
+                    <span>
+                      {schedule ? `${schedule.startTime}–${schedule.endTime}` : `${item.startTime}–${item.endTime}`}
+                    </span>
+                  </div>
+                )}
                 <div className="mt-4 grid grid-cols-2 gap-3 border-t border-obc-border pt-3">
                   <div className="flex items-center gap-2">
                     <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#F3F8E8] text-obc-green"><Clock3 size={15} /></span>
@@ -266,43 +305,84 @@ export default function MembershipTable({
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 font-heading text-[14px] font-bold text-obc-charcoal">
                       <CircleDollarSign size={15} className="shrink-0 text-obc-green" />
-                      {money(item.memberPrice)}
+                      {money(schedule?.memberPrice ?? item.memberPrice)}
                     </p>
                     <p className="mt-0.5 pl-5.25 text-[10px] text-obc-muted">
-                      <span className="line-through">{money(item.originalPrice)}</span>
-                      <span className="ml-1.5 rounded bg-[#F3F8E8] px-1.5 py-0.5 font-semibold text-obc-green">-{item.discountPercent}%</span>
+                      <span className="line-through">{money(schedule?.originalPrice ?? item.originalPrice)}</span>
+                      <span className="ml-1.5 rounded bg-[#F3F8E8] px-1.5 py-0.5 font-semibold text-obc-green">-{schedule?.discountPercent ?? item.discountPercent}%</span>
                     </p>
                   </div>
                 </div>
                 <div className="mt-4 flex justify-end gap-1 border-t border-obc-border pt-3">
                   <button
                     type="button"
-                    onClick={() => navigate("/admin/invoices", { state: { membershipInvoiceDraft: { package: item, sessions: Array.from({ length: item.totalSessions }, () => ({ bookingDate: "", startTime: "", endTime: "" })) } } })}
+                    onClick={() => {
+                      const selectedSchedule = schedule ?? (item.startTime && item.endTime
+                        ? {
+                            startTime: item.startTime,
+                            endTime: item.endTime,
+                            originalPrice: item.originalPrice,
+                            memberPrice: item.memberPrice,
+                            discountPercent: item.discountPercent,
+                          }
+                        : null);
+                      const selectedPackage = selectedSchedule
+                        ? {
+                            ...item,
+                            startTime: selectedSchedule.startTime,
+                            endTime: selectedSchedule.endTime,
+                            originalPrice: selectedSchedule.originalPrice,
+                            memberPrice: selectedSchedule.memberPrice,
+                            discountPercent: selectedSchedule.discountPercent,
+                          }
+                        : item;
+                      if (selectionOnly) {
+                        onSelect?.(selectedPackage);
+                        return;
+                      }
+                      navigate("/admin/invoices", {
+                        state: {
+                          membershipInvoiceDraft: {
+                            package: selectedPackage,
+                            sessions: Array.from({ length: item.totalSessions }, () => ({
+                              bookingDate: "",
+                              startTime: selectedSchedule?.startTime ?? "",
+                              endTime: selectedSchedule?.endTime ?? "",
+                            })),
+                          },
+                        },
+                      });
+                    }}
                     className="mr-auto inline-flex h-9 items-center justify-center rounded-lg bg-obc-green px-3 text-[11px] font-semibold text-white transition-colors hover:bg-obc-green-hover"
                   >
                     Pesan
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onEdit(item)}
-                    title="Ubah paket membership"
-                    aria-label={`Ubah paket ${item.name}`}
-                    className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CDF178]"
-                  >
-                    <Pencil size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(item)}
-                    title="Nonaktifkan paket membership"
-                    aria-label={`Nonaktifkan paket ${item.name}`}
-                    className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-red hover:bg-red-50 hover:text-obc-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  {!selectionOnly && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onEdit(item)}
+                        title="Ubah paket membership"
+                        aria-label={`Ubah paket ${item.name}`}
+                        className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CDF178]"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDelete(item)}
+                        title="Hapus paket membership"
+                        aria-label={`Hapus paket ${item.name}`}
+                        className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-red hover:bg-red-50 hover:text-obc-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </>
+                  )}
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div className="py-14 text-center">

@@ -289,7 +289,7 @@ function Footer() {
 				</div>
 
 				{/* Tombol kembali ke atas versi desktop (posisi asli, tidak diubah) */}
-				<div className="hidden lg:absolute lg:bottom-[105px] lg:right-12 lg:block">
+				<div className="hidden lg:absolute lg:bottom-[140px] lg:right-12 lg:block">
 					<button
 						type="button"
 						onClick={scrollToTop}
@@ -313,12 +313,7 @@ function Footer() {
 				</div>
 
 				{/* ===== Teks besar "OBC GROUP" (memudar ke bawah) ===== */}
-				{/* Disembunyikan di layar sangat pendek (tinggi ≤ 640px) karena hanya dekorasi */}
-				{/*
-				 * Mobile: ukuran mengikuti lebar & tinggi layar (maks 44px).
-				 * Tablet (md): ukuran mengikuti lebar layar (80-104px) supaya proporsional dengan footer yang lebar.
-				 * Desktop (lg): tidak berubah.
-				 */}
+				
 				<div className="mx-auto mb-[clamp(6px,1.6svh,18px)] mt-1 flex h-[1.22em] w-full max-w-[1246px] shrink-0 justify-center overflow-hidden text-[clamp(28px,min(9.5vw,6svh),44px)] md:mb-2 md:mt-4 md:text-[clamp(56px,10.5vw,104px)] lg:mb-0 lg:mt-[36px] lg:h-[110px] [@media(max-width:1023px)_and_(max-height:640px)]:hidden">
 					<span
 						aria-hidden="true"
@@ -332,8 +327,8 @@ function Footer() {
 				</div>
 
 				{/* ===== Bar bawah ===== */}
-				<div className="relative z-10 shrink-0 lg:border-t lg:border-white/10">
-					<div className="mx-auto flex w-full max-w-[1246px] flex-col items-center gap-1 px-4 pb-[clamp(6px,1.8svh,20px)] pt-1 text-center font-['Montserrat'] text-[12px] font-normal leading-4 tracking-[0px] text-white md:gap-1.5 md:px-6 md:pb-5 md:pt-2 md:text-[13px] lg:h-[70px] lg:min-h-[70px] lg:flex-row lg:justify-between lg:gap-4 lg:px-10 lg:py-5 lg:text-left lg:text-[14px] xl:px-12">
+				<div className="relative z-10 shrink-0 lg:mt-8 lg:border-t lg:border-white/10">
+					<div className="mx-auto flex w-full max-w-[1246px] flex-col items-center gap-1 px-4 pb-[clamp(6px,1.8svh,20px)] pt-1 text-center font-['Montserrat'] text-[12px] font-normal leading-4 tracking-[0px] text-white md:gap-1.5 md:px-6 md:pb-5 md:pt-2 md:text-[13px] lg:h-[56px] lg:min-h-[56px] lg:flex-row lg:justify-between lg:gap-4 lg:px-10 lg:py-3 lg:text-left lg:text-[14px] xl:px-12">
 						{/* Mobile/tablet: teks hak cipta diringkas jadi satu baris, tanpa pilihan bahasa */}
 						<p className="lg:hidden">© {new Date().getFullYear()} OBC Group. {t('footer.rights')}</p>
 						<p className="lg:hidden">
@@ -349,23 +344,12 @@ function Footer() {
 							{t('footer.developedBy')} <NexcubeLink />
 						</p>
 
-						{/* Bahasa + ikon sosial versi desktop; di mobile/tablet ikon sosial sudah ada di bagian atas */}
-						<div className="hidden items-center gap-6 lg:flex">
+						{/* Bahasa versi desktop */}
+						<div className="hidden items-center lg:flex">
 							<span className="flex items-center gap-2">
 								<Globe width={15.5} height={15.5} className="text-white" />
 								{i18n.language === 'en' ? t('footer.english') : t('footer.indonesian')}
 							</span>
-							<div className="flex items-center gap-5">
-								<a href={whatsappHref(socialLinks.whatsapp)} target="_blank" rel="noreferrer" aria-label="WhatsApp OBC Group" className="text-white transition-colors hover:text-[#CDF178]">
-								<WhatsAppSocialIcon className="h-5 w-5" />
-								</a>
-								<a href={socialLinks.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok OBC Group" className="text-white transition-colors hover:text-[#CDF178]">
-								<TikTokLogo className="size-5 bg-white text-black" />
-								</a>
-								<a href={socialLinks.instagram} target="_blank" rel="noreferrer" aria-label="Instagram OBC Group" className="text-white transition-colors hover:text-[#CDF178]">
-								<InstagramLogo className="h-5 w-5" />
-								</a>
-							</div>
 						</div>
 					</div>
 				</div>

@@ -4,14 +4,14 @@ import {
   Clock3,
   Timer,
 } from "lucide-react";
-import ThemedSelect from "../../components/common/ThemedSelect";
-import BookingCalendar from "../../sport/booking/BookingCalendar";
-import { sportOptions, type CourtResource } from "../../services/sport/courtService";
+import ThemedSelect from "../../../components/common/ThemedSelect";
+import BookingCalendar from "../../../sport/booking/BookingCalendar";
+import { sportOptions, type CourtResource } from "../../../services/sport/courtService";
 import type {
   AvailabilitySlot,
   InvoiceBookingDetails,
-} from "../../services/admin/invoiceService";
-import { toLocalDateKey as toDateKey } from "../../../../utils/formatters";
+} from "../../../services/admin/invoiceService";
+import { toLocalDateKey as toDateKey } from "../../../../../utils/formatters";
 
 type TimePeriod = {
   label: string;

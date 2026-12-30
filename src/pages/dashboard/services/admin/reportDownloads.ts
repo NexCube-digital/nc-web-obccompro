@@ -342,6 +342,6 @@ export async function downloadInvoiceReportPdf(report: ReportRecord, snapshot: I
 		item.issueDate,
 		item.dueDate,
 		item.status,
-		ripiah(item.amount),
+		rupiah(item.amount),
 	]));
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, CalendarRange, Package, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -64,7 +64,6 @@ export default function SportMembership() {
     null,
   );
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const closeDeleteModal = useCallback(() => setDeletingItem(null), []);
   const packagesQuery = useQuery({
     queryKey: ["sport-membership-packages", page, status],
     queryFn: () => sportService.getMembershipPackages({
@@ -163,18 +162,30 @@ export default function SportMembership() {
             <h1 className="font-heading text-[26px] font-bold text-obc-charcoal">
               Paket membership
             </h1>
-            <button
-              type="button"
-              onClick={() => { setEditingItem(null); setFormOpen(true); }}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white hover:bg-obc-green-hover"
-            >
-              <Plus size={15} /> Tambah paket
-            </button>
+            {!formOpen && (
+              <button
+                type="button"
+                onClick={() => { setEditingItem(null); setFormOpen(true); }}
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white hover:bg-obc-green-hover"
+              >
+                <Plus size={15} /> Tambah paket
+              </button>
+            )}
           </div>
           <p className="mt-1 max-w-2xl text-[13px] text-obc-muted">
             Tinjau manfaat sesi, masa berlaku, dan harga paket membership.
           </p>
         </header>
+        {formOpen && (
+          <MembershipForm
+            key={editingItem?.id ?? "new-membership"}
+            item={editingItem}
+            onClose={() => { setFormOpen(false); setEditingItem(null); }}
+            onSave={(payload) => saveItem(editingItem, payload)}
+          />
+        )}
+        {!formOpen && (
+        <>
         <section className="mb-5 grid gap-3 sm:grid-cols-3">
           <SummaryMetric
             label="Paket sesuai filter"
@@ -250,22 +261,16 @@ export default function SportMembership() {
             className="flex flex-col gap-3 border-t border-obc-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
           />
         </section>
-        {formOpen && (
-          <MembershipForm
-            key={editingItem?.id ?? "new-membership"}
-            item={editingItem}
-            onClose={() => { setFormOpen(false); setEditingItem(null); }}
-            onSave={(payload) => saveItem(editingItem, payload)}
-          />
+        </>
         )}
         <DeleteModal
-          isOpen={Boolean(deletingItem)}
-          title="Nonaktifkan paket membership?"
+          isOpen={Boolean(deletingItem) && !formOpen}
+          title="Hapus paket membership?"
           description="Paket membership dipindahkan ke Sampah dan dapat dipulihkan admin selama 30 hari."
           itemName={deletingItem?.name}
-          confirmLabel="Nonaktifkan"
+          confirmLabel="Hapus paket"
           isLoading={deleteLoading}
-          onClose={closeDeleteModal}
+          onClose={() => setDeletingItem(null)}
           onConfirm={confirmDeactivate}
         />
       </div>

@@ -10,13 +10,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import FormGuidelines from "../../../../components/ui/FormGuidelines";
-import ThemedSelect from "../../components/common/ThemedSelect";
 import { getMediaUrl, mediaService } from "../../v2/media/mediaService";
 import type {
   Promo,
   PromoInput,
   PromoSport,
-  PromoStatus,
 } from "../../services/sport/promoService";
 
 type Props = {
@@ -43,7 +41,6 @@ const labelClass = "block text-[11px] font-semibold text-obc-charcoal";
 const PROMO_END_DATE = "9999-12-31T23:59:59.999Z";
 
 export default function PromoForm({ item, onClose, onSave }: Props) {
-  const [code, setCode] = useState(item?.code ?? "");
   const [name, setName] = useState(item?.name ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
   const [applicableSports, setApplicableSports] = useState<PromoSport[]>(
@@ -53,7 +50,7 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState(item?.bannerUrl ?? "");
   const [uploadingBanner, setUploadingBanner] = useState(false);
-  const [status, setStatus] = useState<PromoStatus>(item?.status ?? "active");
+  const status = item?.status ?? "active";
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -95,7 +92,7 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
         setBannerPreview(uploadedMedia.url);
       }
       await onSave({
-        code: code.trim().toUpperCase(),
+        code: item?.code ?? `${name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 42) || "PROMO"}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
         name: name.trim(),
         description: description.trim() || null,
         ...(item
@@ -220,36 +217,6 @@ export default function PromoForm({ item, onClose, onSave }: Props) {
                       maxLength={255}
                       required
                       placeholder="Weekend Court Sale"
-                    />
-                  </label>
-                  <label className={labelClass}>
-                    Kode promo
-                    <input
-                      className={`${inputClass} font-mono uppercase tracking-wider`}
-                      value={code}
-                      onChange={(event) =>
-                        setCode(event.target.value.toUpperCase())
-                      }
-                      minLength={3}
-                      maxLength={50}
-                      pattern="[A-Z0-9_-]+"
-                      required
-                      placeholder="WEEKEND20"
-                    />
-                  </label>
-                  <label className={labelClass}>
-                    Status
-                    <ThemedSelect
-                      label="Status promo"
-                      value={status}
-                      options={[
-                        { value: "active", label: "Aktif" },
-                        { value: "inactive", label: "Nonaktif" },
-                      ]}
-                      onValueChange={(value) =>
-                        setStatus(value as PromoStatus)
-                      }
-                      className="mt-1 h-11 w-full text-[13px]"
                     />
                   </label>
                   <label className={`${labelClass} sm:col-span-2`}>
