@@ -1,4 +1,4 @@
-import { CalendarDays, Clock3, Pencil, X } from "lucide-react";
+import { CalendarDays, Clock3, Copy, Pencil, X } from "lucide-react";
 import type { PricingRule } from "../../services/sport/SportService";
 import { sportOptions } from "../../services/sport/courtService";
 import { formatIdr } from "../../../../utils/formatters";
@@ -9,8 +9,19 @@ const sportLabel = (value: string) =>
 type Props = {
   rule: PricingRule;
   rateUnitLabel: "jam" | "2 jam";
+  canManage?: boolean;
   onClose: () => void;
   onEdit: () => void;
+  onDuplicate?: () => void;
+};
+
+const formatDuration = (minutes: number) => {
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  if (hours === 0) return `${minutes} menit`;
+  return remainingMinutes === 0
+    ? `${hours} jam`
+    : `${hours} jam ${remainingMinutes} menit`;
 };
 
 const dayLabels: Record<PricingRule["dayType"], string> = {
@@ -43,13 +54,19 @@ const getPeriods = (rule: PricingRule) => {
 export default function PricingRuleDetailModal({
   rule,
   rateUnitLabel,
+  canManage = true,
   onClose,
   onEdit,
+  onDuplicate,
 }: Props) {
   const closeOnEscape = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") onClose();
   };
   const periods = getPeriods(rule);
+  const effectiveMinMinutes = Math.max(
+    rule.minDurationMinutes ?? 0,
+    rateUnitLabel === "2 jam" ? 120 : 60,
+  );
 
   return (
     <div
@@ -165,18 +182,48 @@ export default function PricingRuleDetailModal({
                   )}
                 </dd>
               </div>
+              <div>
+                <dt className="text-[10px] text-obc-muted">Minimum durasi booking</dt>
+                <dd className="mt-1 font-medium text-obc-charcoal">
+                  {formatDuration(effectiveMinMinutes)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[10px] text-obc-muted">Minimum harga booking</dt>
+                <dd className="mt-1 font-medium text-obc-charcoal">
+                  {money(rule.minBookingPrice)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[10px] text-obc-muted">Prioritas</dt>
+                <dd className="mt-1 font-medium text-obc-charcoal">
+                  {rule.priority}
+                </dd>
+              </div>
             </dl>
           </section>
-          <div className="flex justify-end border-t border-obc-border pt-4">
-            <button
-              type="button"
-              onClick={onEdit}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white transition-colors hover:bg-obc-green-hover"
-            >
-              <Pencil size={14} />
-              Edit aturan
-            </button>
-          </div>
+          {canManage && (
+            <div className="flex flex-wrap justify-end gap-2 border-t border-obc-border pt-4">
+              {onDuplicate && (
+                <button
+                  type="button"
+                  onClick={onDuplicate}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-obc-border bg-white px-4 text-[12px] font-semibold text-obc-charcoal transition-colors hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green"
+                >
+                  <Copy size={14} />
+                  Duplikat
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onEdit}
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white transition-colors hover:bg-obc-green-hover"
+              >
+                <Pencil size={14} />
+                Edit aturan
+              </button>
+            </div>
+          )}
         </div>
       </section>
     </div>

@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Check, Clock3, Eye, Pencil, Search, SlidersHorizontal, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Clock3, Copy, Eye, Pencil, Plus, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import Pagination from "../../components/common/Pagination";
 import { useDebouncedValue } from "../../components/hooks/useDebouncedValue";
 import ThemedSelect from "../../components/common/ThemedSelect";
@@ -14,9 +14,13 @@ type Props = {
   resources: CourtResource[];
   rules: PricingRule[];
   loading: boolean;
+  canManage?: boolean;
   onStatusChange: (item: PricingRule, status: ActiveStatus) => void;
   onView: (item: PricingRule, resource: CourtResource | null) => void;
   onEdit: (item: PricingRule, resource: CourtResource | null) => void;
+  onDuplicate?: (item: PricingRule, resource: CourtResource | null) => void;
+  onCreateFor?: (resource: CourtResource | null, sport: string) => void;
+  onSelectionChange?: (selection: { resource: CourtResource | null; sport: string }) => void;
   onDelete: (item: PricingRule) => void;
 };
 
@@ -86,9 +90,13 @@ export default function PricingTable({
   resources,
   rules,
   loading,
+  canManage = true,
   onStatusChange,
   onView,
   onEdit,
+  onDuplicate,
+  onCreateFor,
+  onSelectionChange,
   onDelete,
 }: Props) {
   const [selectedSport, setSelectedSport] = useState("all");
@@ -174,18 +182,29 @@ export default function PricingTable({
     setPage(1);
   };
 
-  const statusSelect = (rule: PricingRule) => (
-    <ThemedSelect
-      label={`Status tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
-      value={rule.status}
-      options={(["active", "inactive"] as ActiveStatus[]).map((status) => ({
-        value: status,
-        label: statusLabels[status],
-      }))}
-      onValueChange={(value) => onStatusChange(rule, value as ActiveStatus)}
-      className={`h-8 w-fit rounded-full border-0 px-2.5 py-1.5 text-[10px] font-bold ${statusClasses[rule.status]}`}
-    />
-  );
+  useEffect(() => {
+    onSelectionChange?.({ resource: selectedResource, sport: selectedSport });
+  }, [onSelectionChange, selectedResource, selectedSport]);
+
+  const statusSelect = (rule: PricingRule) =>
+    canManage ? (
+      <ThemedSelect
+        label={`Status tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
+        value={rule.status}
+        options={(["active", "inactive"] as ActiveStatus[]).map((status) => ({
+          value: status,
+          label: statusLabels[status],
+        }))}
+        onValueChange={(value) => onStatusChange(rule, value as ActiveStatus)}
+        className={`h-8 w-fit rounded-full border-0 px-2.5 py-1.5 text-[10px] font-bold ${statusClasses[rule.status]}`}
+      />
+    ) : (
+      <span
+        className={`inline-flex h-7 items-center rounded-full px-2.5 text-[10px] font-bold ${statusClasses[rule.status]}`}
+      >
+        {statusLabels[rule.status]}
+      </span>
+    );
 
   return (
     <div className="space-y-3">
@@ -381,24 +400,39 @@ export default function PricingTable({
                         >
                           <Eye size={14} />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => onEdit(rule, selectedResource)}
-                          title="Edit aturan tarif"
-                          aria-label={`Edit tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
-                          className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green"
-                        >
-                          <Pencil size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(rule)}
-                          title="Hapus aturan tarif"
-                          aria-label={`Hapus tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
-                          className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-red hover:bg-red-50 hover:text-obc-red"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {canManage && onDuplicate && (
+                          <button
+                            type="button"
+                            onClick={() => onDuplicate(rule, selectedResource)}
+                            title="Duplikat aturan tarif"
+                            aria-label={`Duplikat tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
+                            className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green"
+                          >
+                            <Copy size={14} />
+                          </button>
+                        )}
+                        {canManage && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onEdit(rule, selectedResource)}
+                              title="Edit aturan tarif"
+                              aria-label={`Edit tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
+                              className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green"
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDelete(rule)}
+                              title="Hapus aturan tarif"
+                              aria-label={`Hapus tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
+                              className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-red hover:bg-red-50 hover:text-obc-red"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -419,6 +453,16 @@ export default function PricingTable({
                         ? "Coba kata kunci lain."
                         : "Pilih lapang lain atau tambahkan aturan tarif."}
                     </p>
+                    {!search.trim() && canManage && onCreateFor && (
+                      <button
+                        type="button"
+                        onClick={() => onCreateFor(selectedResource, selectedSport)}
+                        className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-obc-green px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-obc-green-hover"
+                      >
+                        <Plus size={14} />
+                        Tambah aturan tarif
+                      </button>
+                    )}
                   </td>
                 </tr>
               )}

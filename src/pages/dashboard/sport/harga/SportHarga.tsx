@@ -1,28 +1,36 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarRange, CircleDollarSign, Clock3 } from "lucide-react";
+import { CalendarRange, CircleDollarSign, Clock3, Plus, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import DashboardLayout from "../../components/layouts/DashboardLayout";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import DeleteModal from "../../components/ui/DeleteModal";
 import { getDeleteSuccessMessage } from "../../../../services/api";
+import { authService } from "../../../../services/auth";
 import { courtService, type CourtResource } from "../../services/sport/courtService";
 import {
   sportService,
   type ActiveStatus,
   type PricingRule,
+  type PricingRuleCreateInput,
   type PricingRuleUpdateInput,
+  type SportType,
 } from "../../services/sport/SportService";
-import PricingEditForm from "./PricingEditForm";
+import PricingEditForm, { type PricingRuleDraft } from "./PricingEditForm";
 import PricingTable from "./PricingTable";
 import PricingRuleDetailModal from "./PricingRuleDetailModal";
 
 const FETCH_LIMIT = 100;
-type PricingUpdate = PricingRuleUpdateInput;
+type PricingPayload = PricingRuleCreateInput | PricingRuleUpdateInput;
 type PricingDetail = { rule: PricingRule; rateUnitLabel: "jam" | "2 jam" };
 type PricingData = [CourtResource[], PricingRule[]];
 
 const pricingQueryKey = ["sport-pricing-data"] as const;
+const dayLabels: Record<PricingRule["dayType"], string> = {
+  weekday: "Hari kerja",
+  weekend: "Akhir pekan",
+  holiday: "Hari libur",
+};
 
 function SummaryMetric({
   label,
@@ -57,14 +65,70 @@ function SummaryMetric({
 
 export default function SportHarga() {
   const queryClient = useQueryClient();
+  const canManage = authService.getCurrentSession()?.user.role === "super_admin";
   const [status, setStatus] = useState<ActiveStatus | "all">("all");
+  const [dayType, setDayType] = useState<PricingRule["dayType"] | "all">("all");
   const [editingItem, setEditingItem] = useState<PricingRule | null>(null);
+  const [draftItem, setDraftItem] = useState<PricingRuleDraft | null>(null);
+  const [activeSelection, setActiveSelection] = useState<{
+    resource: CourtResource | null;
+    sport: string;
+  }>({ resource: null, sport: "all" });
   const [formOpen, setFormOpen] = useState(false);
   const [detailItem, setDetailItem] = useState<PricingDetail | null>(null);
   const [editingRateUnitLabel, setEditingRateUnitLabel] =
     useState<PricingDetail["rateUnitLabel"]>("jam");
   const [deletingItem, setDeletingItem] = useState<PricingRule | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+
+  const handleSelectionChange = useCallback(
+    (selection: { resource: CourtResource | null; sport: string }) => {
+      setActiveSelection((current) =>
+        current.resource?.id === selection.resource?.id && current.sport === selection.sport
+          ? current
+          : selection,
+      );
+    },
+    [],
+  );
+
+  const openCreateForm = (resource?: CourtResource | null, sport?: string) => {
+    const targetResource = resource ?? null;
+    const prefilledSports: SportType[] =
+      sport && sport !== "all"
+        ? [sport as SportType]
+        : targetResource
+          ? (targetResource.sportTypes as SportType[])
+          : [];
+    setEditingItem(null);
+    setDraftItem({
+      resource: targetResource
+        ? { id: targetResource.id, name: targetResource.name, slug: targetResource.slug }
+        : null,
+      sportTypes: prefilledSports,
+      dayType: dayType !== "all" ? dayType : "weekday",
+    });
+    setEditingRateUnitLabel(targetResource?.sportTypes.includes("sepakbola") ? "2 jam" : "jam");
+    setFormOpen(true);
+  };
+
+  const openDuplicateForm = (rule: PricingRule, resource: CourtResource | null) => {
+    setEditingItem(null);
+    setDraftItem({
+      resource: rule.resource,
+      sportTypes: rule.sportTypes,
+      dayType: rule.dayType,
+      tierStartTime: rule.tierStartTime,
+      tierEndTime: rule.tierEndTime,
+      pricePerHour: rule.pricePerHour,
+      minBookingPrice: rule.minBookingPrice,
+      minDurationMinutes: rule.minDurationMinutes,
+      priority: rule.priority,
+      status: rule.status,
+    });
+    setEditingRateUnitLabel(resource?.sportTypes.includes("sepakbola") ? "2 jam" : "jam");
+    setFormOpen(true);
+  };
   const pricingQuery = useQuery({
     queryKey: pricingQueryKey,
     queryFn: async (): Promise<PricingData> => {
@@ -101,6 +165,7 @@ export default function SportHarga() {
       queryClient.setQueryData<PricingData>(pricingQueryKey, (current) =>
         current ? [current[0], current[1].map((rule) => rule.id === item.id ? { ...rule, status: nextStatus } : rule)] : current,
       );
+      void queryClient.invalidateQueries({ queryKey: pricingQueryKey });
       toast.success("Status harga berhasil diperbarui.");
     } catch (error) {
       toast.error(
@@ -111,23 +176,22 @@ export default function SportHarga() {
     }
   };
 
-  const saveItem = async (item: PricingRule | null, payload: PricingUpdate) => {
+  const saveItem = async (item: PricingRule | null, payload: PricingPayload) => {
     if (!item) {
-      if (!("tierStart" in payload)) throw new Error("Data aturan tarif tidak valid.");
-      const created = await sportService.createPricingRule(payload as Parameters<typeof sportService.createPricingRule>[0]);
+      const created = await sportService.createPricingRule(payload as PricingRuleCreateInput);
       queryClient.setQueryData<PricingData>(pricingQueryKey, (current) =>
         current ? [current[0], [created, ...current[1]]] : current,
       );
+      void queryClient.invalidateQueries({ queryKey: pricingQueryKey });
       toast.success("Aturan tarif berhasil dibuat.");
-      setFormOpen(false);
       return;
     }
-    const updated = await sportService.updatePricingRule(item.id, payload);
+    const updated = await sportService.updatePricingRule(item.id, payload as PricingRuleUpdateInput);
     queryClient.setQueryData<PricingData>(pricingQueryKey, (current) =>
       current ? [current[0], current[1].map((rule) => rule.id === updated.id ? updated : rule)] : current,
     );
-    toast.success("Item harga berhasil diperbarui.");
-    setFormOpen(false);
+    void queryClient.invalidateQueries({ queryKey: pricingQueryKey });
+    toast.success("Aturan tarif berhasil diperbarui.");
   };
 
   const confirmDeactivate = async () => {
@@ -138,20 +202,25 @@ export default function SportHarga() {
       queryClient.setQueryData<PricingData>(pricingQueryKey, (current) =>
         current ? [current[0], current[1].filter((rule) => rule.id !== deletingItem.id)] : current,
       );
+      void queryClient.invalidateQueries({ queryKey: pricingQueryKey });
       toast.success(getDeleteSuccessMessage("Aturan tarif"));
       setDeletingItem(null);
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Gagal menonaktifkan aturan tarif.",
+          : "Gagal menghapus aturan tarif.",
       );
     } finally {
       setDeleteLoading(false);
     }
   };
 
-  const visibleRules = status === "all" ? rules : rules.filter((item) => item.status === status);
+  const visibleRules = rules.filter((item) => {
+    const matchesStatus = status === "all" || item.status === status;
+    const matchesDayType = dayType === "all" || item.dayType === dayType;
+    return matchesStatus && matchesDayType;
+  });
   const activeCount = visibleRules.filter((item) => item.status === "active").length;
 
   return (
@@ -165,27 +234,36 @@ export default function SportHarga() {
             <h1 className="font-heading text-[26px] font-bold text-obc-charcoal">
               Harga & tarif
             </h1>
-            {!formOpen && (
+            {!formOpen && canManage && (
               <button
                 type="button"
-                onClick={() => { setEditingItem(null); setEditingRateUnitLabel("jam"); setFormOpen(true); }}
+                onClick={() => openCreateForm(activeSelection.resource, activeSelection.sport)}
                 className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white hover:bg-obc-green-hover"
               >
-                + Tambah aturan
+                <Plus size={15} />
+                Tambah aturan
               </button>
             )}
           </div>
           <p className="mt-1 max-w-2xl text-[13px] text-obc-muted">
-            Kelola aturan tarif lapangan per jam.
+            Kelola aturan tarif lapangan per jam berdasarkan hari, rentang waktu, dan jenis olahraga.
           </p>
         </header>
+        {!formOpen && !canManage && (
+          <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-900">
+            <ShieldAlert size={16} className="shrink-0 text-amber-600" />
+            <p>
+              Mode lihat saja: hanya <strong>Super Admin</strong> yang dapat menambah, mengubah, atau menghapus aturan tarif.
+            </p>
+          </div>
+        )}
         {!formOpen && (
         <>
         <section className="mb-5 grid gap-3 sm:grid-cols-3">
           <SummaryMetric
             label="Aturan tarif"
             value={visibleRules.length.toLocaleString("id-ID")}
-            note="Sesuai status yang dipilih"
+            note="Sesuai filter yang dipilih"
             icon={CircleDollarSign}
             tone="bg-[#E7F5D0] text-obc-green"
           />
@@ -205,15 +283,32 @@ export default function SportHarga() {
           />
         </section>
         <section className="mb-4 flex flex-col gap-4 rounded-xl border border-obc-border bg-white p-4 shadow-[0_1px_3px_rgba(31,51,32,0.04)] lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-[13px] font-semibold text-obc-charcoal">
-                Tarif berdasarkan lapang
-              </p>
-              <p className="mt-0.5 text-[11px] text-obc-muted">
-                Pilih tab lapang untuk melihat aturannya.
-              </p>
-            </div>
+          <div>
+            <p className="text-[13px] font-semibold text-obc-charcoal">
+              Tarif berdasarkan lapang
+            </p>
+            <p className="mt-0.5 text-[11px] text-obc-muted">
+              Pilih tab lapang untuk melihat atau mengelola aturannya.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-[11px] font-medium text-obc-muted">
+              <span>Jenis hari</span>
+              <ThemedSelect
+                label="Filter jenis hari harga"
+                value={dayType}
+                options={[
+                  { value: "all", label: "Semua hari" },
+                  { value: "weekday", label: "Hari kerja" },
+                  { value: "weekend", label: "Akhir pekan" },
+                  { value: "holiday", label: "Hari libur" },
+                ]}
+                onValueChange={(value) => {
+                  setDayType(value as PricingRule["dayType"] | "all");
+                }}
+                className="h-10 min-w-36"
+              />
+            </label>
             <label className="flex items-center gap-2 text-[11px] font-medium text-obc-muted">
               <span>Status</span>
               <ThemedSelect
@@ -236,7 +331,11 @@ export default function SportHarga() {
           resources={resources}
           rules={visibleRules}
           loading={loading}
+          canManage={canManage}
           onStatusChange={changeStatus}
+          onSelectionChange={handleSelectionChange}
+          onCreateFor={openCreateForm}
+          onDuplicate={openDuplicateForm}
           onView={(rule, resource) =>
             setDetailItem({
               rule,
@@ -247,6 +346,7 @@ export default function SportHarga() {
           }
           onEdit={(rule, resource) => {
             setEditingItem(rule);
+            setDraftItem(null);
             setEditingRateUnitLabel(resource?.sportTypes.includes("sepakbola") ? "2 jam" : "jam");
             setFormOpen(true);
           }}
@@ -258,9 +358,16 @@ export default function SportHarga() {
           <PricingRuleDetailModal
             rule={detailItem.rule}
             rateUnitLabel={detailItem.rateUnitLabel}
+            canManage={canManage}
             onClose={() => setDetailItem(null)}
+            onDuplicate={() => {
+              const targetResource = resources.find((r) => r.id === detailItem.rule.resource?.id) ?? null;
+              openDuplicateForm(detailItem.rule, targetResource);
+              setDetailItem(null);
+            }}
             onEdit={() => {
               setEditingItem(detailItem.rule);
+              setDraftItem(null);
               setFormOpen(true);
               setEditingRateUnitLabel(detailItem.rateUnitLabel);
               setDetailItem(null);
@@ -269,24 +376,31 @@ export default function SportHarga() {
         )}
         {formOpen && (
           <PricingEditForm
-            key={editingItem?.id ?? "new-pricing-rule"}
+            key={
+              editingItem?.id ??
+              (draftItem
+                ? `draft-${draftItem.resource?.id ?? "global"}-${draftItem.dayType ?? "weekday"}-${draftItem.tierStartTime ?? ""}`
+                : "new-pricing-rule")
+            }
             item={editingItem}
+            initialDraft={draftItem}
+            existingRules={rules}
             resources={resources.map((resource) => ({ id: resource.id, name: resource.name, sportTypes: resource.sportTypes as never }))}
             rateUnitLabel={editingRateUnitLabel}
-            onClose={() => { setFormOpen(false); setEditingItem(null); }}
-            onSave={(payload) => saveItem(editingItem, payload as PricingUpdate)}
+            onClose={() => { setFormOpen(false); setEditingItem(null); setDraftItem(null); }}
+            onSave={(payload) => saveItem(editingItem, payload as PricingPayload)}
           />
         )}
         <DeleteModal
           isOpen={Boolean(deletingItem)}
-          title="Nonaktifkan aturan tarif?"
+          title="Hapus aturan tarif?"
           description="Aturan harga dipindahkan ke Sampah dan dapat dipulihkan admin selama 30 hari."
           itemName={
             deletingItem
-              ? `${deletingItem.tierStartTime}–${deletingItem.tierEndTime}`
+              ? `${deletingItem.resource?.name ?? "Semua lapang"} · ${dayLabels[deletingItem.dayType]} ${deletingItem.tierStartTime}–${deletingItem.tierEndTime}`
               : undefined
           }
-          confirmLabel="Nonaktifkan"
+          confirmLabel="Hapus"
           isLoading={deleteLoading}
           onClose={() => setDeletingItem(null)}
           onConfirm={confirmDeactivate}

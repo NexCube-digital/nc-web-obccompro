@@ -202,27 +202,30 @@ export type PricingPackage = {
 };
 
 export type PricingRuleCreateInput = {
-	resourceId?: string;
+	tenantId?: string;
+	resourceId?: string | null;
 	sportTypes?: SportType[] | null;
 	dayType: PricingRule["dayType"];
 	tierStart: string;
 	tierEnd: string;
 	pricePerHour: number;
-	minBookingPrice?: number;
-	minDurationMinutes?: number;
-	priority: number;
+	minBookingPrice?: number | null;
+	minDurationMinutes?: number | null;
+	priority?: number;
 	status?: ActiveStatus;
 };
 
 export type PricingRuleUpdateInput = {
+	resourceId?: string | null;
 	sportTypes?: SportType[] | null;
-	dayType: PricingRule["dayType"];
-	tierStart: string;
-	tierEnd: string;
-	pricePerHour: number;
-	minBookingPrice?: number;
-	minDurationMinutes?: number;
-	priority: number;
+	dayType?: PricingRule["dayType"];
+	tierStart?: string;
+	tierEnd?: string;
+	pricePerHour?: number;
+	minBookingPrice?: number | null;
+	minDurationMinutes?: number | null;
+	priority?: number;
+	status?: ActiveStatus;
 };
 
 export type PricingPackageUpdateInput = {

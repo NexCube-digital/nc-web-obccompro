@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
+  AlertTriangle,
   CalendarDays,
   ChevronDown,
   ChevronUp,
@@ -16,6 +17,7 @@ import ThemedSelect from "../../components/common/ThemedSelect";
 import IndonesianCurrencyInput from "../../components/common/IndonesianCurrencyInput";
 import { sportOptions } from "../../services/sport/courtService";
 import type {
+  ActiveStatus,
   PricingPackage,
   PricingPackageUpdateInput,
   PricingRule,
@@ -27,9 +29,40 @@ import type {
 const sportLabel = (value: string) =>
   sportOptions.find((option) => option.value === value)?.label ?? value.replaceAll("_", " ");
 
+const dayLabels: Record<PricingRule["dayType"], string> = {
+  weekday: "Hari kerja",
+  weekend: "Akhir pekan",
+  holiday: "Hari libur",
+};
+
+const GLOBAL_RESOURCE_VALUE = "__global__";
+
+const toMinutes = (time: string) => {
+  const [hour, minute] = time.split(":").map(Number);
+  return (hour ?? 0) * 60 + (minute ?? 0);
+};
+
+export type PricingRuleDraft = Partial<
+  Pick<
+    PricingRule,
+    | "resource"
+    | "sportTypes"
+    | "dayType"
+    | "tierStartTime"
+    | "tierEndTime"
+    | "pricePerHour"
+    | "minBookingPrice"
+    | "minDurationMinutes"
+    | "priority"
+    | "status"
+  >
+>;
+
 type PricingItem = PricingRule | PricingPackage;
 type Props = {
   item: PricingItem | null;
+  initialDraft?: PricingRuleDraft | null;
+  existingRules?: PricingRule[];
   resources?: Array<{ id: string; name: string; sportTypes?: SportType[] }>;
   rateUnitLabel?: "jam" | "2 jam";
   onClose: () => void;
@@ -114,14 +147,19 @@ function ScheduleTimePicker({
 
 export default function PricingEditForm({
   item,
+  initialDraft = null,
+  existingRules = [],
   resources = [],
   rateUnitLabel = "jam",
   onClose,
   onSave,
 }: Props) {
   const isRule = item ? "dayType" in item : true;
+  const isEdit = Boolean(item);
+  const sourceRule = isRule && item && "dayType" in item ? item : null;
+  const initialRuleSource = sourceRule ?? initialDraft;
   const [resourceId, setResourceId] = useState(
-    item && "resource" in item ? item.resource?.id ?? "" : "",
+    initialRuleSource?.resource?.id ?? "",
   );
   const selectedResource = resources.find((resource) => resource.id === resourceId);
   const effectiveRateUnitLabel: "jam" | "2 jam" = selectedResource?.sportTypes?.includes("sepakbola")
@@ -131,19 +169,30 @@ export default function PricingEditForm({
       : rateUnitLabel;
   const minimumBookingHours = effectiveRateUnitLabel === "2 jam" ? 2 : 1;
   const [dayType, setDayType] = useState<PricingRule["dayType"]>(
-    isRule && item && "dayType" in item ? item.dayType : "weekday",
+    initialRuleSource?.dayType ?? "weekday",
   );
   const [tierStart, setTierStart] = useState(
-    isRule && item && "tierStartTime" in item ? item.tierStartTime : "08:00",
+    initialRuleSource?.tierStartTime ?? "07:00",
   );
-  const [tierEnd, setTierEnd] = useState(isRule && item && "tierEndTime" in item ? item.tierEndTime : "09:00");
+  const [tierEnd, setTierEnd] = useState(
+    initialRuleSource?.tierEndTime ?? "15:00",
+  );
   const [pricePerHour, setPricePerHour] = useState(
-    isRule && item && "pricePerHour" in item ? String(item.pricePerHour) : "",
+    initialRuleSource?.pricePerHour != null ? String(initialRuleSource.pricePerHour) : "",
+  );
+  const [minBookingPrice, setMinBookingPrice] = useState(
+    initialRuleSource?.minBookingPrice != null ? String(initialRuleSource.minBookingPrice) : "",
   );
   const [minimumBookingDuration, setMinimumBookingDuration] = useState(() =>
     isRule
-      ? String(Math.max(minimumBookingHours, (item && "minDurationMinutes" in item ? item.minDurationMinutes ?? 0 : 0) / 60))
+      ? String(Math.max(minimumBookingHours, (initialRuleSource?.minDurationMinutes ?? 0) / 60))
       : String(minimumBookingHours),
+  );
+  const [priority, setPriority] = useState(
+    initialRuleSource?.priority != null ? String(initialRuleSource.priority) : "10",
+  );
+  const [ruleStatus, setRuleStatus] = useState<ActiveStatus>(
+    initialRuleSource?.status ?? "active",
   );
   const [name, setName] = useState(!isRule && item && "name" in item ? item.name : "");
   const [description, setDescription] = useState(
@@ -161,14 +210,34 @@ export default function PricingEditForm({
   const [discountPercent, setDiscountPercent] = useState(
     !isRule && item && "discountPercent" in item && item.discountPercent != null ? String(item.discountPercent) : "",
   );
-  const [selectedSportTypes, setSelectedSportTypes] = useState<SportType[]>(
-    item && "sportTypes" in item && item.sportTypes?.length
-      ? item.sportTypes
-      : item && "resource" in item
-        ? resources.find((resource) => resource.id === item.resource?.id)?.sportTypes ?? []
-        : [],
-  );
+  const [selectedSportTypes, setSelectedSportTypes] = useState<SportType[]>(() => {
+    if (initialRuleSource?.sportTypes?.length) return initialRuleSource.sportTypes;
+    const targetResourceId = initialRuleSource?.resource?.id;
+    if (targetResourceId) {
+      return resources.find((resource) => resource.id === targetResourceId)?.sportTypes ?? [];
+    }
+    return [];
+  });
   const [saving, setSaving] = useState(false);
+
+  const conflictingRule = (() => {
+    if (!isRule || ruleStatus !== "active" || !tierStart || !tierEnd) return null;
+    const startMin = toMinutes(tierStart);
+    const endMin = toMinutes(tierEnd);
+    if (endMin <= startMin) return null;
+    return (
+      existingRules.find((rule) => {
+        if (rule.id === sourceRule?.id) return false;
+        if (rule.status !== "active") return false;
+        if ((rule.resource?.id ?? "") !== resourceId) return false;
+        if (rule.dayType !== dayType) return false;
+        const overlaps = startMin < toMinutes(rule.tierEndTime) && endMin > toMinutes(rule.tierStartTime);
+        if (!overlaps) return false;
+        if (selectedSportTypes.length === 0 || !rule.sportTypes?.length) return true;
+        return selectedSportTypes.some((sport) => rule.sportTypes!.includes(sport));
+      }) ?? null
+    );
+  })();
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -180,21 +249,45 @@ export default function PricingEditForm({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (isRule) {
+      if (!tierStart || !tierEnd || toMinutes(tierEnd) <= toMinutes(tierStart)) {
+        toast.error("Pilih jam mulai dan jam selesai yang valid.");
+        return;
+      }
+      const parsedPrice = Number(pricePerHour);
+      if (pricePerHour === "" || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
+        toast.error("Nominal tarif harus diisi dan tidak boleh negatif.");
+        return;
+      }
+      const parsedDuration = Number(minimumBookingDuration);
+      if (!Number.isFinite(parsedDuration) || parsedDuration < minimumBookingHours) {
+        toast.error(`Batas booking minimum minimal ${minimumBookingHours} jam untuk lapang ini.`);
+        return;
+      }
+      if (conflictingRule) {
+        toast.error("Rentang waktu bentrok dengan aturan aktif lain pada lapang, hari, dan olahraga yang sama.");
+        return;
+      }
+    }
+
     setSaving(true);
     try {
-      const payload: PricingRuleUpdateInput | PricingPackageUpdateInput = isRule
+      const payload: PricingRuleCreateInput | PricingRuleUpdateInput | PricingPackageUpdateInput = isRule
         ? {
-            ...(item ? {} : { resourceId: resourceId || undefined }),
-            sportTypes: selectedSportTypes,
+            resourceId: resourceId ? resourceId : null,
+            sportTypes: selectedSportTypes.length ? selectedSportTypes : null,
             dayType,
             tierStart,
             tierEnd,
             pricePerHour: Number(pricePerHour),
+            minBookingPrice: minBookingPrice !== "" ? Number(minBookingPrice) : null,
             minDurationMinutes: Math.max(
               minimumBookingHours * 60,
               Math.round(Number(minimumBookingDuration) * 60),
             ),
-            priority: item && "priority" in item ? item.priority : 0,
+            priority: Math.min(100, Math.max(0, Math.round(Number(priority || 0)))),
+            status: ruleStatus,
           }
         : {
             name: name.trim(),
@@ -212,7 +305,9 @@ export default function PricingEditForm({
       toast.error(
         error instanceof Error
           ? error.message
-          : "Gagal memperbarui item harga.",
+          : isEdit
+            ? "Gagal memperbarui item harga."
+            : "Gagal menambahkan aturan tarif.",
       );
     } finally {
       setSaving(false);
@@ -232,18 +327,20 @@ export default function PricingEditForm({
             </span>
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-obc-green">
-                Katalog harga / Edit
+                Katalog harga / {isEdit ? "Edit" : "Tambah"}
               </p>
               <h2
                 id="pricing-edit-title"
                 className="mt-1 truncate font-heading text-lg font-bold text-obc-charcoal"
               >
                 {isRule
-                  ? `Aturan tarif per ${effectiveRateUnitLabel}`
+                  ? `${isEdit ? "Edit" : "Tambah"} aturan tarif per ${effectiveRateUnitLabel}`
                   : name || "Paket durasi"}
               </h2>
               <p className="mt-0.5 text-[11px] text-obc-muted">
-                Perbarui detail penerapan dan nominal harga.
+                {isEdit
+                  ? "Perbarui detail penerapan dan nominal harga."
+                  : "Buat aturan tarif baru berdasarkan lapang, olahraga, hari, dan rentang jam."}
               </p>
             </div>
           </div>
@@ -271,12 +368,21 @@ export default function PricingEditForm({
                       Lapangan
                       <ThemedSelect
                         label="Pilih lapangan"
-                        value={resourceId || ""}
+                        value={resourceId || GLOBAL_RESOURCE_VALUE}
                         placeholder="Pilih lapangan"
-                        options={resources.map((resource) => ({ value: resource.id, label: resource.name }))}
+                        options={[
+                          { value: GLOBAL_RESOURCE_VALUE, label: "Semua lapang (Aturan umum)" },
+                          ...resources.map((resource) => ({ value: resource.id, label: resource.name })),
+                        ]}
                         onValueChange={(value) => {
-                          setResourceId(value);
-                          setSelectedSportTypes(resources.find((resource) => resource.id === value)?.sportTypes ?? []);
+                          const nextId = value === GLOBAL_RESOURCE_VALUE ? "" : value;
+                          const nextResource = resources.find((resource) => resource.id === nextId);
+                          const nextMinHours = nextResource?.sportTypes?.includes("sepakbola") ? 2 : 1;
+                          setResourceId(nextId);
+                          setSelectedSportTypes(nextResource?.sportTypes ?? []);
+                          if (Number(minimumBookingDuration) < nextMinHours) {
+                            setMinimumBookingDuration(String(nextMinHours));
+                          }
                         }}
                         className="mt-1 h-11 w-full"
                       />
@@ -326,12 +432,30 @@ export default function PricingEditForm({
                     minimumTime={tierStart}
                     onChange={setTierEnd}
                   />
+                  {conflictingRule && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-3 text-[12px] text-amber-900 sm:col-span-2"
+                    >
+                      <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                      <div>
+                        <p className="font-semibold">Rentang waktu bentrok dengan aturan aktif</p>
+                        <p className="mt-0.5 text-[11px] text-amber-800">
+                          {dayLabels[conflictingRule.dayType]} · {conflictingRule.tierStartTime}–{conflictingRule.tierEndTime}
+                          {conflictingRule.sportTypes?.length
+                            ? ` (${conflictingRule.sportTypes.map(sportLabel).join(", ")})`
+                            : " (Semua olahraga)"}
+                          . Sesuaikan jam, hari, olahraga, atau nonaktifkan salah satu aturan.
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </section>
               <section className="mt-6">
                 <h3 className="flex items-center gap-2 font-heading text-[13px] font-semibold text-obc-charcoal">
                   <CircleDollarSign size={15} className="text-obc-green" />
-                  Tarif per {effectiveRateUnitLabel}
+                  Tarif per {effectiveRateUnitLabel} & pengaturan
                 </h3>
                 <div className="mt-3 grid gap-4 border-t border-obc-border pt-4 sm:grid-cols-2">
                   <label className={labelClass}>
@@ -342,6 +466,18 @@ export default function PricingEditForm({
                       onValueChange={setPricePerHour}
                       required
                     />
+                  </label>
+                  <label className={labelClass}>
+                    Minimum harga booking (Rp)
+                    <IndonesianCurrencyInput
+                      className={inputClass}
+                      value={minBookingPrice}
+                      onValueChange={setMinBookingPrice}
+                      placeholder="Opsional, kosongkan jika tidak ada"
+                    />
+                    <span className="mt-1 block font-normal text-obc-muted">
+                      Opsional. Jika diisi, total sewa minimal sesuai nominal ini.
+                    </span>
                   </label>
                   <label className={labelClass}>
                     Batas booking minimum (jam)
@@ -360,6 +496,33 @@ export default function PricingEditForm({
                       Minimum {minimumBookingHours} jam untuk lapang ini.
                     </span>
                   </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className={labelClass}>
+                      Prioritas (0–100)
+                      <input
+                        className={inputClass}
+                        type="number"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={priority}
+                        onChange={(event) => setPriority(event.target.value)}
+                      />
+                    </label>
+                    <label className={labelClass}>
+                      Status aturan
+                      <ThemedSelect
+                        label="Status aturan tarif"
+                        value={ruleStatus}
+                        options={[
+                          { value: "active", label: "Aktif" },
+                          { value: "inactive", label: "Nonaktif" },
+                        ]}
+                        onValueChange={(value) => setRuleStatus(value as ActiveStatus)}
+                        className="mt-1 h-11 w-full"
+                      />
+                    </label>
+                  </div>
                 </div>
               </section>
             </>
@@ -487,7 +650,7 @@ export default function PricingEditForm({
               ) : (
                 <>
                   <CircleDollarSign size={15} />
-                  Simpan perubahan
+                  {isEdit ? "Simpan perubahan" : "Simpan aturan"}
                 </>
               )}
             </button>
