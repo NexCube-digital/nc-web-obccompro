@@ -6,11 +6,15 @@ import type {
 	PricingPackage,
 	PricingPackageUpdateInput,
 	PricingRule,
+	PricingRuleCreateInput,
 	PricingRuleUpdateInput,
 	StatusUpdate,
 } from "./sportTypes";
 
 export const sportPricingService = {
+	createPricingRule(input: PricingRuleCreateInput): Promise<PricingRule> {
+		return apiClient.post<ApiSuccess<PricingRule>>("/admin/pricing/rules", input).then((response) => response.data.data);
+	},
 	getPricingRules(params: ListParams & { status?: ActiveStatus }): Promise<Paginated<PricingRule>> {
 		return getPaginated("/admin/pricing/rules", params);
 	},
@@ -25,6 +29,9 @@ export const sportPricingService = {
 	},
 	getPricingPackages(params: ListParams & { status?: ActiveStatus }): Promise<Paginated<PricingPackage>> {
 		return getPaginated("/admin/pricing/packages", params);
+	},
+	createPricingPackage(input: PricingPackageUpdateInput): Promise<PricingPackage> {
+		return apiClient.post<ApiSuccess<PricingPackage>>("/admin/pricing/packages", input).then((response) => response.data.data);
 	},
 	updatePricingPackageStatus(id: string, status: ActiveStatus): Promise<StatusUpdate<ActiveStatus>> {
 		return apiClient.put<ApiSuccess<StatusUpdate<ActiveStatus>>>(`/admin/pricing/packages/${id}`, { status }).then((response) => response.data.data);

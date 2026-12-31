@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Navigate, Route, useNavigate } from 'react-router-dom'
 import { UserRestrictionPage } from '../components/ui/modal/ErrorState'
 import { authService } from '../services/auth'
 import { clearAuthSession } from '../services/api'
 import type { StaffRole } from '../pages/dashboard/services/admin/AccountService'
+import { roleService } from '../pages/dashboard/services/admin/roleService'
 
 type PreloadablePage<T extends ComponentType> = LazyExoticComponent<T> & {
 	preload: () => Promise<{ default: T }>
@@ -28,16 +30,22 @@ export function lazyPreload<T extends ComponentType>(factory: () => Promise<{ de
 
 const ProtectedProviders = lazy(() => import('./ProtectedProviders'))
 
-const ALL_STAFF_ROLES: StaffRole[] = ['super_admin', 'admin', 'marketing', 'sport']
 const ADMIN_ROLES: StaffRole[] = ['super_admin', 'admin']
-const OPERATIONAL_ROLES: StaffRole[] = ['super_admin', 'admin', 'sport']
-const CONTENT_ROLES: StaffRole[] = ['super_admin', 'admin', 'marketing']
-const SUPER_ADMIN_ROLE: StaffRole[] = ['super_admin']
+const SUPER_ADMIN_ROLE: StaffRole[] = ADMIN_ROLES
 
-function RequireAuth({ children, allowedRoles }: { children: ReactNode; allowedRoles?: StaffRole[] }) {
+function RequireAuth({ children, allowedRoles, requiredPermission }: { children: ReactNode; allowedRoles?: StaffRole[]; requiredPermission?: string }) {
 	const navigate = useNavigate()
 	const session = authService.getCurrentSession()
+	const hasFullAccess = session?.user.role === 'admin' || session?.user.role === 'super_admin'
 	const sessionExpiresAt = (session as (typeof session & { sessionExpiresAt?: number }))?.sessionExpiresAt
+	const rolePermissionsQuery = useQuery({
+		queryKey: ['current-role-permissions', session?.user.id, session?.user.role],
+		queryFn: roleService.getRolePermissions,
+		enabled: Boolean(requiredPermission && session && !hasFullAccess),
+		staleTime: 15_000,
+	})
+	const permissions = rolePermissionsQuery.data?.find((item) => item.role === session?.user.role)?.permissions ?? []
+	const hasRequiredPermission = hasFullAccess || !requiredPermission || permissions.includes('all') || permissions.includes(requiredPermission)
 
 	useEffect(() => {
 		if (typeof sessionExpiresAt !== 'number') return
@@ -52,6 +60,12 @@ function RequireAuth({ children, allowedRoles }: { children: ReactNode; allowedR
 
 	if (!session) return <Navigate to="/login" replace />
 	if (allowedRoles && !allowedRoles.includes(session.user.role as StaffRole)) {
+		return <UserRestrictionPage onAction={() => navigate('/dashboard', { replace: true })} />
+	}
+	if (requiredPermission && !hasFullAccess && rolePermissionsQuery.isPending) {
+		return <p role="status" className="px-4 py-10 text-center text-sm text-obc-muted">Memuat halaman...</p>
+	}
+	if (requiredPermission && !hasFullAccess && !hasRequiredPermission) {
 		return <UserRestrictionPage onAction={() => navigate('/dashboard', { replace: true })} />
 	}
 
@@ -80,7 +94,7 @@ const SettingAccountPage = lazyPreload(() => import('../pages/dashboard/auth/Set
 const SportBookingPage = lazyPreload(() => import('../pages/dashboard/sport/booking/SportBooking'))
 const SportCourtPage = lazyPreload(() => import('../pages/dashboard/sport/court/Management'))
 const SportHargaPage = lazyPreload(() => import('../pages/dashboard/sport/harga/SportHarga'))
-const SportPackagePage = lazyPreload(() => import('../pages/dashboard/sport/paket/Management'))
+const SportPackagePage = lazyPreload(() => import('../pages/dashboard/v2/paket/Management'))
 const SportPromoPage = lazyPreload(() => import('../pages/dashboard/sport/promo/Management'))
 const SportMembershipPage = lazyPreload(() => import('../pages/dashboard/sport/membership/SportMembership'))
 const TestimoniPage = lazyPreload(() => import('../pages/dashboard/cms/testimonial/Testimoni'))
@@ -133,6 +147,7 @@ const routeComponents: Record<string, PreloadablePage<ComponentType>> = {
 	'/admin/cms/unit-bisnis': CmsBusinessUnitsPage,
 	'/laporan': LaporanPage,
 	'/admin/reports': ReportsPage,
+	'/admin/invoices': InvoiceManagementPage,
 	'/admin/activities': ActivitiesPage,
 	'/staff': StaffPage,
 	'/admin/trash': TrashManagementPage,
@@ -167,32 +182,32 @@ const AppRoutes = (
 		<Route path="/invoice-payment/failed" element={<InvoiceFailedPage />} />
 
 		{/* dashboard */}
-		<Route path="/dashboard" element={<RequireAuth allowedRoles={ALL_STAFF_ROLES}><DashboardPage /></RequireAuth>} />
+		<Route path="/dashboard" element={<RequireAuth requiredPermission="dashboard"><DashboardPage /></RequireAuth>} />
 		<Route path="/auth/bridge" element={<StaffAuthBridgePage />} />
 		<Route path="/login" element={<LoginPage />} />
 		<Route path="/lupa-password" element={<ForgetPasswordPage />} />
-		<Route path="/settingaccount" element={<RequireAuth allowedRoles={ALL_STAFF_ROLES}><SettingAccountPage /></RequireAuth>} />
+		<Route path="/settingaccount" element={<RequireAuth><SettingAccountPage /></RequireAuth>} />
 		{/* sport */}
-		<Route path="/sport/booking" element={<RequireAuth allowedRoles={OPERATIONAL_ROLES}><SportBookingPage /></RequireAuth>} />
-		<Route path="/sport/court" element={<RequireAuth allowedRoles={OPERATIONAL_ROLES}><SportCourtPage /></RequireAuth>} />
-		<Route path="/sport/harga" element={<RequireAuth allowedRoles={OPERATIONAL_ROLES}><SportHargaPage /></RequireAuth>} />
-		<Route path="/sport/paket" element={<RequireAuth allowedRoles={OPERATIONAL_ROLES}><SportPackagePage /></RequireAuth>} />
-		<Route path="/sport/promo" element={<RequireAuth allowedRoles={OPERATIONAL_ROLES}><SportPromoPage /></RequireAuth>} />
-		<Route path="/sport/membership" element={<RequireAuth allowedRoles={OPERATIONAL_ROLES}><SportMembershipPage /></RequireAuth>} />
+		<Route path="/sport/booking" element={<RequireAuth requiredPermission="bookings"><SportBookingPage /></RequireAuth>} />
+		<Route path="/sport/court" element={<RequireAuth requiredPermission="resources"><SportCourtPage /></RequireAuth>} />
+		<Route path="/sport/harga" element={<RequireAuth requiredPermission="packages"><SportHargaPage /></RequireAuth>} />
+		<Route path="/sport/paket" element={<RequireAuth requiredPermission="packages"><SportPackagePage /></RequireAuth>} />
+		<Route path="/sport/promo" element={<RequireAuth requiredPermission="packages"><SportPromoPage /></RequireAuth>} />
+		<Route path="/sport/membership" element={<RequireAuth requiredPermission="memberships"><SportMembershipPage /></RequireAuth>} />
 		
 		{/* master */}
-		<Route path="/testimoni" element={<RequireAuth allowedRoles={CONTENT_ROLES}><TestimoniPage /></RequireAuth>} />
-		<Route path="/kontak-lokasi" element={<RequireAuth allowedRoles={CONTENT_ROLES}><KontakLokasiPage /></RequireAuth>} />
-		<Route path="/pelanggan" element={<RequireAuth allowedRoles={ADMIN_ROLES}><PelangganPage /></RequireAuth>} />
-		<Route path="/admin/customers" element={<RequireAuth allowedRoles={ADMIN_ROLES}><CustomersManagementPage /></RequireAuth>} />
-		<Route path="/admin/cms/unit-bisnis" element={<RequireAuth allowedRoles={CONTENT_ROLES}><CmsBusinessUnitsPage /></RequireAuth>} />
-		<Route path="/laporan" element={<RequireAuth allowedRoles={ADMIN_ROLES}><LaporanPage /></RequireAuth>} />
-		<Route path="/admin/reports" element={<RequireAuth allowedRoles={ADMIN_ROLES}><ReportsPage /></RequireAuth>} />
+		<Route path="/testimoni" element={<RequireAuth requiredPermission="testimonials"><TestimoniPage /></RequireAuth>} />
+		<Route path="/kontak-lokasi" element={<RequireAuth requiredPermission="contacts"><KontakLokasiPage /></RequireAuth>} />
+		<Route path="/pelanggan" element={<RequireAuth requiredPermission="users"><PelangganPage /></RequireAuth>} />
+		<Route path="/admin/customers" element={<RequireAuth requiredPermission="users"><CustomersManagementPage /></RequireAuth>} />
+		<Route path="/admin/cms/unit-bisnis" element={<RequireAuth requiredPermission="portfolios"><CmsBusinessUnitsPage /></RequireAuth>} />
+		<Route path="/laporan" element={<RequireAuth requiredPermission="finances"><LaporanPage /></RequireAuth>} />
+		<Route path="/admin/reports" element={<RequireAuth requiredPermission="finances"><ReportsPage /></RequireAuth>} />
 		<Route path="/admin/activities" element={<RequireAuth allowedRoles={SUPER_ADMIN_ROLE}><ActivitiesPage /></RequireAuth>} />
 		
 		{/* admin */}
-		<Route path="/admin/invoices" element={<RequireAuth allowedRoles={ADMIN_ROLES}><InvoiceManagementPage /></RequireAuth>} />
-		<Route path="/admin/portfolio" element={<RequireAuth allowedRoles={CONTENT_ROLES}><PortfolioPage /></RequireAuth>} />
+		<Route path="/admin/invoices" element={<RequireAuth requiredPermission="invoices"><InvoiceManagementPage /></RequireAuth>} />
+		<Route path="/admin/portfolio" element={<RequireAuth requiredPermission="portfolios"><PortfolioPage /></RequireAuth>} />
 		<Route path="/admin/role-permissions" element={<RequireAuth allowedRoles={SUPER_ADMIN_ROLE}><RolePermissionsPage /></RequireAuth>} />
 		<Route path="/staff" element={<RequireAuth allowedRoles={SUPER_ADMIN_ROLE}><StaffPage /></RequireAuth>} />
 		<Route path="/admin/trash" element={<RequireAuth allowedRoles={ADMIN_ROLES}><TrashManagementPage /></RequireAuth>} />	</>

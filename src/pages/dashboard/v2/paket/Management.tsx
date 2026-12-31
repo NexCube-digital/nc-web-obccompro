@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, CalendarRange, Package } from "lucide-react";
+import { BadgeCheck, CalendarRange, Package, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { authService } from "../../../../services/auth";
+import { unitbisnisService } from "../../services/cms/unitbisnisService";
 import DashboardLayout from "../../components/layouts/DashboardLayout";
 import Pagination from "../../components/common/Pagination";
 import DeleteModal from "../../components/ui/DeleteModal";
@@ -58,6 +60,7 @@ export default function PaketManagement() {
   const [status, setStatus] = useState<ActiveStatus | "all">("all");
   const [page, setPage] = useState(1);
   const [editingItem, setEditingItem] = useState<PricingPackage | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [deletingItem, setDeletingItem] = useState<PricingPackage | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const closeDeleteModal = useCallback(() => setDeletingItem(null), []);
@@ -102,9 +105,19 @@ export default function PaketManagement() {
   };
 
   const saveItem = async (payload: PricingPackageUpdateInput) => {
-    if (!editingItem) return;
-    await sportService.updatePricingPackage(editingItem.id, payload);
-    toast.success("Paket durasi berhasil diperbarui.");
+    if (editingItem) {
+      await sportService.updatePricingPackage(editingItem.id, payload);
+      toast.success("Paket durasi berhasil diperbarui.");
+    } else {
+      const sessionTenantId = authService.getCurrentSession()?.user.tenantId;
+      const units = await unitbisnisService.getUnits();
+      const sportUnit = units.find((unit) => unit.slug === "obc-sport")
+        ?? units.find((unit) => unit.tenantType === "sport");
+      const tenantId = sessionTenantId || sportUnit?.id;
+      if (!tenantId) throw new Error("Tenant ID wajib disertakan.");
+      await sportService.createPricingPackage({ ...payload, tenantId, status: "active" });
+      toast.success("Paket durasi berhasil dibuat.");
+    }
     void queryClient.invalidateQueries({ queryKey: ["sport-pricing-packages"] });
   };
 
@@ -140,9 +153,18 @@ export default function PaketManagement() {
           <p className="text-[11px] font-semibold uppercase tracking-wide text-obc-green">
             OBC Sport / Operasional
           </p>
-          <h1 className="mt-1 font-heading text-[26px] font-bold text-obc-charcoal">
-            Paket durasi
-          </h1>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <h1 className="font-heading text-[26px] font-bold text-obc-charcoal">
+              Paket durasi
+            </h1>
+            <button
+              type="button"
+              onClick={() => { setEditingItem(null); setFormOpen(true); }}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white hover:bg-obc-green-hover"
+            >
+              <Plus size={15} /> Tambah paket
+            </button>
+          </div>
           <p className="mt-1 max-w-2xl text-[13px] text-obc-muted">
             Kelola durasi dan harga paket booking olahraga.
           </p>
@@ -202,14 +224,15 @@ export default function PaketManagement() {
             halaman
           </span>
         </section>
-        <PaketTable
-          packages={packages}
-          loading={loading}
-          onStatusChange={updateStatus}
-          onEdit={setEditingItem}
-          onDeactivate={setDeletingItem}
-        />
-        <Pagination
+        <section className="overflow-hidden rounded-xl border border-obc-border bg-white shadow-[0_2px_12px_rgba(31,51,32,0.04)]">
+          <PaketTable
+            packages={packages}
+            loading={loading}
+            onStatusChange={updateStatus}
+            onEdit={(item) => { setEditingItem(item); setFormOpen(true); }}
+            onDeactivate={setDeletingItem}
+          />
+          <Pagination
           page={page}
           totalPages={totalPages}
           onPageChange={(nextPage) => {
@@ -219,13 +242,14 @@ export default function PaketManagement() {
           pageSize={PAGE_SIZE}
           itemLabel="paket"
           disabled={loading}
-          className="mt-3 flex flex-col gap-3 rounded-xl border border-obc-border bg-white px-4 py-4 shadow-[0_1px_3px_rgba(31,51,32,0.04)] sm:flex-row sm:items-center sm:justify-between sm:px-5"
+          className="flex flex-col gap-3 border-t border-obc-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
         />
-        {editingItem && (
+        </section>
+        {formOpen && (
           <PaketForm
-            key={editingItem.id}
+            key={editingItem?.id ?? "new-pricing-package"}
             item={editingItem}
-            onClose={() => setEditingItem(null)}
+            onClose={() => { setFormOpen(false); setEditingItem(null); }}
             onSave={saveItem}
           />
         )}

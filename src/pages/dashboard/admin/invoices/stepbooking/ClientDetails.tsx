@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, UserRound } from "lucide-react";
-import { useDebouncedValue } from "../../components/hooks/useDebouncedValue";
-import type { CustomerRecord } from "../../services/cms/customerService";
+import { useDebouncedValue } from "../../../components/hooks/useDebouncedValue";
+import type { CustomerRecord } from "../../../services/cms/customerService";
 
 type ClientMode = "manual" | "registered";
 

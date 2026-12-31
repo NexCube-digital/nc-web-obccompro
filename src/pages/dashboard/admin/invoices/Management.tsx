@@ -17,12 +17,14 @@ import {
   type InvoiceBookingDetails,
   type InvoiceStatus,
 } from "../../services/admin/invoiceService";
+import { sportService } from "../../services/sport/SportService";
 import { toast } from "sonner";
-import InvoiceForm, { type BookingInvoiceDraft } from "./Form";
+import InvoiceForm, { type BookingInvoiceDraft, type MembershipInvoiceDraft } from "./Form";
 import InvoiceTable from "./Table";
 import InvoiceDetailModal from "./DetailModal";
-import InvoicePaymentModal from "./PaymentModal";
+import InvoicePaymentModal from "./payment/PaymentModal";
 import { formatIdr as rupiah } from "../../../../utils/formatters";
+import ManagementMembership from "./membership/ManagementMembership";
 
 const statuses: InvoiceStatus[] = [
   "draft",
@@ -110,10 +112,16 @@ export default function InvoiceManagement() {
   const invoices = useMemo(() => invoiceQuery.data ?? [], [invoiceQuery.data]);
   const loading = invoiceQuery.isPending;
   const [formOpen, setFormOpen] = useState(false);
+  const [createChooserOpen, setCreateChooserOpen] = useState(false);
+  const [createType, setCreateType] = useState<"booking" | "membership" | null>(null);
+  const [membershipPickerOpen, setMembershipPickerOpen] = useState(false);
   const [bookingDraft, setBookingDraft] = useState<BookingInvoiceDraft | null>(null);
+  const [membershipDraft, setMembershipDraft] = useState<MembershipInvoiceDraft | null>(null);
   const [detailInvoice, setDetailInvoice] = useState<Invoice | null>(null);
   const [detailBooking, setDetailBooking] =
     useState<InvoiceBookingDetails | null>(null);
+  const [detailMembershipSessions, setDetailMembershipSessions] =
+    useState<Array<{ bookingDate: string; startTime: string; endTime: string }>>([]);
   const [loadingDetailBooking, setLoadingDetailBooking] = useState(false);
   const [payingInvoice, setPayingInvoice] = useState<Invoice | null>(null);
   const [paymentTerm, setPaymentTerm] = useState("");
@@ -136,18 +144,24 @@ export default function InvoiceManagement() {
   }, [invoiceQuery.error]);
 
   useEffect(() => {
-    const state = location.state as { bookingInvoiceDraft?: unknown } | null;
-    if (!state || !isBookingInvoiceDraft(state.bookingInvoiceDraft)) return;
-    const draft = state.bookingInvoiceDraft;
-    const draftIsCurrent = isBookingInvoiceDraftCurrent(draft);
-    startTransition(() => {
-      setBookingDraft(draftIsCurrent ? draft : null);
-      setFormOpen(true);
-    });
-    if (!draftIsCurrent) {
-      toast.info(
-        "Jadwal booking sebelumnya sudah tidak valid. Silakan pilih jadwal booking lagi.",
-      );
+    const state = location.state as { bookingInvoiceDraft?: unknown; membershipInvoiceDraft?: unknown } | null;
+    if (!state) return;
+
+    if (isBookingInvoiceDraft(state.bookingInvoiceDraft)) {
+      const draft = state.bookingInvoiceDraft;
+      const draftIsCurrent = isBookingInvoiceDraftCurrent(draft);
+      startTransition(() => {
+        setBookingDraft(draftIsCurrent ? draft : null);
+        setMembershipDraft(null);
+        setFormOpen(true);
+      });
+      if (!draftIsCurrent) toast.info("Jadwal booking sebelumnya sudah tidak valid. Silakan pilih jadwal booking lagi.");
+    } else if (typeof state.membershipInvoiceDraft === "object" && state.membershipInvoiceDraft !== null) {
+      startTransition(() => {
+        setBookingDraft(null);
+        setMembershipDraft(state.membershipInvoiceDraft as MembershipInvoiceDraft);
+        setFormOpen(true);
+      });
     }
     navigate(location.pathname, { replace: true, state: null });
   }, [location.pathname, location.state, navigate]);
@@ -171,14 +185,67 @@ export default function InvoiceManagement() {
   const paidCount = counts.paid;
   const followUpCount = counts.sent + counts.overdue + counts.partial;
 
-  const openCreateForm = () => {
+  const openCreateChooser = () => {
+    setCreateType(null);
+    setCreateChooserOpen(true);
+  };
+
+  const closeCreateChooser = () => {
+    setCreateChooserOpen(false);
+    setCreateType(null);
+  };
+
+  const openBookingCreateForm = () => {
+    closeCreateChooser();
     setBookingDraft(null);
+    setMembershipDraft(null);
+    setFormOpen(true);
+  };
+
+  const openMembershipPicker = () => {
+    closeCreateChooser();
+    setMembershipPickerOpen(true);
+  };
+
+  const openMembershipCreateForm = (packageToInvoice: MembershipInvoiceDraft["package"]) => {
+    setMembershipPickerOpen(false);
+    setBookingDraft(null);
+    setMembershipDraft({
+      package: packageToInvoice,
+      sessions: Array.from({ length: packageToInvoice.totalSessions }, () => ({
+        bookingDate: "",
+        startTime: packageToInvoice.startTime ?? "",
+        endTime: packageToInvoice.endTime ?? "",
+      })),
+    });
     setFormOpen(true);
   };
 
   const openInvoiceDetails = (invoice: Invoice) => {
     setDetailInvoice(invoice);
     setDetailBooking(null);
+    setDetailMembershipSessions([]);
+
+    const membershipText = [
+      invoice.description ?? "",
+      ...(invoice.priceBreakdown ?? []).map((item) => item.name),
+    ].join(" ");
+    if (/membership|paket\s+keanggotaan/i.test(membershipText) ||
+      (invoice.priceBreakdown ?? []).some((item) => /-\s*\d+\s+sesi$/i.test(item.name))) {
+      void sportService
+        .getBookingsByInvoiceNumber(invoice.invoiceNumber)
+        .then((bookings) => {
+          const sessions = bookings
+            .filter((booking) => booking.status !== "cancelled")
+            .sort((a, b) =>
+              `${a.bookingDate} ${a.startTime}`.localeCompare(`${b.bookingDate} ${b.startTime}`),
+            )
+            .map(({ bookingDate, startTime, endTime }) => ({ bookingDate, startTime, endTime }));
+          setDetailMembershipSessions(sessions);
+        })
+        .catch(() => undefined);
+    }
+
     if (!invoice.bookingId) return;
 
     setLoadingDetailBooking(true);
@@ -271,13 +338,32 @@ export default function InvoiceManagement() {
       >
         <InvoiceForm
           initialBooking={bookingDraft}
+          initialMembership={membershipDraft}
           onClose={() => {
             setFormOpen(false);
             setBookingDraft(null);
+            setMembershipDraft(null);
           }}
           onSaved={handleSaved}
         />
       </DashboardPageLayout>
+    );
+  }
+
+  if (membershipPickerOpen) {
+    return (
+      <ManagementMembership
+        active
+        preload={false}
+        chooserOpen={false}
+        createType={createType}
+        onTypeChange={setCreateType}
+        onCloseChooser={closeCreateChooser}
+        onContinueBooking={openBookingCreateForm}
+        onContinueMembership={openMembershipPicker}
+        onBack={() => setMembershipPickerOpen(false)}
+        onSelect={openMembershipCreateForm}
+      />
     );
   }
 
@@ -290,7 +376,7 @@ export default function InvoiceManagement() {
       <div className="mb-4 flex justify-end">
         <button
           type="button"
-          onClick={openCreateForm}
+          onClick={openCreateChooser}
           className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-obc-green-hover"
         >
           <Plus size={16} /> Buat invoice
@@ -330,6 +416,18 @@ export default function InvoiceManagement() {
         onRecordPayment={openPayment}
         onDelete={deleteInvoice}
       />
+      <ManagementMembership
+        active={false}
+        preload={createChooserOpen}
+        chooserOpen={createChooserOpen}
+        createType={createType}
+        onTypeChange={setCreateType}
+        onCloseChooser={closeCreateChooser}
+        onContinueBooking={openBookingCreateForm}
+        onContinueMembership={openMembershipPicker}
+        onBack={() => setMembershipPickerOpen(false)}
+        onSelect={openMembershipCreateForm}
+      />
       <DeleteModal
         isOpen={Boolean(deletingInvoice)}
         title="Hapus invoice?"
@@ -343,6 +441,7 @@ export default function InvoiceManagement() {
         <InvoiceDetailModal
           invoice={detailInvoice}
           booking={detailBooking}
+          membershipSessions={detailMembershipSessions}
           loadingBooking={loadingDetailBooking}
           onClose={() => setDetailInvoice(null)}
         />

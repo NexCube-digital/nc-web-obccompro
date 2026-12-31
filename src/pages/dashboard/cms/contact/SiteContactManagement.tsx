@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import DashboardPageLayout from "../../components/layouts/DashboardPageLayout";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import { getApiErrorMessage } from "../../../../services/api";
 import whatsappIcon from "../../../../assets/icon/whatsapp2.svg";
 import { InstagramLogo, TikTokLogo } from "../../../../components/common/SocialIcons";
@@ -151,6 +152,7 @@ export default function SiteContactManagement() {
           <span className="text-[12px] text-obc-muted">
               Perubahan akan tampil setelah disimpan.
           </span>
+            <FormGuidelines sections={[{ title: "Kanal kontak publik", items: ["Email harus berupa alamat resmi yang aktif dan dipantau.", "WhatsApp gunakan nomor dengan kode negara, misalnya +62; pastikan nomor menerima pesan.", "Instagram dan TikTok isi dengan URL profil resmi, bukan username yang salah ketik.", "Alamat dan tautan peta harus menunjuk lokasi bisnis yang benar."] }]} />
             <button
               type="submit"
               disabled={saving || loading}

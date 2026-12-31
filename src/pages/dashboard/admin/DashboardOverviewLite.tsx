@@ -26,6 +26,7 @@ type Props = {
   customerCount: number | null;
   activeStaffCount: number | null;
   activeBusinessUnitCount: number | null;
+  showAdminMetrics: boolean;
   chartsReady: boolean;
   loading: boolean;
 };
@@ -81,6 +82,7 @@ export default function DashboardOverviewLite({
   customerCount,
   activeStaffCount,
   activeBusinessUnitCount,
+  showAdminMetrics,
   chartsReady,
   loading,
 }: Props) {
@@ -95,8 +97,10 @@ export default function DashboardOverviewLite({
     { label: "Media", value: mediaCount ?? undefined, icon: Image },
     { label: "Customer terdaftar", value: customerCount ?? undefined, icon: BriefcaseBusiness },
     { label: "Portfolio", value: comproSummary?.kpi.totalPortfolios, icon: FileImage },
-    { label: "Staff aktif", value: activeStaffCount ?? undefined, icon: Users },
-    { label: "Unit bisnis aktif", value: activeBusinessUnitCount ?? undefined, icon: Building2 },
+    ...(showAdminMetrics ? [
+      { label: "Staff aktif", value: activeStaffCount ?? undefined, icon: Users },
+      { label: "Unit bisnis aktif", value: activeBusinessUnitCount ?? undefined, icon: Building2 },
+    ] : []),
   ];
 
   return (

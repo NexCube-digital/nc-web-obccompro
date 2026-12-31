@@ -24,18 +24,13 @@ function normalizePath(pathname: string) {
 	return pathname.replace(/\/+$/, '').toLowerCase() || '/'
 }
 
-export async function navigateWithTransition(
+export function navigateWithTransition(
 	to: To,
 	navigate: NavigateFunction,
 	options?: NavigateOptions,
 ) {
 	const pathname = typeof to === 'string' ? to : to.pathname ?? '/'
-	try {
-		await preloadRoute(pathname)
-	} catch {
-		// Navigasi tetap berjalan jika chunk gagal dipreload.
-	}
-
+	void preloadRoute(pathname).catch(() => undefined)
 	navigate(to, options)
 }
 
@@ -96,9 +91,8 @@ export default function TransitionLink({
 		if (pending.current) return
 
 		pending.current = true
-		void navigateWithTransition(to, navigate, options).finally(() => {
-			pending.current = false
-		})
+		navigateWithTransition(to, navigate, options)
+		pending.current = false
 	}
 
 	return (

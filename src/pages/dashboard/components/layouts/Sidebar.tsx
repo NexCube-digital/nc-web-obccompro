@@ -1,7 +1,9 @@
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import TransitionLink from "../../../../components/common/TransitionLink";
 import { authService } from "../../../../services/auth";
+import { roleService } from "../../services/admin/roleService";
 import obcLogo from "../../../../assets/logo/obclogo.webp";
 import {
   ArchiveRestore,
@@ -11,7 +13,6 @@ import {
   FileBarChart,
   Globe,
   LayoutGrid,
-  Package,
   BadgePercent,
   Receipt,
   Users,
@@ -25,40 +26,38 @@ type MenuItem = {
   to?: string;
   category?: string;
   roles: StaffRole[];
-  children?: { label: string; to: string; roles: StaffRole[] }[];
+  permission?: string;
+  children?: { label: string; to: string; roles: StaffRole[]; permission?: string }[];
 };
 
 type StaffRole = "super_admin" | "admin" | "marketing" | "sport";
 
 const ALL_ROLES: StaffRole[] = ["super_admin", "admin", "marketing", "sport"];
 const ADMIN_ROLES: StaffRole[] = ["super_admin", "admin"];
-const OPERATIONAL_ROLES: StaffRole[] = ["super_admin", "admin", "sport"];
-const CONTENT_ROLES: StaffRole[] = ["super_admin", "admin", "marketing"];
-const SUPER_ADMIN_ROLE: StaffRole[] = ["super_admin"];
+const SUPER_ADMIN_ROLE: StaffRole[] = ADMIN_ROLES;
 
 const MENU: MenuItem[] = [
-  { label: "Dashboard", icon: LayoutGrid, to: "/dashboard", roles: ALL_ROLES },
+  { label: "Dashboard", icon: LayoutGrid, to: "/dashboard", roles: ALL_ROLES, permission: "dashboard" },
   {
     label: "Konten Website",
     icon: Globe,
-    roles: CONTENT_ROLES,
+    roles: ALL_ROLES,
     children: [
-      { label: "Unit Bisnis", to: "/admin/cms/unit-bisnis", roles: CONTENT_ROLES },
-      { label: "Portfolio", to: "/admin/portfolio", roles: CONTENT_ROLES },
-      { label: "Testimoni", to: "/testimoni", roles: CONTENT_ROLES },
-      { label: "Kontak Situs", to: "/kontak-lokasi", roles: CONTENT_ROLES },
+      { label: "Unit Bisnis", to: "/admin/cms/unit-bisnis", roles: ALL_ROLES, permission: "portfolios" },
+      { label: "Portfolio", to: "/admin/portfolio", roles: ALL_ROLES, permission: "portfolios" },
+      { label: "Testimoni", to: "/testimoni", roles: ALL_ROLES, permission: "testimonials" },
+      { label: "Kontak Situs", to: "/kontak-lokasi", roles: ALL_ROLES, permission: "contacts" },
     ],
   },
-  { label: "Booking", category: "Data master", icon: Dumbbell, to: "/sport/booking", roles: OPERATIONAL_ROLES },
-  { label: "Lapangan", category: "Data master", icon: Building2, to: "/sport/court", roles: OPERATIONAL_ROLES },
-  { label: "Harga & Tarif", category: "Data master", icon: Receipt, to: "/sport/harga", roles: OPERATIONAL_ROLES },
+  { label: "Booking", category: "Data master", icon: Dumbbell, to: "/sport/booking", roles: ALL_ROLES, permission: "bookings" },
+  { label: "Lapangan", category: "Data master", icon: Building2, to: "/sport/court", roles: ALL_ROLES, permission: "resources" },
+  { label: "Harga & Tarif", category: "Data master", icon: Receipt, to: "/sport/harga", roles: ALL_ROLES, permission: "packages" },
   { label: "Staff", category: "Data master", icon: Users, to: "/staff", roles: SUPER_ADMIN_ROLE },
-  { label: "Paket", category: "Data master", icon: Package, to: "/sport/paket", roles: OPERATIONAL_ROLES },
-  { label: "Promo", category: "Data master", icon: BadgePercent, to: "/sport/promo", roles: OPERATIONAL_ROLES },
-  { label: "Membership", category: "Data master", icon: Users, to: "/sport/membership", roles: OPERATIONAL_ROLES },
-  { label: "Invoice", category: "Administrasi", icon: Receipt, to: "/admin/invoices", roles: ADMIN_ROLES },
-  { label: "Pelanggan", category: "Administrasi", icon: Users, to: "/admin/customers", roles: ADMIN_ROLES },
-  { label: "Laporan", category: "Administrasi", icon: FileBarChart, to: "/laporan", roles: ADMIN_ROLES },
+  { label: "Promo", category: "Data master", icon: BadgePercent, to: "/sport/promo", roles: ALL_ROLES, permission: "packages" },
+  { label: "Membership", category: "Data master", icon: Users, to: "/sport/membership", roles: ALL_ROLES, permission: "memberships" },
+  { label: "Invoice", category: "Administrasi", icon: Receipt, to: "/admin/invoices", roles: ALL_ROLES, permission: "invoices" },
+  { label: "Pelanggan", category: "Administrasi", icon: Users, to: "/admin/customers", roles: ALL_ROLES, permission: "users" },
+  { label: "Laporan", category: "Administrasi", icon: FileBarChart, to: "/laporan", roles: ALL_ROLES, permission: "finances" },
   {
     label: "Akses & Audit",
     category: "Administrasi",
@@ -93,17 +92,33 @@ export default function Sidebar({
 }: Props) {
   const location = useLocation();
   const navRef = useRef<HTMLElement>(null);
-  const role = authService.getCurrentSession()?.user.role as StaffRole | undefined;
+  const sessionUser = authService.getCurrentSession()?.user;
+  const role = sessionUser?.role as StaffRole | undefined;
+  const rolePermissionsQuery = useQuery({
+    queryKey: ["current-role-permissions", sessionUser?.id, role],
+    queryFn: roleService.getRolePermissions,
+    enabled: Boolean(sessionUser && role),
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 15_000,
+  });
+  const permissions = rolePermissionsQuery.data?.find((item) => item.role === role)?.permissions ?? [];
+  const canAccessPermission = (permission?: string) =>
+    role === "admin" || role === "super_admin" || !permission || permissions.includes("all") || permissions.includes(permission);
   const visibleMenu = MENU.flatMap((item) => {
     if (!role) return [];
-    if (!item.children) return item.roles.includes(role) ? [item] : [];
-    const children = item.children.filter((child) => child.roles.includes(role));
+    if (!item.children) return item.roles.includes(role) && canAccessPermission(item.permission) ? [item] : [];
+    const children = item.children.filter((child) => child.roles.includes(role) && canAccessPermission(child.permission));
     return children.length ? [{ ...item, children }] : [];
   });
   const activeGroup = visibleMenu.find((item) => item.children?.some((child) =>
     location.pathname === child.to || location.pathname.startsWith(`${child.to}/`),
   ))?.label ?? null;
-  const [expanded, setExpanded] = useState<string | null>(() => activeGroup);
+  const [expanded, setExpanded] = useState<string | null>(() =>
+    (role === "marketing" || role === "sport") && visibleMenu.some((item) => item.label === "Konten Website")
+      ? "Konten Website"
+      : activeGroup,
+  );
 
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -190,7 +205,7 @@ export default function Sidebar({
             {visibleMenu.map((item, index) => {
               const Icon = item.icon;
               const tip = collapsed ? item.label : undefined;
-              const previousCategory = MENU[index - 1]?.category;
+              const previousCategory = visibleMenu[index - 1]?.category;
               const showCategory = item.category && item.category !== previousCategory;
 
               if (!item.children) {
@@ -212,7 +227,7 @@ export default function Sidebar({
                 );
               }
 
-              const isOpen = expanded === item.label;
+              const isOpen = role === "marketing" || role === "sport" || expanded === item.label;
               const hasActiveChild = item.children.some((child) =>
                 location.pathname === child.to || location.pathname.startsWith(`${child.to}/`),
               );
@@ -223,15 +238,15 @@ export default function Sidebar({
                   <li>
                     <button
                       type="button"
-                      onClick={() => handleGroup(item.label)}
-                      aria-expanded={isOpen}
+                      onClick={() => role !== "marketing" && role !== "sport" && handleGroup(item.label)}
+                      aria-expanded={role === "marketing" || role === "sport" ? true : isOpen}
                       aria-controls={groupLabelId}
                       title={tip}
                       className={`${itemCls} w-full ${isOpen || hasActiveChild ? "bg-[#F6F9E9] text-[#1F3320]" : idle}`}
                     >
                       <Icon size={18} strokeWidth={1.8} className="shrink-0" />
                       <span className={`flex-1 truncate text-left ${hide}`}>{item.label}</span>
-                      <ChevronDown size={16} className={`shrink-0 text-obc-muted transition-transform ${hide} ${isOpen ? "rotate-180" : ""}`} />
+                      {role !== "marketing" && role !== "sport" && <ChevronDown size={16} className={`shrink-0 text-obc-muted transition-transform ${hide} ${isOpen ? "rotate-180" : ""}`} />}
                     </button>
                     {isOpen && (
                       <ul id={groupLabelId} aria-label={item.label} className={`ml-[21px] mt-0.5 space-y-0.5 border-l border-obc-border pl-3 ${hide}`}>

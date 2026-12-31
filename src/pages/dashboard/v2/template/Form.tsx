@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent, type FocusEvent, type FormEvent, ty
 import { Check, Send } from "lucide-react";
 import { toast } from "sonner";
 import DashboardPageLayout from "../../components/layouts/DashboardPageLayout";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 
 type FieldName = "firstName" | "lastName" | "email" | "phone" | "category" | "notes" | "agree";
 type Status = "idle" | "valid" | "error" | "warning";
@@ -187,6 +188,7 @@ export default function Form() {
 		>
 			<section className="w-full rounded-2xl border border-obc-border bg-white p-5 shadow-[0_1px_2px_rgba(52,49,51,0.04)] sm:p-7">
 				<h2 className="font-heading text-[17px] font-semibold text-[#343133]">Informasi pelanggan</h2>
+				<div className="mt-3 flex justify-end"><FormGuidelines sections={[{ title: "Identitas pelanggan", items: ["Nama depan dan belakang wajib diisi dengan nama yang benar.", "Email wajib valid dan aktif. Nomor telepon gunakan format Indonesia yang dimulai 08, 62, atau +62.", "Pilih kategori yang sesuai dan catatan maksimal 200 karakter."] }, { title: "Persetujuan", items: ["Pastikan pelanggan memahami syarat dan kebijakan privasi yang ditautkan.", "Persetujuan wajib diberikan sebelum data disimpan."] }]} /></div>
 
 				{saved && (
 					<p role="status" className="mt-4 flex items-center gap-2 rounded-xl bg-[#E7F5D0] px-3.5 py-2.5 text-[13px] font-medium text-[#1F3320]">
@@ -270,13 +272,13 @@ export default function Form() {
 							/>
 							<span>
 								Pelanggan menyetujui{" "}
-								<a href="#" className="font-semibold text-[#404F14] underline-offset-2 hover:underline">
+								<span className="font-semibold text-[#404F14]">
 									Syarat &amp; Ketentuan
-								</a>{" "}
+								</span>{" "}
 								dan{" "}
-								<a href="#" className="font-semibold text-[#404F14] underline-offset-2 hover:underline">
+								<span className="font-semibold text-[#404F14]">
 									Kebijakan Privasi
-								</a>
+								</span>
 							</span>
 						</label>
 						{shown("agree").status === "error" && (

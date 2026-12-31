@@ -6,6 +6,7 @@ import DashboardPageLayout from "../../components/layouts/DashboardPageLayout";
 import DeleteModal from "../../components/ui/DeleteModal";
 import { authService } from "../../../../services/auth";
 import { getApiErrorMessage } from "../../../../services/api";
+import { roleService } from "../../services/admin/roleService";
 import BusinessUnitDetails from "./ModalDetail";
 import BusinessUnitEditor from "./Form";
 import BusinessUnitTable from "./Table";
@@ -19,9 +20,17 @@ import { useDebouncedValue } from "../../components/hooks/useDebouncedValue";
 
 export default function Management() {
   const queryClient = useQueryClient();
-  const role = authService.getCurrentSession()?.user.role;
+  const sessionUser = authService.getCurrentSession()?.user;
+  const role = sessionUser?.role;
   const canDeletePermanently = role === "admin" || role === "super_admin";
-  const canManageUnits = role === "super_admin";
+  const rolePermissionsQuery = useQuery({
+    queryKey: ["current-role-permissions", sessionUser?.id, role],
+    queryFn: roleService.getRolePermissions,
+    enabled: Boolean(sessionUser && role),
+    staleTime: 15_000,
+  });
+  const permissions = rolePermissionsQuery.data?.find((item) => item.role === role)?.permissions ?? [];
+  const canManageUnits = canDeletePermanently || permissions.includes("all") || permissions.includes("portfolios");
   const [selectedUnit, setSelectedUnit] = useState<BusinessUnitDetail | null>(
     null,
   );
@@ -217,7 +226,7 @@ export default function Management() {
             className="h-10 w-full rounded-lg border border-obc-border bg-white pl-9 pr-3 text-[13px] outline-none focus:border-obc-olive"
           />
         </label>
-        {canManageUnits && (
+        {canDeletePermanently && (
           <button
             type="button"
             onClick={() => openEditor()}

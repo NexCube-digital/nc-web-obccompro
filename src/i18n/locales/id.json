@@ -79,6 +79,9 @@
     "capacity": "Kapasitas",
     "startingFrom": "Mulai dari",
     "perHour": "/jam",
+    "per2Hours": "/2 jam",
+    "perMonth": "/bulan",
+    "per4Sessions": "/4 sesi",
     "locationOf": "Lokasi {{unit}}",
     "facilities": "Fasilitas",
     "areaInformation": "Informasi Area",
@@ -123,10 +126,13 @@
     "businessUnits": "Unit Bisnis",
     "contactUs": "Hubungi Kami",
     "backToTop": "Kembali ke atas",
-    "copyright": "© {{year}} Onny Barber Center Group. Hak cipta dilindungi.",
+    "rights": "Hak cipta dilindungi undang-undang.",
+    "english": "English (EN)",
+    "indonesian": "Bahasa Indonesia (ID)",
+    "copyright": "© {{year}} Onny Barber Center Group. Hak cipta dilindungi undang-undang.",
     "mobileCopyright": "© {{year}} OBC Group. Hak cipta dilindungi undang-undang.",
     "developedBy": "Dikembangkan oleh",
-    "currentLanguage": "Indonesia (ID)"
+    "currentLanguage": "Bahasa Indonesia (ID)"
   },
   "hero": {
     "slides": {
@@ -191,6 +197,7 @@
     "academy": "OBC Academy",
     "pickleballClass": "Coaching Class Pickleball",
     "items": {
+      "futsal": "Futsal",
       "futsal1": "Futsal 1",
       "futsal2": "Futsal 2",
       "badminton": "Badminton",
@@ -202,6 +209,8 @@
       "parallelBooking": "Bisa 2 booking paralel",
       "academyAge": "L/P Usia 6-16 Tahun",
       "freeTrial2x": "Free Trial 2X",
+      "pickleballSession": "2 jam/sesi · 4x pertemuan",
+      "pickleballLevels": "Basic · Intermediate · Advance",
       "pickleballDuration": "Training Program ±3 bulan",
       "pickleballSchedule": "Setiap Sabtu & Minggu"
     }
@@ -365,7 +374,7 @@
     "featuredDesc": "OBC Sport Center menghadirkan fasilitas olahraga dan ruang serbaguna untuk beragam aktivitas, komunitas, dan acara.",
     "operationalHours": "Jam Operasional: Setiap hari / 07.00 – 24.00",
     "exploreSportCenter": "Jelajahi OBC Sport Center",
-    "otherUnitsTitle": "7 Unit Bisnis Lainnya"
+    "otherUnitsTitle": "6 Unit Bisnis Lainnya"
   },
   "units": {
     "sportCenter": {
@@ -387,7 +396,7 @@
       "galleryBadge": "Galeri",
       "galleryTitle": "Momen dari OBC Guest House",
       "locationTitle": "Lokasi OBC Guest House",
-      "locationAddress": "Jl. Rancabentang 1 No. 10, Ciumbuleuit, Bandung, Jawa Barat 40142",
+      "locationAddress": "Jl. Rancabentang I No. 3A, Ciumbuleuit, Bandung, Jawa Barat 40142",
       "whatsappCardTitle": "Tertarik menginap di OBC Guest House?",
       "whatsappCardDesc": "Hubungi kami untuk mendapatkan informasi lebih lanjut tentang OBC Guest House"
     },
@@ -420,7 +429,7 @@
       "desc": "Area kuliner dalam ekosistem OBC Group yang dirancang untuk bersantap dan berkumpul santai.",
       "aboutTitle": "Tentang OBC Food Court",
       "aboutText": "OBC Food Court menyajikan beragam tenant kuliner khas Bandung dan Indonesia yang lezat untuk dinikmati bersama teman dan keluarga.",
-      "schedule": "Senin - Sabtu",
+      "schedule": "Setiap Hari",
       "workingHours": "08.00 - 20.00",
       "whatsappCardTitle": "Mencari reservasi atau kemitraan tenant?",
       "whatsappCardDesc": "Hubungi kami untuk detail lebih lanjut mengenai OBC Food Court"
@@ -450,7 +459,7 @@
     "otherUnitsHeading": "Jelajahi Unit Bisnis OBC Group Lainnya"
   },
   "facilities": {
-    "parkingIot": "Parkir IoT",
+    "parkingIot": "Parking Lot (Mobil & Motor)",
     "foodCourt": "Food Court",
     "sportCenter": "Sport Center",
     "freeWifi": "WiFi Gratis",

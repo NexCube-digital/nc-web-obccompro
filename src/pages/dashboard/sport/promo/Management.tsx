@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BadgePercent,
-  CalendarDays,
   CirclePlus,
   Layers3,
   Sparkles,
@@ -71,7 +70,6 @@ export default function PromoManagement() {
   const [formOpen, setFormOpen] = useState(false);
   const [deletingItem, setDeletingItem] = useState<Promo | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const [renderedAt] = useState(() => Date.now());
   const promosQuery = useQuery({
     queryKey: ["sport-promos", page, status, debouncedSearch],
     queryFn: () => getPromos({
@@ -107,7 +105,15 @@ export default function PromoManagement() {
 
   const updateStatus = async (item: Promo, nextStatus: PromoStatus) => {
     try {
-      await updatePromo(item.id, { status: nextStatus });
+      await updatePromo(item.id, {
+        status: nextStatus,
+        ...(nextStatus === "active"
+          ? {
+              startDate: new Date().toISOString(),
+              endDate: "9999-12-31T23:59:59.999Z",
+            }
+          : {}),
+      });
       void queryClient.invalidateQueries({ queryKey: ["sport-promos"] });
       toast.success("Status promo berhasil diperbarui.");
     } catch (error) {
@@ -151,10 +157,6 @@ export default function PromoManagement() {
   const activeCount = promos.filter(
     (promo) => promo.status === "active",
   ).length;
-  const expiringSoon = promos.filter((promo) => {
-    const days = (new Date(promo.endDate).getTime() - renderedAt) / 86400000;
-    return promo.status === "active" && days >= 0 && days <= 7;
-  }).length;
   const totalUsage = promos.reduce((sum, promo) => sum + promo.usedCount, 0);
 
   return (
@@ -169,7 +171,7 @@ export default function PromoManagement() {
           />
         ) : (
           <>
-            <section className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <section className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Metric
             icon={BadgePercent}
             label="Total promo"
@@ -183,13 +185,6 @@ export default function PromoManagement() {
             value={activeCount.toLocaleString("id-ID")}
             note="Pada halaman yang dimuat"
             className="bg-[#EAF4F0] text-[#296049]"
-          />
-          <Metric
-            icon={CalendarDays}
-            label="Segera berakhir"
-            value={expiringSoon.toLocaleString("id-ID")}
-            note="Dalam 7 hari ke depan"
-            className="bg-[#FBF0D3] text-[#8A6100]"
           />
           <Metric
             icon={Sparkles}
