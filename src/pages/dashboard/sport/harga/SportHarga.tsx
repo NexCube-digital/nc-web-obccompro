@@ -7,6 +7,7 @@ import ThemedSelect from "../../components/common/ThemedSelect";
 import DeleteModal from "../../components/ui/DeleteModal";
 import { getDeleteSuccessMessage } from "../../../../services/api";
 import { authService } from "../../../../services/auth";
+import { roleService } from "../../services/admin/roleService";
 import { courtService, type CourtResource } from "../../services/sport/courtService";
 import {
   sportService,
@@ -65,7 +66,24 @@ function SummaryMetric({
 
 export default function SportHarga() {
   const queryClient = useQueryClient();
-  const canManage = authService.getCurrentSession()?.user.role === "super_admin";
+  const sessionUser = authService.getCurrentSession()?.user;
+  const role = sessionUser?.role;
+  const rolePermissionsQuery = useQuery({
+    queryKey: ["current-role-permissions", sessionUser?.id, role],
+    queryFn: roleService.getRolePermissions,
+    enabled: Boolean(sessionUser && role),
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 15_000,
+  });
+  const rolePermissions =
+    rolePermissionsQuery.data?.find((item) => item.role === role)?.permissions ?? [];
+  const canManage =
+    role === "super_admin" ||
+    role === "admin" ||
+    rolePermissions.includes("all") ||
+    rolePermissions.includes("packages");
+
   const [status, setStatus] = useState<ActiveStatus | "all">("all");
   const [dayType, setDayType] = useState<PricingRule["dayType"] | "all">("all");
   const [editingItem, setEditingItem] = useState<PricingRule | null>(null);
@@ -129,6 +147,7 @@ export default function SportHarga() {
     setEditingRateUnitLabel(resource?.sportTypes.includes("sepakbola") ? "2 jam" : "jam");
     setFormOpen(true);
   };
+
   const pricingQuery = useQuery({
     queryKey: pricingQueryKey,
     queryFn: async (): Promise<PricingData> => {
@@ -163,7 +182,9 @@ export default function SportHarga() {
     try {
       await sportService.updatePricingRuleStatus(item.id, nextStatus);
       queryClient.setQueryData<PricingData>(pricingQueryKey, (current) =>
-        current ? [current[0], current[1].map((rule) => rule.id === item.id ? { ...rule, status: nextStatus } : rule)] : current,
+        current
+          ? [current[0], current[1].map((rule) => (rule.id === item.id ? { ...rule, status: nextStatus } : rule))]
+          : current,
       );
       void queryClient.invalidateQueries({ queryKey: pricingQueryKey });
       toast.success("Status harga berhasil diperbarui.");
@@ -188,7 +209,9 @@ export default function SportHarga() {
     }
     const updated = await sportService.updatePricingRule(item.id, payload as PricingRuleUpdateInput);
     queryClient.setQueryData<PricingData>(pricingQueryKey, (current) =>
-      current ? [current[0], current[1].map((rule) => rule.id === updated.id ? updated : rule)] : current,
+      current
+        ? [current[0], current[1].map((rule) => (rule.id === updated.id ? updated : rule))]
+        : current,
     );
     void queryClient.invalidateQueries({ queryKey: pricingQueryKey });
     toast.success("Aturan tarif berhasil diperbarui.");
@@ -253,106 +276,106 @@ export default function SportHarga() {
           <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-900">
             <ShieldAlert size={16} className="shrink-0 text-amber-600" />
             <p>
-              Mode lihat saja: hanya <strong>Super Admin</strong> yang dapat menambah, mengubah, atau menghapus aturan tarif.
+              Mode lihat saja: akun Anda belum memiliki izin pengelolaan Harga & Tarif.
             </p>
           </div>
         )}
         {!formOpen && (
-        <>
-        <section className="mb-5 grid gap-3 sm:grid-cols-3">
-          <SummaryMetric
-            label="Aturan tarif"
-            value={visibleRules.length.toLocaleString("id-ID")}
-            note="Sesuai filter yang dipilih"
-            icon={CircleDollarSign}
-            tone="bg-[#E7F5D0] text-obc-green"
-          />
-          <SummaryMetric
-            label="Aktif di halaman ini"
-            value={activeCount.toLocaleString("id-ID")}
-            note={`Dari ${visibleRules.length} item yang dimuat`}
-            icon={Clock3}
-            tone="bg-[#EAF4F0] text-[#296049]"
-          />
-          <SummaryMetric
-            label="Lapang"
-            value={resources.length.toLocaleString("id-ID")}
-            note="Lapang tersedia"
-            icon={CalendarRange}
-            tone="bg-[#FBF0D3] text-[#8A6100]"
-          />
-        </section>
-        <section className="mb-4 flex flex-col gap-4 rounded-xl border border-obc-border bg-white p-4 shadow-[0_1px_3px_rgba(31,51,32,0.04)] lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-[13px] font-semibold text-obc-charcoal">
-              Tarif berdasarkan lapang
-            </p>
-            <p className="mt-0.5 text-[11px] text-obc-muted">
-              Pilih tab lapang untuk melihat atau mengelola aturannya.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-[11px] font-medium text-obc-muted">
-              <span>Jenis hari</span>
-              <ThemedSelect
-                label="Filter jenis hari harga"
-                value={dayType}
-                options={[
-                  { value: "all", label: "Semua hari" },
-                  { value: "weekday", label: "Hari kerja" },
-                  { value: "weekend", label: "Akhir pekan" },
-                  { value: "holiday", label: "Hari libur" },
-                ]}
-                onValueChange={(value) => {
-                  setDayType(value as PricingRule["dayType"] | "all");
-                }}
-                className="h-10 min-w-36"
+          <>
+            <section className="mb-5 grid gap-3 sm:grid-cols-3">
+              <SummaryMetric
+                label="Aturan tarif"
+                value={visibleRules.length.toLocaleString("id-ID")}
+                note="Sesuai filter yang dipilih"
+                icon={CircleDollarSign}
+                tone="bg-[#E7F5D0] text-obc-green"
               />
-            </label>
-            <label className="flex items-center gap-2 text-[11px] font-medium text-obc-muted">
-              <span>Status</span>
-              <ThemedSelect
-                label="Filter status harga"
-                value={status}
-                options={[
-                  { value: "all", label: "Semua status" },
-                  { value: "active", label: "Aktif" },
-                  { value: "inactive", label: "Nonaktif" },
-                ]}
-                onValueChange={(value) => {
-                  setStatus(value as ActiveStatus | "all");
-                }}
-                className="h-10 min-w-36"
+              <SummaryMetric
+                label="Aktif di halaman ini"
+                value={activeCount.toLocaleString("id-ID")}
+                note={`Dari ${visibleRules.length} item yang dimuat`}
+                icon={Clock3}
+                tone="bg-[#EAF4F0] text-[#296049]"
               />
-            </label>
-          </div>
-        </section>
-        <PricingTable
-          resources={resources}
-          rules={visibleRules}
-          loading={loading}
-          canManage={canManage}
-          onStatusChange={changeStatus}
-          onSelectionChange={handleSelectionChange}
-          onCreateFor={openCreateForm}
-          onDuplicate={openDuplicateForm}
-          onView={(rule, resource) =>
-            setDetailItem({
-              rule,
-              rateUnitLabel: resource?.sportTypes.includes("sepakbola")
-                ? "2 jam"
-                : "jam",
-            })
-          }
-          onEdit={(rule, resource) => {
-            setEditingItem(rule);
-            setDraftItem(null);
-            setEditingRateUnitLabel(resource?.sportTypes.includes("sepakbola") ? "2 jam" : "jam");
-            setFormOpen(true);
-          }}
-          onDelete={setDeletingItem}
-        />
-        </>
+              <SummaryMetric
+                label="Lapang"
+                value={resources.length.toLocaleString("id-ID")}
+                note="Lapang tersedia"
+                icon={CalendarRange}
+                tone="bg-[#FBF0D3] text-[#8A6100]"
+              />
+            </section>
+            <section className="mb-4 flex flex-col gap-4 rounded-xl border border-obc-border bg-white p-4 shadow-[0_1px_3px_rgba(31,51,32,0.04)] lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <p className="text-[13px] font-semibold text-obc-charcoal">
+                  Tarif berdasarkan lapang
+                </p>
+                <p className="mt-0.5 text-[11px] text-obc-muted">
+                  Pilih tab lapang untuk melihat atau mengelola aturannya.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-[11px] font-medium text-obc-muted">
+                  <span>Jenis hari</span>
+                  <ThemedSelect
+                    label="Filter jenis hari harga"
+                    value={dayType}
+                    options={[
+                      { value: "all", label: "Semua hari" },
+                      { value: "weekday", label: "Hari kerja" },
+                      { value: "weekend", label: "Akhir pekan" },
+                      { value: "holiday", label: "Hari libur" },
+                    ]}
+                    onValueChange={(value) => {
+                      setDayType(value as PricingRule["dayType"] | "all");
+                    }}
+                    className="h-10 min-w-36"
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-[11px] font-medium text-obc-muted">
+                  <span>Status</span>
+                  <ThemedSelect
+                    label="Filter status harga"
+                    value={status}
+                    options={[
+                      { value: "all", label: "Semua status" },
+                      { value: "active", label: "Aktif" },
+                      { value: "inactive", label: "Nonaktif" },
+                    ]}
+                    onValueChange={(value) => {
+                      setStatus(value as ActiveStatus | "all");
+                    }}
+                    className="h-10 min-w-36"
+                  />
+                </label>
+              </div>
+            </section>
+            <PricingTable
+              resources={resources}
+              rules={visibleRules}
+              loading={loading}
+              canManage={canManage}
+              onStatusChange={changeStatus}
+              onSelectionChange={handleSelectionChange}
+              onCreateFor={openCreateForm}
+              onDuplicate={openDuplicateForm}
+              onView={(rule, resource) =>
+                setDetailItem({
+                  rule,
+                  rateUnitLabel: resource?.sportTypes.includes("sepakbola")
+                    ? "2 jam"
+                    : "jam",
+                })
+              }
+              onEdit={(rule, resource) => {
+                setEditingItem(rule);
+                setDraftItem(null);
+                setEditingRateUnitLabel(resource?.sportTypes.includes("sepakbola") ? "2 jam" : "jam");
+                setFormOpen(true);
+              }}
+              onDelete={setDeletingItem}
+            />
+          </>
         )}
         {detailItem && !formOpen && (
           <PricingRuleDetailModal
@@ -385,6 +408,7 @@ export default function SportHarga() {
             item={editingItem}
             initialDraft={draftItem}
             existingRules={rules}
+            rules={rules}
             resources={resources.map((resource) => ({ id: resource.id, name: resource.name, sportTypes: resource.sportTypes as never }))}
             rateUnitLabel={editingRateUnitLabel}
             onClose={() => { setFormOpen(false); setEditingItem(null); setDraftItem(null); }}

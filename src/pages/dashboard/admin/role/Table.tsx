@@ -45,9 +45,7 @@ export default function RolePermissionTable({ roles, loading, onEdit }: Props) {
   const [expandedRoles, setExpandedRoles] = useState<Record<string, boolean>>(
     {},
   );
-  const visibleRoles = roles.filter(
-    (rolePermission) => rolePermission.role !== "super_admin",
-  );
+  const visibleRoles = roles;
   const totalPermissions = visibleRoles.reduce(
     (total, rolePermission) => total + rolePermission.permissions.length,
     0,

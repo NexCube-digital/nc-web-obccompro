@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import * as Dialog from "@radix-ui/react-dialog";
-import { BadgePercent, ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
+import { BadgePercent, ChevronLeft, ChevronRight, ImageOff, X, ZoomIn, ZoomOut } from "lucide-react";
 import { getMediaUrl } from "../../dashboard/v2/media/mediaService";
 import SectionStatus from "../../../components/common/SectionStatus";
 import { getPublicPromos, type PublicPromo } from "../../../services/publicPromoService";
@@ -12,7 +12,7 @@ const SWIPE_THRESHOLD = 40;
 const DEFAULT_RATIO = 0.72; // dipakai sebelum gambar selesai dimuat
 const PEEK_PX = 70; // bagian kartu samping yang mengintip
 
-// Lebar kartu mengikuti rasio asli gambar, dibatasi tinggi panggung (--h) dan lebar layar
+// Lebar kartu mengikuti rasio gambar aktif, dibatasi tinggi panggung (--h) dan lebar layar
 const cardWidth = (ratio: number) => `min(calc(var(--h) * ${ratio}), calc(100vw - 40px), 760px)`;
 
 export default function PromoBanner() {
@@ -27,6 +27,8 @@ export default function PromoBanner() {
 	const [zoom, setZoom] = useState(1);
 	// Rasio (lebar/tinggi) asli tiap gambar
 	const [ratios, setRatios] = useState<Record<string, number>>({});
+	// Gambar yang gagal dimuat, agar kartunya tidak tampil putih kosong
+	const [failedIds, setFailedIds] = useState<Record<string, boolean>>({});
 
 	const total = promos.length;
 	const activePromo = promos[promoIndex];
@@ -69,14 +71,17 @@ export default function PromoBanner() {
 		hidden: "pointer-events-none z-10 opacity-0",
 	};
 
-	const activeWidth = cardWidth((activePromo && ratios[activePromo.id]) || DEFAULT_RATIO);
+	// Semua kartu memakai bingkai seukuran gambar aktif: potret berdampingan dengan potret, lanskap dengan lanskap
+	const activeRatio = (activePromo && ratios[activePromo.id]) || DEFAULT_RATIO;
+	const activeWidth = cardWidth(activeRatio);
+	const activeHeight = `calc(${activeWidth} / ${activeRatio})`;
 
-	// Kartu samping selalu mengintip di tepi kartu aktif, berapa pun ukurannya
-	const getTransform = (position: keyof typeof positionClass, width: string) => {
+	// Kartu samping selalu mengintip selebar PEEK_PX di tepi kartu aktif
+	const getTransform = (position: keyof typeof positionClass) => {
 		// Urutan fungsi transform disamakan agar peralihannya mulus
 		if (position === "active") return "translateX(0) scale(1) rotate(0deg)";
 		if (position === "hidden") return "translateX(0) scale(0.7) rotate(0deg)";
-		const offset = `calc(${activeWidth} / 2 - ${width} * 0.425 + ${PEEK_PX}px)`;
+		const offset = `calc(${activeWidth} * 0.075 + ${PEEK_PX}px)`;
 		return position === "prev"
 			? `translateX(calc(-1 * ${offset})) scale(0.85) rotate(-3deg)`
 			: `translateX(${offset}) scale(0.85) rotate(3deg)`;
@@ -152,8 +157,7 @@ export default function PromoBanner() {
 							{promos.map((promo, index) => {
 								const position = getPosition(index);
 								const isActive = position === "active";
-								const ratio = ratios[promo.id] || DEFAULT_RATIO;
-								const width = cardWidth(ratio);
+								const isFailed = !promo.bannerUrl || failedIds[promo.id];
 
 								return (
 									<button
@@ -164,29 +168,33 @@ export default function PromoBanner() {
 										aria-label={isActive ? `Lihat detail promo ${promo.name}` : `Tampilkan promo ${promo.name}`}
 										// Kartu samping digeser ke tengah dulu, kartu aktif membuka detail
 										onClick={() => (isActive ? openDetails(promo) : setPromoIndex(index))}
-										style={{ transform: getTransform(position, width) }}
+										style={{ transform: getTransform(position) }}
 										className={`group pointer-events-none absolute inset-0 flex items-center justify-center outline-none transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${positionClass[position]}`}
 									>
-										{/* Bingkai sesuai rasio gambar; ukurannya tidak ikut dianimasikan */}
+										{/* Ukuran bingkai ikut dianimasikan saat berganti antara potret dan lanskap */}
 										<span
 											data-card
-											style={{ width, height: `calc(${width} / ${ratio})` }}
-											className={`relative block overflow-hidden rounded-2xl bg-white ring-4 ring-white shadow-[0_20px_45px_rgba(31,51,32,0.22)] group-focus-visible:ring-[#CDF178] ${position === "hidden" ? "" : "pointer-events-auto"} ${isActive ? "cursor-zoom-in" : "cursor-pointer"}`}
+											style={{ width: activeWidth, height: activeHeight }}
+											className={`relative block overflow-hidden rounded-2xl bg-[#dfe8d5] transition-[width,height] duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ring-4 ring-white shadow-[0_20px_45px_rgba(31,51,32,0.22)] group-focus-visible:ring-[#CDF178] ${position === "hidden" ? "" : "pointer-events-auto"} ${isActive ? "cursor-zoom-in" : "cursor-pointer"}`}
 										>
 											{/* Semua gambar dimuat sejak awal agar tidak muncul mendadak saat bergeser */}
-											{promo.bannerUrl && (
+											{isFailed ? (
+												<span className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-xs font-bold text-obc-green">
+													<ImageOff size={28} aria-hidden="true" />
+													{t("promoBanner.imageError", "Gambar belum bisa dimuat")}
+												</span>
+											) : (
 												<img
-													src={getMediaUrl(promo.bannerUrl)}
+													src={getMediaUrl(promo.bannerUrl!)}
 													alt=""
 													decoding="async"
 													onLoad={(e) => {
 														const { naturalWidth, naturalHeight } = e.currentTarget;
 														if (naturalHeight) setRatios((prev) => ({ ...prev, [promo.id]: naturalWidth / naturalHeight }));
 													}}
-													onError={(e) => {
-														e.currentTarget.style.display = "none";
-													}}
-													className="h-full w-full object-contain"
+													onError={() => setFailedIds((prev) => ({ ...prev, [promo.id]: true }))}
+													// Kartu aktif rasionya sama persis, jadi tidak terpotong; kartu samping dipotong rapi mengisi bingkai
+													className="absolute inset-0 h-full w-full object-cover"
 												/>
 											)}
 											{isActive && (

@@ -7,6 +7,7 @@ import {
   dashboardService,
 } from "../services/admin/DashboardService";
 import { accountService } from "../services/admin/AccountService";
+import type { StaffRole } from "../services/admin/AccountService";
 import { unitbisnisService } from "../services/cms/unitbisnisService";
 import { sportService } from "../services/sport/SportService";
 import { authService } from "../../../services/auth";
@@ -61,14 +62,15 @@ async function getActiveResourceDistribution() {
   };
 }
 
-async function loadDashboardData() {
+async function loadDashboardData(role?: StaffRole) {
+  const canViewAdminMetrics = role === "admin" || role === "super_admin";
   const results = await Promise.allSettled([
     dashboardService.getSummary(),
     dashboardService.getComproSummary(),
     dashboardService.getMedia(),
     dashboardService.getCustomers(),
-    accountService.getStaffList(),
-    unitbisnisService.getUnits(),
+    canViewAdminMetrics ? accountService.getStaffList() : Promise.resolve(null),
+    canViewAdminMetrics ? unitbisnisService.getUnits() : Promise.resolve(null),
     getActiveResourceDistribution(),
   ]);
   const [sport, compro, media, customers, staff, businessUnits, resourceDistribution] = results;
@@ -79,10 +81,10 @@ async function loadDashboardData() {
     mediaCount: media.status === "fulfilled" ? media.value.length : null,
     customerCount: customers.status === "fulfilled" ? customers.value.pagination.total : null,
     activeStaffCount: staff.status === "fulfilled"
-      ? staff.value.filter((user) => user.status === "active" && user.role !== "super_admin").length
+      ? staff.value?.filter((user) => user.status === "active").length ?? null
       : null,
     activeBusinessUnitCount: businessUnits.status === "fulfilled"
-      ? businessUnits.value.filter((unit) => unit.status === "active").length
+      ? businessUnits.value?.filter((unit) => unit.status === "active").length ?? null
       : null,
     activeResourceDistribution: resourceDistribution.status === "fulfilled"
       ? resourceDistribution.value.distribution
@@ -104,8 +106,8 @@ export default function DashboardPage() {
     isPending: loading,
     isFetchedAfterMount,
   } = useQuery({
-    queryKey: ["admin-dashboard-summary", user?.id ?? null, user?.tenantId ?? null],
-    queryFn: loadDashboardData,
+    queryKey: ["admin-dashboard-summary", user?.id ?? null, user?.tenantId ?? null, user?.role ?? null],
+    queryFn: () => loadDashboardData(user?.role as StaffRole | undefined),
     enabled: Boolean(user),
     staleTime: 30_000,
   });
@@ -197,6 +199,7 @@ export default function DashboardPage() {
                 customerCount={customerCount}
                 activeStaffCount={activeStaffCount}
                 activeBusinessUnitCount={activeBusinessUnitCount}
+                showAdminMetrics={user?.role === "admin" || user?.role === "super_admin"}
                 chartsReady={chartsReady}
                 loading={loading}
               />

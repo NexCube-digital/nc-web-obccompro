@@ -25,6 +25,8 @@ type BookingDetailResult = {
 	error: string | null;
 };
 
+type MembershipRescheduleStatus = "idle" | "loading" | "available" | "used" | "error";
+
 const bookingStatusLabels: Record<BookingStatus, string> = {
 	unpaid: "Belum dibayar",
 	dp_paid: "DP dibayar",
@@ -66,6 +68,19 @@ const isMembershipInvoice = (detail: SportBookingDetails | null) =>
 const isMembershipRescheduleWithinWindow = (detail: SportBookingDetails | null) =>
 	Boolean(detail && new Date(`${detail.bookingDate}T${detail.startTime}:00`).getTime() - Date.now() >= 48 * 60 * 60 * 1000);
 
+const getMembershipRescheduleMessage = (
+	status: MembershipRescheduleStatus,
+	withinWindow: boolean,
+	loadingPackage: boolean,
+) => {
+	if (status === "used") return "Jatah reschedule satu kali untuk seluruh invoice ini sudah digunakan. Sesi lain tidak dapat diubah.";
+	if (!withinWindow) return "Batas reschedule sudah lewat. Perubahan harus dilakukan minimal 48 jam sebelum jadwal awal (H-2).";
+	if (status === "error") return "Jatah reschedule belum dapat diverifikasi. Muat ulang detail untuk memeriksa.";
+	if (status === "loading" || loadingPackage) return "Memeriksa jatah dan ketentuan paket membership...";
+	if (status === "available") return "Jatah satu kali masih tersedia untuk seluruh sesi pada invoice ini. Berlaku minimal 48 jam sebelum jadwal awal.";
+	return "Jatah reschedule berlaku satu kali untuk seluruh sesi pada invoice ini.";
+};
+
 type MembershipPackageDetails = Pick<MembershipPackage, "name" | "dayOption" | "equipmentOption" | "startTime" | "endTime" | "totalSessions" | "validityDays">;
 
 function parseMembershipPackageDetails(value: string): MembershipPackageDetails | null {
@@ -96,7 +111,7 @@ export default function BookingDetailModal({ resource, slot, bookings, date, spo
 	const [details, setDetails] = useState<BookingDetailResult[]>([]);
 	const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
 	const [loading, setLoading] = useState(bookings.length > 0);
-	const [membershipRescheduleStatus, setMembershipRescheduleStatus] = useState<"idle" | "loading" | "available" | "used" | "error">("idle");
+	const [membershipRescheduleStatus, setMembershipRescheduleStatus] = useState<MembershipRescheduleStatus>("idle");
 	const [membershipPackageDetails, setMembershipPackageDetails] = useState<MembershipPackageDetails | null>(null);
 	const [loadingMembershipPackage, setLoadingMembershipPackage] = useState(false);
 	const [checkingAvailability, setCheckingAvailability] = useState(false);
@@ -269,6 +284,9 @@ export default function BookingDetailModal({ resource, slot, bookings, date, spo
 							</div>
 
 							{error && <p role="alert" className="rounded-lg bg-[#FDF2F2] px-3 py-2 text-[12px] text-[#A53B3B]">{error}</p>}
+							{detail && isMembershipInvoice(detail) && <p role="status" className={`rounded-lg border px-3 py-2.5 text-[11px] leading-5 ${membershipRescheduleStatus === "used" || !isMembershipRescheduleWithinWindow(detail) || membershipRescheduleStatus === "error" ? "border-red-200 bg-red-50 text-red-700" : "border-[#CFE0C7] bg-[#F3F8E8] text-[#315D2C]"}`}>
+								{getMembershipRescheduleMessage(membershipRescheduleStatus, isMembershipRescheduleWithinWindow(detail), loadingMembershipPackage)}
+							</p>}
 							{isMembershipInvoice(detail) && <div className="rounded-lg border border-obc-border bg-[#FDFCF7] px-3 py-2.5"><p className="text-[10px] font-semibold uppercase tracking-wide text-obc-green">Paket membership</p><p className="mt-1 text-[12px] font-semibold text-obc-charcoal">{membershipPackageDetails?.name ?? membershipPackageName ?? "Paket tidak ditemukan"}</p>{membershipPackageDetails && <p className="mt-1 text-[11px] text-obc-muted">{membershipPackageDetails.dayOption === "weekend" ? "Weekend" : membershipPackageDetails.dayOption === "weekday" ? "Weekday" : "Semua hari"}{membershipPackageDetails.startTime && membershipPackageDetails.endTime ? ` · ${membershipPackageDetails.startTime}–${membershipPackageDetails.endTime}` : ""}{membershipPackageDetails.totalSessions ? ` · ${membershipPackageDetails.totalSessions} sesi` : ""}</p>}{loadingMembershipPackage && <p role="status" className="mt-1 text-[11px] text-obc-muted">Memuat ketentuan paket...</p>}<p className="mt-2 text-[11px] leading-5 text-obc-muted">{membershipRescheduleStatus === "used" ? "Jatah reschedule membership sudah digunakan. Sesi lainnya tetap mengikuti jadwal awal." : membershipRescheduleStatus === "error" ? "Jatah reschedule gagal diperiksa. Coba muat ulang sebelum melanjutkan." : membershipRescheduleStatus === "loading" ? "Memeriksa jatah reschedule membership..." : !isMembershipRescheduleWithinWindow(detail) ? "Reschedule sesi membership hanya tersedia paling lambat H-2 sebelum jadwal." : "Paket membership mendapat satu kali reschedule untuk seluruh sesi. Sesi lain tidak ikut berubah."}</p></div>}
 							<DetailDisclosure id={`customer-details-${booking.id}`} title="Data pelanggan" icon={UserRound} expanded={expandedDetails[`${booking.id}:customer`] ?? true} onToggle={() => toggleDetail(booking.id, "customer")}>
 								<dl className="grid gap-x-4 gap-y-3 rounded-lg border border-obc-border bg-[#FDFCF7] p-3 text-[12px] sm:grid-cols-2">

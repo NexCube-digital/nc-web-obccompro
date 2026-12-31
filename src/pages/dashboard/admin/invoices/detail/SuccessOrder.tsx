@@ -85,7 +85,7 @@ function SuccessOrder() {
     month: "long",
     year: "numeric",
   });
-  const total = booking.pricing.totalPrice.toLocaleString("id-ID");
+  const total = (booking.payments[0]?.amount ?? booking.pricing.totalPrice).toLocaleString("id-ID");
 
   return (
     <main className="mx-auto grid min-h-[calc(100vh-80px)] w-full max-w-[1068px] content-center gap-8 px-4 py-8 text-obc-charcoal md:grid-cols-[minmax(0,1fr)_480px] md:px-6">

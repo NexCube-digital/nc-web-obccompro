@@ -155,6 +155,7 @@ export default function StaffForm({
             value={values.role || "unselected"}
             options={[
               { value: "unselected", label: "Pilih role" },
+              { value: "super_admin", label: "Super admin" },
               { value: "admin", label: "Admin" },
               { value: "marketing", label: "Marketing" },
               { value: "sport", label: "Sport" },

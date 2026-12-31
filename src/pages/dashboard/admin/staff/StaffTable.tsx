@@ -101,10 +101,7 @@ export default function StaffTable({ onEdit }: { onEdit: (staff: Staff) => void 
     }
   }, [staffQuery.error]);
 
-  const visibleStaff = useMemo(
-    () => staff.filter((user) => user.role !== "super_admin"),
-    [staff],
-  );
+  const visibleStaff = staff;
 
   const counts = useMemo(
     () => ({
