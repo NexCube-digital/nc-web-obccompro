@@ -215,6 +215,7 @@ export type PricingRuleCreateInput = {
 };
 
 export type PricingRuleUpdateInput = {
+	resourceId?: string | null;
 	sportTypes?: SportType[] | null;
 	dayType: PricingRule["dayType"];
 	tierStart: string;

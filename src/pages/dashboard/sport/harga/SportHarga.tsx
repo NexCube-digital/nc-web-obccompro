@@ -271,6 +271,7 @@ export default function SportHarga() {
           <PricingEditForm
             key={editingItem?.id ?? "new-pricing-rule"}
             item={editingItem}
+            rules={rules}
             resources={resources.map((resource) => ({ id: resource.id, name: resource.name, sportTypes: resource.sportTypes as never }))}
             rateUnitLabel={editingRateUnitLabel}
             onClose={() => { setFormOpen(false); setEditingItem(null); }}

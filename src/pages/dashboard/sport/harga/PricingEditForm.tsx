@@ -1,8 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   CalendarDays,
-  ChevronDown,
-  ChevronUp,
   CircleDollarSign,
   Clock3,
   LoaderCircle,
@@ -14,6 +12,12 @@ import { toast } from "sonner";
 import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import IndonesianCurrencyInput from "../../components/common/IndonesianCurrencyInput";
+import { sportOptions } from "../../services/sport/courtService";
+import {
+  PricingRuleConflictTable,
+  ScheduleTimePicker,
+  toMinutes,
+} from "./PricingEditFormParts";
 import type {
   PricingPackage,
   PricingPackageUpdateInput,
@@ -26,6 +30,7 @@ import type {
 type PricingItem = PricingRule | PricingPackage;
 type Props = {
   item: PricingItem | null;
+  rules?: PricingRule[];
   resources?: Array<{ id: string; name: string; sportTypes?: SportType[] }>;
   rateUnitLabel?: "jam" | "2 jam";
   onClose: () => void;
@@ -34,82 +39,13 @@ type Props = {
   ) => Promise<void>;
 };
 
-const sports: SportType[] = [
-  "futsal",
-  "badminton",
-  "basketball",
-  "volleyball",
-  "pickleball",
-  "tennis",
-  "billiard",
-];
+const sports: SportType[] = sportOptions.map((option) => option.value);
 const inputClass =
   "mt-1 h-11 w-full rounded-lg border border-obc-border bg-[#FDFCF7] px-3 text-[13px] text-obc-charcoal outline-none transition-colors focus:border-obc-green focus:bg-white focus:ring-2 focus:ring-[#CDF178]";
 const labelClass = "block text-[11px] font-semibold text-obc-charcoal";
-
-const timeOptions = Array.from({ length: 25 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
-
-function ScheduleTimePicker({
-  label,
-  value,
-  onChange,
-  minimumTime,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  minimumTime?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const options = label.includes("selesai")
-    ? timeOptions
-    : timeOptions.filter((time) => time !== "24:00");
-  const periods = [
-    { label: "Pagi", style: "bg-[#FBF0D3] text-[#8A6100]", items: options.filter((time) => Number(time.slice(0, 2)) < 12) },
-    { label: "Siang", style: "bg-[#EAF4F0] text-[#296049]", items: options.filter((time) => Number(time.slice(0, 2)) >= 12 && Number(time.slice(0, 2)) < 17) },
-    { label: "Malam", style: "bg-[#EEEAF7] text-[#5B4B7A]", items: options.filter((time) => Number(time.slice(0, 2)) >= 17) },
-  ];
-
-  return (
-    <fieldset>
-      <legend className="text-[11px] font-bold uppercase tracking-wide text-obc-charcoal">{label}</legend>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-        className={`mt-2 flex h-11 w-full items-center justify-between rounded-lg border px-3 text-[12px] font-semibold transition-colors ${open ? "border-obc-green bg-[#F3F8E8] text-obc-charcoal" : "border-obc-border bg-white text-obc-muted hover:border-obc-green/60 hover:text-obc-charcoal"}`}
-      >
-        <span className="flex items-center gap-2"><Clock3 size={15} className="text-obc-green" /><span className="font-heading text-[13px] tabular-nums">{value || "Pilih waktu"}</span></span>
-        {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-      </button>
-      {open && (
-        <div className="mt-2 space-y-2 rounded-lg border border-obc-border bg-[#FDFCF7] p-3">
-          {periods.map((period) => period.items.length > 0 && (
-            <div key={period.label}>
-              <span className={`mb-1.5 inline-flex h-6 items-center rounded-md px-2 text-[9px] font-bold uppercase tracking-wide ${period.style}`}>{period.label}</span>
-              <div className="grid grid-cols-4 gap-2">
-                {period.items.map((time) => {
-                  const selected = value === time;
-                  const disabled = Boolean(minimumTime && time <= minimumTime);
-                  return (
-                    <label key={time} className={`relative flex h-10 cursor-pointer items-center justify-center rounded-md border px-2 text-[12px] font-semibold tabular-nums transition-all ${disabled ? "cursor-not-allowed border-obc-border bg-[#F1F1ED] text-obc-muted/45" : selected ? "border-obc-green bg-[#E9F4D6] text-obc-green shadow-[0_0_0_1px_rgba(154,173,62,0.12)]" : "border-obc-border bg-white text-obc-muted hover:border-obc-green/60 hover:bg-[#FAFCF5] hover:text-obc-charcoal"}`}>
-                      <input type="checkbox" checked={selected} disabled={disabled} onChange={(event) => { if (event.target.checked) { onChange(time); setOpen(false); } else if (selected) onChange(""); }} className="sr-only" />
-                      {time}
-                      {selected && <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-obc-green" />}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </fieldset>
-  );
-}
-
 export default function PricingEditForm({
   item,
+  rules = [],
   resources = [],
   rateUnitLabel = "jam",
   onClose,
@@ -159,6 +95,31 @@ export default function PricingEditForm({
         : [],
   );
   const [saving, setSaving] = useState(false);
+  const selectedResourceSportTypes =
+    resources.find((resource) => resource.id === resourceId)?.sportTypes ?? [];
+  const visibleRules = rules
+    .filter((rule) =>
+      resourceId
+        ? !rule.resource || rule.resource.id === resourceId
+        : !rule.resource,
+    )
+    .sort((first, second) =>
+      first.dayType.localeCompare(second.dayType) ||
+      first.tierStartTime.localeCompare(second.tierStartTime),
+    );
+  const conflictingRules = visibleRules.filter((rule) => {
+    const sameResource = resourceId
+      ? rule.resource?.id === resourceId
+      : !rule.resource;
+    return (
+      rule.status === "active" &&
+      sameResource &&
+      rule.id !== item?.id &&
+      rule.dayType === dayType &&
+      toMinutes(tierStart) < toMinutes(rule.tierEndTime) &&
+      toMinutes(rule.tierStartTime) < toMinutes(tierEnd)
+    );
+  });
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -170,11 +131,15 @@ export default function PricingEditForm({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (conflictingRules.length > 0) {
+      toast.error("Jadwal harga bertumpang tindih dengan aturan aktif di lapang ini.");
+      return;
+    }
     setSaving(true);
     try {
       const payload: PricingRuleUpdateInput | PricingPackageUpdateInput = isRule
         ? {
-            ...(item ? {} : { resourceId: resourceId || undefined }),
+            resourceId: resourceId || null,
             sportTypes: selectedSportTypes,
             dayType,
             tierStart,
@@ -279,7 +244,6 @@ export default function PricingEditForm({
                       options={[
                         { value: "weekday", label: "Hari kerja" },
                         { value: "weekend", label: "Akhir pekan" },
-                        { value: "holiday", label: "Hari libur" },
                       ]}
                       onValueChange={(value) =>
                         setDayType(value as PricingRule["dayType"])
@@ -291,7 +255,7 @@ export default function PricingEditForm({
                     <legend className="text-[12px] font-semibold text-obc-charcoal">Jenis olahraga</legend>
                     <p className="mt-1 text-[11px] text-obc-muted">Pilih satu atau lebih jenis olahraga yang berlaku untuk lapangan ini.</p>
                     <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                      {(sports.filter((sport) => !resourceId || (resources.find((resource) => resource.id === resourceId)?.sportTypes ?? []).includes(sport))).map((sport) => {
+                      {sports.map((sport) => {
                         const selected = selectedSportTypes.includes(sport);
                         return (
                           <label key={sport} className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[11px] capitalize transition-colors ${selected ? "border-[#9AAD3E] bg-[#F3F8E8] font-semibold text-obc-green" : "border-obc-border bg-[#FDFCF7] text-obc-muted hover:border-obc-green/50 hover:text-obc-charcoal"}`}>
@@ -302,6 +266,12 @@ export default function PricingEditForm({
                       })}
                     </div>
                   </fieldset>
+                  <PricingRuleConflictTable
+                    rules={visibleRules}
+                    conflictingRules={conflictingRules}
+                    resourceId={resourceId}
+                    resourceSportTypes={selectedResourceSportTypes}
+                  />
                   <ScheduleTimePicker
                     label="Pilih jam mulai"
                     value={tierStart}
@@ -466,7 +436,7 @@ export default function PricingEditForm({
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || conflictingRules.length > 0}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white transition-colors hover:bg-obc-green-hover disabled:cursor-wait disabled:opacity-60"
             >
               {saving ? (

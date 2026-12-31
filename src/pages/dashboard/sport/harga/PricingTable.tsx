@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
-import { Check, Clock3, Eye, Pencil, Search, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Check, Search, SlidersHorizontal } from "lucide-react";
 import Pagination from "../../components/common/Pagination";
 import { useDebouncedValue } from "../../components/hooks/useDebouncedValue";
-import ThemedSelect from "../../components/common/ThemedSelect";
 import type { ActiveStatus, PricingRule } from "../../services/sport/SportService";
 import { sportOptions, tableSportTypes, type CourtResource } from "../../services/sport/courtService";
-import { formatIdr } from "../../../../utils/formatters";
+import PricingRuleRow, { dayLabels } from "./PricingRuleRow";
 
 type Props = {
   resources: CourtResource[];
@@ -18,66 +17,6 @@ type Props = {
 };
 
 const PAGE_SIZE = 10;
-const dayLabels: Record<PricingRule["dayType"], string> = {
-  weekday: "Hari kerja",
-  weekend: "Akhir pekan",
-  holiday: "Hari libur",
-};
-const statusLabels: Record<ActiveStatus, string> = {
-  active: "Aktif",
-  inactive: "Nonaktif",
-};
-const statusClasses: Record<ActiveStatus, string> = {
-  active: "!bg-[#E7F5D0] !text-[#1F3320]",
-  inactive: "!bg-[#F1EFE8] !text-obc-muted",
-};
-const timePeriods = [
-  { label: "Pagi", from: 0, to: 12 * 60, style: "bg-[#FBF0D3] text-[#8A6100]" },
-  {
-    label: "Siang",
-    from: 12 * 60,
-    to: 17 * 60,
-    style: "bg-[#E7F5D0] text-[#1F3320]",
-  },
-  {
-    label: "Malam",
-    from: 17 * 60,
-    to: 24 * 60,
-    style: "bg-[#EAF4F0] text-[#296049]",
-  },
-];
-const money = (value: number | null) =>
-  value == null
-    ? "-"
-    : formatIdr(value);
-const toMinutes = (time: string) =>
-  Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-
-const getTimePeriods = (rule: PricingRule) => {
-  const start = toMinutes(rule.tierStartTime);
-  const end = toMinutes(rule.tierEndTime);
-  return timePeriods.filter((period) => start < period.to && end > period.from);
-};
-
-const formatDuration = (minutes: number) => {
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  if (hours === 0) return `${minutes} menit`;
-  return remainingMinutes === 0
-    ? `${hours} jam`
-    : `${hours} jam ${remainingMinutes} menit`;
-};
-
-const getMinimumBookingLabel = (
-  rule: PricingRule,
-  rateUnitLabel: "jam" | "2 jam",
-) => {
-  const minutes = Math.max(
-    rule.minDurationMinutes ?? 0,
-    rateUnitLabel === "2 jam" ? 120 : 60,
-  );
-  return `Min. booking ${formatDuration(minutes)} (${minutes} menit)`;
-};
 
 export default function PricingTable({
   resources,
@@ -162,19 +101,6 @@ export default function PricingTable({
     setSelectedSport(sport);
     setPage(1);
   };
-
-  const statusSelect = (rule: PricingRule) => (
-    <ThemedSelect
-      label={`Status tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
-      value={rule.status}
-      options={(["active", "inactive"] as ActiveStatus[]).map((status) => ({
-        value: status,
-        label: statusLabels[status],
-      }))}
-      onValueChange={(value) => onStatusChange(rule, value as ActiveStatus)}
-      className={`h-8 w-fit rounded-full border-0 px-2.5 py-1.5 text-[10px] font-bold ${statusClasses[rule.status]}`}
-    />
-  );
 
   return (
     <div className="space-y-3">
@@ -294,89 +220,16 @@ export default function PricingTable({
                 </tr>
               ) : rows.length ? (
                 rows.map((rule) => (
-                  <tr
+                  <PricingRuleRow
                     key={rule.id}
-                    className="border-t border-obc-border transition-colors hover:bg-[#F8FAF4]"
-                  >
-                    <td className="whitespace-nowrap px-4 py-4">
-                      <p className="inline-flex items-center gap-1.5 font-semibold text-obc-charcoal">
-                        <Clock3 size={14} className="text-obc-green" />
-                        {rule.tierStartTime}–{rule.tierEndTime}
-                      </p>
-                      <p className="mt-1">
-                        <span className="rounded-md bg-[#F1EFE8] px-2 py-1 text-[10px] font-medium text-obc-charcoal">
-                          {dayLabels[rule.dayType]}
-                        </span>
-                      </p>
-                      {!rule.resource && (
-                        <p className="mt-1 text-[9px] text-obc-muted">
-                          Berlaku untuk semua lapang
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex flex-wrap gap-1">
-                        {getTimePeriods(rule).map((period) => (
-                          <span
-                            key={period.label}
-                            className={`rounded-md px-2 py-1 text-[10px] font-semibold ${period.style}`}
-                          >
-                            {period.label}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4">
-                      <p className="font-heading text-[14px] font-bold text-obc-charcoal">
-                        {money(rule.pricePerHour)}
-                      </p>
-                    </td>
-                    <td className="px-4 py-4">
-                      {rule.minBookingPrice != null && (
-                        <p className="font-medium text-obc-charcoal">
-                          Minimum harga {money(rule.minBookingPrice)}
-                        </p>
-                      )}
-                      <p className="mt-1">
-                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#E7F5D0] px-2 py-1 text-[10px] font-semibold text-[#1F3320]">
-                          <Clock3 size={12} aria-hidden="true" />
-                          {getMinimumBookingLabel(rule, rateUnitLabel)}
-                        </span>
-                      </p>
-                    </td>
-                    <td className="px-4 py-4">{statusSelect(rule)}</td>
-                    <td className="px-4 py-4">
-                      <div className="flex justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onView(rule, selectedResource)}
-                          title="Lihat detail"
-                          aria-label={`Detail tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
-                          className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green"
-                        >
-                          <Eye size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onEdit(rule, selectedResource)}
-                          title="Edit aturan tarif"
-                          aria-label={`Edit tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
-                          className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-green hover:bg-[#F3F8E8] hover:text-obc-green"
-                        >
-                          <Pencil size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(rule)}
-                          title="Hapus aturan tarif"
-                          aria-label={`Hapus tarif ${rule.tierStartTime} ${dayLabels[rule.dayType]}`}
-                          className="grid size-9 place-items-center rounded-lg border border-obc-border bg-white text-obc-muted transition-colors hover:border-obc-red hover:bg-red-50 hover:text-obc-red"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                    rule={rule}
+                    selectedResource={selectedResource}
+                    rateUnitLabel={rateUnitLabel}
+                    onStatusChange={onStatusChange}
+                    onView={onView}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                  />
                 ))
               ) : (
                 <tr>
