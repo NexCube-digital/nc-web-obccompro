@@ -168,7 +168,7 @@ export default function SportHarga() {
             {!formOpen && (
               <button
                 type="button"
-                onClick={() => { setEditingItem(null); setFormOpen(true); }}
+                onClick={() => { setEditingItem(null); setEditingRateUnitLabel("jam"); setFormOpen(true); }}
                 className="inline-flex h-10 items-center gap-2 rounded-lg bg-obc-green px-4 text-[12px] font-semibold text-white hover:bg-obc-green-hover"
               >
                 + Tambah aturan

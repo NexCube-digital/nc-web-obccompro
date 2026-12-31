@@ -79,6 +79,9 @@
     "capacity": "Capacity",
     "startingFrom": "Starting from",
     "perHour": "/hour",
+    "per2Hours": "/2 hours",
+    "perMonth": "/month",
+    "per4Sessions": "/4 sessions",
     "locationOf": "{{unit}} Location",
     "facilities": "Facilities",
     "areaInformation": "Area Information",
@@ -186,6 +189,7 @@
     "academy": "OBC Academy",
     "pickleballClass": "Pickleball Coaching Class",
     "items": {
+      "futsal": "Futsal",
       "futsal1": "Futsal 1",
       "futsal2": "Futsal 2",
       "badminton": "Badminton",
@@ -197,6 +201,8 @@
       "parallelBooking": "2 parallel bookings available",
       "academyAge": "Boys/Girls Age 6-16 Years",
       "freeTrial2x": "2X Free Trial",
+      "pickleballSession": "2 hours/session · 4 sessions",
+      "pickleballLevels": "Basic · Intermediate · Advance",
       "pickleballDuration": "Training Program ±3 months",
       "pickleballSchedule": "Every Saturday & Sunday"
     }
@@ -360,7 +366,7 @@
     "featuredDesc": "OBC Sport Center delivers sports facilities and multipurpose spaces for diverse activities, communities, and events.",
     "operationalHours": "Operating Hours: Every day / 07:00 AM – 12:00 AM",
     "exploreSportCenter": "Explore OBC Sport Center",
-    "otherUnitsTitle": "7 Other Business Units"
+    "otherUnitsTitle": "6 Other Business Units"
   },
   "units": {
     "sportCenter": {
@@ -382,7 +388,7 @@
       "galleryBadge": "Gallery",
       "galleryTitle": "Moments from OBC Guest House",
       "locationTitle": "OBC Guest House Location",
-      "locationAddress": "Jl. Rancabentang 1 No. 10, Ciumbuleuit, Bandung, West Java 40142",
+      "locationAddress": "Jl. Rancabentang I No. 3A, Ciumbuleuit, Bandung, West Java 40142",
       "whatsappCardTitle": "Interested in staying at OBC Guest House?",
       "whatsappCardDesc": "Contact us to get more information about OBC Guest House"
     },
@@ -415,7 +421,7 @@
       "desc": "Culinary area within the OBC Group ecosystem designed for dining and casual gatherings.",
       "aboutTitle": "About OBC Food Court",
       "aboutText": "OBC Food Court serves a variety of delicious Bandung and Indonesian culinary tenants to enjoy with friends and family.",
-      "schedule": "Monday - Saturday",
+      "schedule": "Every Day",
       "workingHours": "08:00 AM - 08:00 PM",
       "whatsappCardTitle": "Looking for reservations or tenant partnerships?",
       "whatsappCardDesc": "Contact us for more details regarding OBC Food Court"
@@ -445,7 +451,7 @@
     "otherUnitsHeading": "Explore Other OBC Group Business Units"
   },
   "facilities": {
-    "parkingIot": "Parking IoT",
+    "parkingIot": "Parking Lot (Car & Motorcycle)",
     "foodCourt": "Food Court",
     "sportCenter": "Sport Center",
     "freeWifi": "Free WiFi",

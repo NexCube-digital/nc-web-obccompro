@@ -30,10 +30,10 @@ const UNIT_LINKS = [
 type SocialLinks = { whatsapp: string; instagram: string; tiktok: string }
 type ContactDetails = { email: string; address: string; maps: string; whatsapp: string }
 const DEFAULT_SITE_CONTACT = {
-	email: 'obc.managementbdg@gmail.com',
-	whatsapp: 'https://wa.me/6288860709000',
+	email: 'obc.marketing98@gmail.com',
+	whatsapp: 'https://wa.me/628886070900',
 	instagram: 'https://instagram.com/obcgroup.bdg',
-	tiktok: 'https://www.tiktok.com/@obcgroup.bdg',
+	tiktok: 'https://www.tiktok.com/@obcgroup',
 	address: 'Jl. Rancabentang, No.12, Ciumbuleuit, Kec. Cidadap, Kota Bandung, Jawa Barat 40142',
 	maps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Jl. Rancabentang, No.12, Ciumbuleuit, Kec. Cidadap, Kota Bandung, Jawa Barat 40142')}`,
 }

@@ -49,11 +49,11 @@ const ROOM_TYPES: RoomType[] = [
 	},
 	{
 		name: 'PREMIUM',
-		rooms: ['Room 2H', 'Room 2I', 'Room 23', 'Room 3A', 'Room 3C', 'Room 4A', 'Room 4B'],
+		rooms: ['Room 1H', 'Room 2H', 'Room 2I', 'Room 2J', 'Room 3A', 'Room 3C', 'Room 4A', 'Room 4B'],
 	},
 	{
 		name: 'SINGLE ROOM',
-		rooms: ['Room 1G', 'Room 2K', 'Room 2L', 'Room 3D', 'Room 3E', 'Room 4C', 'Room 5R1', 'Room 5R2'],
+		rooms: ['Room 1G', 'Room 2K', 'Room 2L', 'Room 3D', 'Room 3E', 'Room 4C', 'Room SR1', 'Room SR2'],
 	},
 	{
 		name: 'SUITE ROOM',
@@ -66,7 +66,7 @@ const TOTAL_ROOMS = ROOM_TYPES.reduce((total, type) => total + type.rooms.length
 
 // Urutan disesuaikan dengan desain: Area Duduk Bersama di paling bawah
 const FACILITIES: Facility[] = [
-	{ icon: parkingIcon, label: 'Parking IoT' },
+	{ icon: parkingIcon, label: 'Parking Lot (Mobil & Motor)' },
 	{ icon: foodCourtIcon, label: 'Food Court' },
 	{ icon: sportCenterIcon, label: 'Sport Center' },
 	{ icon: wifiIcon, label: 'Free WiFi' },

@@ -3,9 +3,12 @@ import { Check, Clock3, Eye, Pencil, Search, SlidersHorizontal, Trash2 } from "l
 import Pagination from "../../components/common/Pagination";
 import { useDebouncedValue } from "../../components/hooks/useDebouncedValue";
 import ThemedSelect from "../../components/common/ThemedSelect";
-import type { ActiveStatus, PricingRule } from "../../services/sport/SportService";
+import type { ActiveStatus, PricingRule, SportType } from "../../services/sport/SportService";
 import { sportOptions, tableSportTypes, type CourtResource } from "../../services/sport/courtService";
 import { formatIdr } from "../../../../utils/formatters";
+
+const sportLabel = (value: string) =>
+  sportOptions.find((option) => option.value === value)?.label ?? value.replaceAll("_", " ");
 
 type Props = {
   resources: CourtResource[];
@@ -119,12 +122,15 @@ export default function PricingTable({
     : "jam";
   const resourceRules = useMemo(
     () =>
-      rules.filter((rule) =>
-        selectedResource
+      rules.filter((rule) => {
+        const matchesResource = selectedResource
           ? !rule.resource || rule.resource.id === selectedResource.id
-          : !rule.resource,
-      ),
-    [rules, selectedResource?.id],
+          : !rule.resource;
+        if (!matchesResource) return false;
+        if (selectedSport === "all") return true;
+        return !rule.sportTypes?.length || rule.sportTypes.includes(selectedSport as SportType);
+      }),
+    [rules, selectedResource?.id, selectedSport],
   );
   const filteredRules = useMemo(() => {
     const query = debouncedSearch.trim().toLowerCase();
@@ -134,6 +140,7 @@ export default function PricingTable({
         [
           rule.id,
           dayLabels[rule.dayType],
+          ...(rule.sportTypes ?? []).map(sportLabel),
           rule.tierStartTime,
           rule.tierEndTime,
           String(rule.pricePerHour),
@@ -154,6 +161,10 @@ export default function PricingTable({
   );
 
   const changeResource = (resourceId: string) => {
+    const nextResource = resources.find((resource) => resource.id === resourceId);
+    if (nextResource?.sportTypes.some((sport) => tableSportTypes.includes(sport))) {
+      setSelectedSport("all");
+    }
     setSelectedResourceId(resourceId);
     setPage(1);
   };
@@ -303,10 +314,24 @@ export default function PricingTable({
                         <Clock3 size={14} className="text-obc-green" />
                         {rule.tierStartTime}–{rule.tierEndTime}
                       </p>
-                      <p className="mt-1">
+                      <p className="mt-1 flex flex-wrap gap-1">
                         <span className="rounded-md bg-[#F1EFE8] px-2 py-1 text-[10px] font-medium text-obc-charcoal">
                           {dayLabels[rule.dayType]}
                         </span>
+                        {rule.sportTypes?.length ? (
+                          rule.sportTypes.map((sport) => (
+                            <span
+                              key={sport}
+                              className="rounded-md bg-[#E7F5D0] px-2 py-1 text-[10px] font-semibold text-[#1F3320]"
+                            >
+                              {sportLabel(sport)}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="rounded-md bg-[#F3F3EE] px-2 py-1 text-[10px] font-medium text-obc-muted">
+                            Semua olahraga di lapang ini
+                          </span>
+                        )}
                       </p>
                       {!rule.resource && (
                         <p className="mt-1 text-[9px] text-obc-muted">

@@ -1,6 +1,10 @@
 import { CalendarDays, Clock3, Pencil, X } from "lucide-react";
 import type { PricingRule } from "../../services/sport/SportService";
+import { sportOptions } from "../../services/sport/courtService";
 import { formatIdr } from "../../../../utils/formatters";
+
+const sportLabel = (value: string) =>
+  sportOptions.find((option) => option.value === value)?.label ?? value.replaceAll("_", " ");
 
 type Props = {
   rule: PricingRule;
@@ -123,6 +127,25 @@ export default function PricingRuleDetailModal({
                 <dd className="mt-1 flex items-center gap-1.5 font-medium text-obc-charcoal">
                   <Clock3 size={13} className="text-obc-green" />
                   {rule.tierStartTime}–{rule.tierEndTime}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[10px] text-obc-muted">Jenis olahraga</dt>
+                <dd className="mt-1 flex flex-wrap gap-1.5">
+                  {rule.sportTypes?.length ? (
+                    rule.sportTypes.map((sport) => (
+                      <span
+                        key={sport}
+                        className="rounded-md bg-[#E7F5D0] px-2 py-1 text-[10px] font-semibold text-[#1F3320]"
+                      >
+                        {sportLabel(sport)}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="rounded-md bg-[#F1EFE8] px-2 py-1 text-[10px] font-medium text-obc-muted">
+                      Semua olahraga di lapang ini
+                    </span>
+                  )}
                 </dd>
               </div>
               <div className="sm:col-span-2">

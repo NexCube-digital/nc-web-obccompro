@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import ThemedSelect from "../../components/common/ThemedSelect";
 import IndonesianCurrencyInput from "../../components/common/IndonesianCurrencyInput";
+import { sportOptions } from "../../services/sport/courtService";
 import type {
   PricingPackage,
   PricingPackageUpdateInput,
@@ -22,6 +23,9 @@ import type {
   PricingRuleUpdateInput,
   SportType,
 } from "../../services/sport/SportService";
+
+const sportLabel = (value: string) =>
+  sportOptions.find((option) => option.value === value)?.label ?? value.replaceAll("_", " ");
 
 type PricingItem = PricingRule | PricingPackage;
 type Props = {
@@ -38,10 +42,10 @@ const sports: SportType[] = [
   "futsal",
   "badminton",
   "basketball",
-  "volleyball",
   "pickleball",
-  "tennis",
+  "table_tennis",
   "billiard",
+  "sepakbola",
 ];
 const inputClass =
   "mt-1 h-11 w-full rounded-lg border border-obc-border bg-[#FDFCF7] px-3 text-[13px] text-obc-charcoal outline-none transition-colors focus:border-obc-green focus:bg-white focus:ring-2 focus:ring-[#CDF178]";
@@ -116,10 +120,16 @@ export default function PricingEditForm({
   onSave,
 }: Props) {
   const isRule = item ? "dayType" in item : true;
-  const minimumBookingHours = rateUnitLabel === "2 jam" ? 2 : 1;
   const [resourceId, setResourceId] = useState(
     item && "resource" in item ? item.resource?.id ?? "" : "",
   );
+  const selectedResource = resources.find((resource) => resource.id === resourceId);
+  const effectiveRateUnitLabel: "jam" | "2 jam" = selectedResource?.sportTypes?.includes("sepakbola")
+    ? "2 jam"
+    : resourceId
+      ? "jam"
+      : rateUnitLabel;
+  const minimumBookingHours = effectiveRateUnitLabel === "2 jam" ? 2 : 1;
   const [dayType, setDayType] = useState<PricingRule["dayType"]>(
     isRule && item && "dayType" in item ? item.dayType : "weekday",
   );
@@ -229,7 +239,7 @@ export default function PricingEditForm({
                 className="mt-1 truncate font-heading text-lg font-bold text-obc-charcoal"
               >
                 {isRule
-                  ? `Aturan tarif per ${rateUnitLabel}`
+                  ? `Aturan tarif per ${effectiveRateUnitLabel}`
                   : name || "Paket durasi"}
               </h2>
               <p className="mt-0.5 text-[11px] text-obc-muted">
@@ -294,9 +304,9 @@ export default function PricingEditForm({
                       {(sports.filter((sport) => !resourceId || (resources.find((resource) => resource.id === resourceId)?.sportTypes ?? []).includes(sport))).map((sport) => {
                         const selected = selectedSportTypes.includes(sport);
                         return (
-                          <label key={sport} className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[11px] capitalize transition-colors ${selected ? "border-[#9AAD3E] bg-[#F3F8E8] font-semibold text-obc-green" : "border-obc-border bg-[#FDFCF7] text-obc-muted hover:border-obc-green/50 hover:text-obc-charcoal"}`}>
+                          <label key={sport} className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors ${selected ? "border-[#9AAD3E] bg-[#F3F8E8] font-semibold text-obc-green" : "border-obc-border bg-[#FDFCF7] text-obc-muted hover:border-obc-green/50 hover:text-obc-charcoal"}`}>
                             <input type="checkbox" checked={selected} onChange={(event) => setSelectedSportTypes((current) => event.target.checked ? [...current, sport] : current.filter((value) => value !== sport))} className="size-4 accent-obc-green" />
-                            {sport.replaceAll("_", " ")}
+                            {sportLabel(sport)}
                           </label>
                         );
                       })}
@@ -321,11 +331,11 @@ export default function PricingEditForm({
               <section className="mt-6">
                 <h3 className="flex items-center gap-2 font-heading text-[13px] font-semibold text-obc-charcoal">
                   <CircleDollarSign size={15} className="text-obc-green" />
-                  Tarif per {rateUnitLabel}
+                  Tarif per {effectiveRateUnitLabel}
                 </h3>
                 <div className="mt-3 grid gap-4 border-t border-obc-border pt-4 sm:grid-cols-2">
                   <label className={labelClass}>
-                    Tarif per {rateUnitLabel} (Rp)
+                    Tarif per {effectiveRateUnitLabel} (Rp)
                     <IndonesianCurrencyInput
                       className={inputClass}
                       value={pricePerHour}
@@ -391,7 +401,7 @@ export default function PricingEditForm({
                         { value: "all", label: "Semua olahraga" },
                         ...sports.map((sport) => ({
                           value: sport,
-                          label: sport.replaceAll("_", " "),
+                          label: sportLabel(sport),
                         })),
                       ]}
                       onValueChange={(value) =>
