@@ -71,7 +71,7 @@ export default function Management() {
     }
   };
 
-  const visibleRoles = roles.filter((role) => role.role !== "super_admin");
+  const visibleRoles = roles;
   const totalPermissions = visibleRoles.reduce(
     (total, role) => total + role.permissions.length,
     0,

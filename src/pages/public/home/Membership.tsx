@@ -112,7 +112,7 @@ export default function Membership() {
 
 					<a
 						className="group mt-3 inline-flex h-[56px] w-fit max-w-full shrink-0 items-center justify-start gap-3 self-start rounded-full border-[0.67px] border-[#CDF178] bg-[#CDF178] py-1.5 pl-[15px] pr-[6px] font-['Montserrat'] text-[13px] font-semibold text-[#1F3320] transition-colors duration-300 hover:border-[#004000] hover:bg-[#004000] md:mt-1 md:h-[52px] md:gap-3 md:self-auto md:py-2 md:pl-5 md:pr-2 md:text-[15px] xl:h-[58px] xl:text-[16px]"
-						href="https://sport.obcgroup.id/"
+						href="https://sport.obcgroup.co.id/"
 						target="_blank"
 						rel="noreferrer"
 					>

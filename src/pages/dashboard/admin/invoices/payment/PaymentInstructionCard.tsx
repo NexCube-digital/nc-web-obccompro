@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Copy, Download } from "lucide-react";
 import type { DirectPaymentInfo } from "../../../../../services/paymentService";
+import downloadQrImage from "../../../../../utils/downloadQrImage";
 
 export interface PaymentBookingItem {
   id: string;
@@ -15,6 +16,7 @@ interface PaymentInstructionCardProps {
   totalLabel: string;
   channelLabel: string;
   bookings?: PaymentBookingItem[];
+  showPaymentInstructions?: boolean;
   onCheckStatus: () => void;
 }
 
@@ -93,9 +95,55 @@ function PaymentInstructionCard({
   totalLabel,
   channelLabel,
   bookings = [],
+  showPaymentInstructions = false,
   onCheckStatus,
 }: PaymentInstructionCardProps) {
   const countdown = useCountdown(info?.expiryTime);
+  const [instructionsExpanded, setInstructionsExpanded] = useState(false);
+  const normalizedChannel = channelLabel.toLowerCase().replaceAll("_", " ");
+  const channelName = info ? CHANNEL_LABEL[info.channel] : channelLabel;
+  const paymentInstructions = info?.qrUrl || info?.channel === "qris" || normalizedChannel.includes("qris")
+    ? [
+        "Buka aplikasi mobile banking atau e-wallet yang mendukung QRIS.",
+        "Pilih menu Scan atau QRIS, lalu pindai kode QR yang tampil.",
+        "Pastikan nominal pembayaran sesuai dan konfirmasi transaksi.",
+      ]
+    : info?.channel === "gopay" || info?.channel === "shopeepay" || info?.deeplinkUrl
+      || normalizedChannel.includes("gopay") || normalizedChannel.includes("shopeepay")
+      ? [
+          `Buka aplikasi ${channelName} jika tombol tersedia.`,
+          "Periksa detail dan nominal pembayaran di aplikasi.",
+          "Konfirmasi pembayaran, lalu kembali ke halaman ini.",
+        ]
+      : info?.billerCode && info.billKey
+        ? [
+            "Buka kanal pembayaran Bank Mandiri dan pilih menu Multipayment.",
+            `Masukkan kode biller ${info.billerCode} dan bill key ${info.billKey}.`,
+            "Periksa nominal tagihan, lalu konfirmasi pembayaran.",
+          ]
+        : info?.vaNumber || info?.channel?.endsWith("_va") || normalizedChannel.includes("virtual account")
+          ? [
+              `Salin nomor ${info?.bankName ?? "Virtual Account"} di atas.`,
+              "Buka mobile banking atau ATM, lalu pilih menu Virtual Account.",
+              "Masukkan nomor VA, pastikan nominalnya sesuai, lalu selesaikan pembayaran.",
+            ]
+          : info?.paymentCode || normalizedChannel.includes("alfamart") || normalizedChannel.includes("indomaret")
+            ? [
+                `Tunjukkan kode pembayaran kepada kasir ${info?.storeName ?? "gerai"}.`,
+                "Pastikan nominal tagihan sesuai sebelum membayar.",
+                "Simpan bukti pembayaran dan kembali ke halaman ini.",
+              ]
+            : normalizedChannel.includes("kartu") || normalizedChannel.includes("credit card")
+              ? [
+                  "Ikuti proses verifikasi kartu yang ditampilkan oleh penyedia pembayaran.",
+                  "Pastikan transaksi berhasil dan jangan menutup halaman sebelum proses selesai.",
+                  "Kembali ke halaman ini untuk memeriksa status pembayaran.",
+                ]
+              : [
+                  "Ikuti instruksi pada aplikasi atau halaman pembayaran yang digunakan.",
+                  "Pastikan nominal pembayaran sesuai sebelum mengonfirmasi transaksi.",
+                  "Setelah membayar, kembali ke halaman ini untuk memeriksa status.",
+                ];
 
   return (
     <section className="rounded-2xl border border-[#D4D4D4] bg-white p-5">
@@ -174,6 +222,17 @@ function PaymentInstructionCard({
               <p className="font-heading text-xs text-[#6F6B6E]">
                 Pindai QR untuk membayar
               </p>
+              {info.channel === "qris" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (info.qrUrl) void downloadQrImage(info.qrUrl, "kode-pembayaran-qris.png");
+                  }}
+                  className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#D4D4D4] px-3 font-heading text-xs font-bold text-[#404F14] transition-colors hover:bg-[#F5FAF3]"
+                >
+                  <Download size={15} /> Unduh gambar QR
+                </button>
+              )}
             </div>
           )}
 
@@ -209,6 +268,34 @@ function PaymentInstructionCard({
             />
           )}
         </div>
+      )}
+
+      {showPaymentInstructions && (
+        <section className="mt-4 rounded-lg border border-[#D4D4D4]">
+          <button
+            type="button"
+            aria-expanded={instructionsExpanded}
+            aria-controls="membership-payment-instructions"
+            onClick={() => setInstructionsExpanded((current) => !current)}
+            className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left font-heading text-xs font-bold text-[#404F14]"
+          >
+            Tata cara pembayaran
+            <span className="flex shrink-0 items-center gap-1">
+              {instructionsExpanded ? "Sembunyikan" : "Lihat selengkapnya"}
+              {instructionsExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </span>
+          </button>
+          {instructionsExpanded && (
+            <ol id="membership-payment-instructions" className="space-y-2 border-t border-[#E5E5E5] px-4 py-3 font-heading text-xs leading-5 text-[#6F6B6E]">
+              {paymentInstructions.map((instruction, index) => (
+                <li key={instruction} className="flex gap-2">
+                  <span className="font-bold text-[#404F14]">{index + 1}.</span>
+                  <span>{instruction}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
       )}
 
       <button

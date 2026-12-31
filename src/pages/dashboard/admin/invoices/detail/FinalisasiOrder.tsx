@@ -6,6 +6,7 @@ import PaymentInstructionCard, {
 } from "../payment/PaymentInstructionCard";
 import { invoiceService, type InvoiceBookingDetails } from "../../../services/admin/invoiceService";
 import { parsePersistedDirectPayment } from "../../../../../services/paymentService";
+import useInvoiceMembershipSessions from "./useInvoiceMembershipSessions";
 
 function isFinalPaymentStatus(details: InvoiceBookingDetails): boolean {
   const paymentStatus = details.payments[0]?.status ?? "";
@@ -33,6 +34,7 @@ function FinalisasiOrder() {
     refetchInterval: (query) =>
       query.state.data && isFinalPaymentStatus(query.state.data) ? false : 4000,
   });
+  const membershipSessions = useInvoiceMembershipSessions(booking ?? null);
 
   useEffect(() => {
     if (!bookingId) {
@@ -62,7 +64,15 @@ function FinalisasiOrder() {
       ? paymentDetails.obc_payment_channel
       : (payment?.method ?? "Pembayaran online");
   const bookings: PaymentBookingItem[] = booking
-    ? [
+    ? booking.notes?.includes("Invoice membership") && membershipSessions.length
+      ? membershipSessions.map((session) => ({
+          id: session.id,
+          facilityName: session.facilityName,
+          bookingDate: session.bookingDate,
+          startTime: session.startTime,
+          endTime: session.endTime,
+        }))
+      : [
         {
           id: booking.id,
           facilityName: booking.resource.name,
@@ -95,6 +105,7 @@ function FinalisasiOrder() {
             totalLabel={`Rp ${(payment?.amount ?? booking.pricing.totalPrice).toLocaleString("id-ID")}`}
             channelLabel={paymentChannel}
             bookings={bookings}
+            showPaymentInstructions={booking.notes?.includes("Invoice membership") ?? false}
             onCheckStatus={() => {
               void refetch();
             }}

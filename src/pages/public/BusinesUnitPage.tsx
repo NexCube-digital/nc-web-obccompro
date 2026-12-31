@@ -98,7 +98,7 @@ const BUSINESS_UNITS: BusinessUnit[] = [
 		tags: [
 			{ label: 'Food Court', icon: Home },
 			{ label: 'Ciumbuleuit', icon: MapPin },
-			{ label: 'Senin - Sabtu', icon: clockIcon },
+			{ label: 'Setiap Hari', icon: clockIcon },
 			{ label: '08.00 WIB - 20.00 WIB', icon: clockIcon },
 		],
 		image: foodCourtLogo,
@@ -126,8 +126,8 @@ const BUSINESS_UNITS: BusinessUnit[] = [
 		tags: [
 			{ label: 'Agribusiness', icon: Home },
 			{ label: 'Jl. Tugulaksana, Lembang, Kabupaten Bandung Barat', icon: MapPin },
-			{ label: 'Check-in 14.00 WIB', icon: clockIcon },
-			{ label: 'Check-out 12.00 WIB', icon: clockIcon },
+			{ label: 'Tugu 1 · Tugu 2 · Tugu 3', icon: clockIcon },
+			{ label: 'Kebun & Edukasi Pertanian', icon: clockIcon },
 		],
 		image: agribusinessLogo,
 	},
@@ -228,12 +228,14 @@ function BusinessUnitPage() {
 									{t('businessUnitPage.operationalHours')}
 								</p>
 							</div>
-							<TransitionLink
-								to="/unit-bisnis/sport-center"
+							<a
+								href="https://sport.obcgroup.co.id/"
+								target="_blank"
+								rel="noreferrer"
 								className="hidden h-[30px] items-center justify-center gap-2 rounded-full bg-white/15 px-[10px] py-[5px] font-['Montserrat'] text-[18px] font-medium leading-[20px] text-white shadow-[0px_2px_2px_0px_rgba(0,0,0,0.25)] backdrop-blur-[2px] md:inline-flex"
 							>
 								<span className="text-white">{t('businessUnitPage.exploreSportCenter')}</span>
-							</TransitionLink>
+							</a>
 						</div>
 					</div>
 				</div>

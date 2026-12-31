@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { ArrowUpRight, Play } from 'lucide-react'
 import ModalVideo from '../../../components/ui/modal/ModalVideo'
 import ImageLightbox from '../../../components/ui/modal/ImageLightbox'
-import lapangF2Image from '../../../assets/images/lapang/Lapang F1.webp'
-import lapangF2ImageMobile from '../../../assets/images/lapang/Lapang F1-mobile.webp'
+import lapangF1Image from '../../../assets/images/lapang/Lapang F1.webp'
+import lapangF1ImageMobile from '../../../assets/images/lapang/Lapang F1-mobile.webp'
 import sepakbola from '../../../assets/images/lapang/lapang-bola.webp'
-import lapangF1Image from '../../../assets/images/lapang/Lapang F2.webp'
-import lapangF1ImageMobile from '../../../assets/images/lapang/Lapang F2-mobile.webp'
+import lapangF2Image from '../../../assets/images/lapang/Lapang F2.webp'
+import lapangF2ImageMobile from '../../../assets/images/lapang/Lapang F2-mobile.webp'
 import billiardImage from '../../../assets/images/lapang/Meja Billiard.webp'
 import tenismeja from '../../../assets/images/lapang/pingpong.webp'
 import academyRedImage from '../../../assets/images/lapang/academy.webp'
@@ -31,9 +31,10 @@ export type SportCardProps = {
 	onCardClick?: () => void
 	imgHeight?: string // tinggi gambar, beda antar baris
 	price?: string // teks harga yang muncul saat hover (opsional)
+	priceUnit?: string // satuan harga terlokalisasi (default /jam)
 }
 
-function SportCard({ image, mobileImage, badge, icon, items, videoUrl, onCardClick, imgHeight = 'h-[230px]', price }: SportCardProps) {
+function SportCard({ image, mobileImage, badge, icon, items, videoUrl, onCardClick, imgHeight = 'h-[230px]', price, priceUnit }: SportCardProps) {
 	const { t } = useTranslation()
 	return (
 		
@@ -93,7 +94,7 @@ function SportCard({ image, mobileImage, badge, icon, items, videoUrl, onCardCli
 
 				{price && (
 					<span className="pointer-events-none absolute bottom-3 left-1/2 w-[calc(100%-24px)] -translate-x-1/2 translate-y-2 truncate rounded-full border border-white/70 bg-black/35 px-3 py-1 text-center font-['Montserrat'] text-[10px] font-bold tracking-[0.5px] text-white opacity-0 backdrop-blur-sm transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-hover:opacity-100 sm:text-[12px] md:text-[14px] lg:text-[16px]">
-						{t('common.startingFrom')} {price?.replace(/^Mulai dari /, '').replace('/jam', '')} {t('common.perHour')}
+						{t('common.startingFrom')} {price.replace(/^Mulai dari /, '').replace('/jam', '')} {priceUnit ?? t('common.perHour')}
 					</span>
 				)}
 			</div>
@@ -113,40 +114,44 @@ function SportCard({ image, mobileImage, badge, icon, items, videoUrl, onCardCli
 	)
 }
 
-const sportRow1: SportCardProps[] = [
-	{
-		image: lapangF2Image,
-		mobileImage: lapangF2ImageMobile,
-		badge: 'Lapang F2 -  1 Olahraga di 1 waktu',
-		icon: <img src={volleyballIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
-		items: ['Futsal 1', 'Badminton', 'Pickleball'],
-		price: 'Mulai dari Rp120.000/jam',
-	},
+const sportRow1: Array<SportCardProps & { priceUnitKey?: string }> = [
 	{
 		image: lapangF1Image,
 		mobileImage: lapangF1ImageMobile,
-		badge: 'Lapang F2 -  1 Olahraga di 1 waktu',
+		badge: 'Lapang F1 - 1 Olahraga di 1 waktu',
 		icon: <img src={basketballIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
-		items: ['Futsal 2', 'Basket'],
-		price: 'Mulai dari Rp100.000/jam',
+		items: ['Futsal', 'Basket'],
+		price: 'Rp125.000',
+		priceUnitKey: 'common.perHour',
+	},
+	{
+		image: lapangF2Image,
+		mobileImage: lapangF2ImageMobile,
+		badge: 'Lapang F2 - 1 Olahraga di 1 waktu',
+		icon: <img src={volleyballIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
+		items: ['Futsal', 'Pickleball', 'Badminton'],
+		price: 'Rp50.000',
+		priceUnitKey: 'common.perHour',
 	},
 	{
 		image: sepakbola,
 		badge: 'Lapang Sepak Bola',
 		icon: <img src={footballIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
 		items: ['Untuk flat 2jam Permainan'],
-		price: 'Mulai dari Rp250.000/jam',
+		price: 'Rp250.000',
+		priceUnitKey: 'common.per2Hours',
 		videoUrl: 'https://www.instagram.com/reel/DeV68wKRMLd/',
 	},
 ]
 
-const sportRow2: SportCardProps[] = [
+const sportRow2: Array<SportCardProps & { priceUnitKey?: string }> = [
 	{
 		image: tenismeja,
 		badge: 'Ruang Tenis Meja',
 		icon: <img src={tennisRacketIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
 		items: ['2 meja tenis', 'Bisa 2 booking paralel'],
-		price: 'Mulai dari Rp50.000/jam',
+		price: 'Rp20.000',
+		priceUnitKey: 'common.perHour',
 		videoUrl: 'https://www.tiktok.com/@_musicroom.63/video/7703888015843757319',
 	},
 	{
@@ -154,7 +159,8 @@ const sportRow2: SportCardProps[] = [
 		badge: 'Ruang Billiard',
 		icon: <img src={billiardIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
 		items: ['2 meja billiard', 'Bisa 2 booking paralel'],
-		price: 'Mulai dari Rp60.000/jam',
+		price: 'Rp35.000',
+		priceUnitKey: 'common.perHour',
 	},
 	{
 		image: academyRedImage,
@@ -162,14 +168,16 @@ const sportRow2: SportCardProps[] = [
 		badge: 'OBC Academy',
 		icon: <img src={baseballCapIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
 		items: ['L/P Usia 6-16 Tahun', 'Free Trial 2X'],
-		price: 'Mulai dari Rp75.000/jam',
+		price: 'Rp125.000',
+		priceUnitKey: 'common.perMonth',
 	},
 	{
 		image: pickeball,
 		badge: 'Coaching Class Pickleball',
 		icon: <img src={bowlingBallIcon} alt="" aria-hidden="true" className="h-[14px] w-[14px] object-contain" />,
-		items: ['Training Program ±3 bulan', 'Setiap Sabtu & Minggu'],
-		price: 'Mulai dari Rp150.000/jam',
+		items: ['2 jam/sesi · 4x pertemuan', 'Basic · Intermediate · Advance'],
+		price: 'Rp300.000',
+		priceUnitKey: 'common.per4Sessions',
 		videoUrl: 'https://www.instagram.com/reel/DeV68wKRMLd/',
 	},
 ]
@@ -179,15 +187,15 @@ export default function SportCenter() {
 	const [activeVideo, setActiveVideo] = useState<{ url: string; title: string } | null>(null)
 	const [activeImage, setActiveImage] = useState<{ src: string; title: string } | null>(null)
 	const row1TranslationKeys = [
-		{ badge: 'sportCenterSection.courtF2_1', items: ['futsal1', 'badminton', 'pickleball'] },
-		{ badge: 'sportCenterSection.courtF1_1', items: ['futsal2', 'basket'] },
+		{ badge: 'sportCenterSection.courtF1_1', items: ['futsal', 'basket'] },
+		{ badge: 'sportCenterSection.courtF2_1', items: ['futsal', 'pickleball', 'badminton'] },
 		{ badge: 'sportCenterSection.footballCourt', items: ['flat2Hours'] },
 	]
 	const row2TranslationKeys = [
 		{ badge: 'sportCenterSection.tableTennisRoom', items: ['twoTables', 'parallelBooking'] },
 		{ badge: 'sportCenterSection.billiardRoom', items: ['twoBilliardTables', 'parallelBooking'] },
 		{ badge: 'sportCenterSection.academy', items: ['academyAge', 'freeTrial2x'] },
-		{ badge: 'sportCenterSection.pickleballClass', items: ['pickleballDuration', 'pickleballSchedule'] },
+		{ badge: 'sportCenterSection.pickleballClass', items: ['pickleballSession', 'pickleballLevels'] },
 	]
 
 	const openCardMedia = (card: SportCardProps, title: string) => {
@@ -214,7 +222,7 @@ export default function SportCenter() {
 					</div>
 					<a
 						className="group inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-3 self-end rounded-[45px] border-[0.67px] border-[#CDF178] bg-[#CDF178] px-3 py-1.5 font-['Montserrat'] text-[16px] font-semibold leading-[17px] tracking-[0px] text-[#1F3320] transition-all duration-300 hover:border-[#004000] hover:bg-[#004000] md:self-auto md:px-4 md:py-2 lg:text-[20px]"
-						href="https://sport.obcgroup.id/"
+						href="https://sport.obcgroup.co.id/"
 						target="_blank"
 						rel="noreferrer"
 					>
@@ -229,10 +237,11 @@ export default function SportCenter() {
 
 				
 				<div className="grid grid-cols-2 gap-[22px] sm:grid-cols-3 sm:gap-4 lg:grid-cols-[422fr_420fr_337fr] [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
-					{sportRow1.map((card, i) => (
+					{sportRow1.map(({ priceUnitKey, ...card }, i) => (
 						<SportCard
 							key={`r1-${i}`}
 							{...card}
+							priceUnit={priceUnitKey ? t(priceUnitKey) : undefined}
 							badge={t(row1TranslationKeys[i].badge)}
 							onCardClick={() => openCardMedia(card, t(row1TranslationKeys[i].badge))}
 							items={row1TranslationKeys[i].items.map((item) => t(`sportCenterSection.items.${item}`))}
@@ -243,10 +252,11 @@ export default function SportCenter() {
 
 				{/* Baris 2: 2 kolom sampai lg, 4 kolom mulai lg */}
 				<div className="mt-[22px] grid grid-cols-2 gap-[22px] sm:mt-4 sm:gap-4 lg:grid-cols-4">
-					{sportRow2.map((card, i) => (
+					{sportRow2.map(({ priceUnitKey, ...card }, i) => (
 						<SportCard
 							key={`r2-${i}`}
 							{...card}
+							priceUnit={priceUnitKey ? t(priceUnitKey) : undefined}
 							badge={t(row2TranslationKeys[i].badge)}
 							onCardClick={() => openCardMedia(card, t(row2TranslationKeys[i].badge))}
 							items={row2TranslationKeys[i].items.map((item) => t(`sportCenterSection.items.${item}`))}

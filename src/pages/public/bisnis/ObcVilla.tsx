@@ -48,7 +48,7 @@ const FACILITIES: Facility[] = [
 	{ icon: bathroomIcon, label: '3 Kamar Mandi' },
 	{ icon: livingRoomIcon, label: '1 Ruang Keluarga' },
 	{ icon: loungeIcon, label: '2 Ruang Santai' },
-	{ icon: parkingIcon, label: 'Lapangan Parkir IoT' },
+	{ icon: parkingIcon, label: 'Lapangan Parkir (Parking Lot)' },
 	{ icon: gardenIcon, label: 'Taman' },
 	{ icon: kitchenIcon, label: 'Kitchen (Kulkas, Kompor, Microwave)' },
 	{ icon: driverIcon, label: 'Ruang Driver' },

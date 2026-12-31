@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker } from "react-day-picker";
 import { id } from "date-fns/locale";
@@ -12,7 +12,9 @@ type Props = {
 	visibleMonth?: Date;
 	onVisibleMonthChange?: (month: Date) => void;
 	minDate?: Date;
+	maxDate?: Date;
 	disabledDates?: Date[];
+	disabledWeekdays?: number[];
 	bookedDates?: Date[];
 	loadingDates?: boolean;
 	todayDisabled?: boolean;
@@ -32,7 +34,9 @@ export default function BookingCalendar({
 	visibleMonth: controlledMonth,
 	onVisibleMonthChange,
 	minDate,
+	maxDate,
 	disabledDates = [],
+	disabledWeekdays = [],
 	bookedDates = [],
 	loadingDates = false,
 	todayDisabled = false,
@@ -45,20 +49,44 @@ export default function BookingCalendar({
 	const [internalMonth, setInternalMonth] = useState(() => new Date());
 	const visibleMonth = controlledMonth ?? internalMonth;
 	const firstYear = minDate?.getFullYear() ?? 1990;
-	const lastYear = Math.max(new Date().getFullYear() + 10, firstYear);
-	const yearOptions = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => {
+	const lastYear = maxDate?.getFullYear() ?? new Date().getFullYear() + 10;
+	const boundedLastYear = Math.max(lastYear, firstYear);
+	const yearOptions = Array.from({ length: boundedLastYear - firstYear + 1 }, (_, index) => {
 		const year = firstYear + index;
 		return { value: String(year), label: String(year) };
 	});
 	const visibleMonthOptions = monthOptions.filter((_, month) =>
-		!minDate || visibleMonth.getFullYear() !== minDate.getFullYear() || month >= minDate.getMonth(),
+		(!minDate || visibleMonth.getFullYear() !== minDate.getFullYear() || month >= minDate.getMonth()) &&
+		(!maxDate || visibleMonth.getFullYear() !== maxDate.getFullYear() || month <= maxDate.getMonth()),
 	);
 	const canGoToPreviousMonth = !minDate ||
 		new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1) >
 		new Date(minDate.getFullYear(), minDate.getMonth(), 1);
 	const today = new Date();
 	today.setHours(0, 0, 0, 0);
-	const disabledMatchers = minDate ? [{ before: minDate }, ...disabledDates] : disabledDates;
+	const disabledMatchers = [
+		...(minDate ? [{ before: minDate }] : []),
+		...(maxDate ? [{ after: maxDate }] : []),
+		...(disabledWeekdays.length ? [{ dayOfWeek: disabledWeekdays }] : []),
+		...disabledDates,
+	];
+	const canGoToNextMonth = !maxDate ||
+		new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1) <=
+		new Date(maxDate.getFullYear(), maxDate.getMonth(), 1);
+
+	useEffect(() => {
+		if (!minDate && !maxDate) return;
+		const visibleMonthStart = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
+		const minMonth = minDate ? new Date(minDate.getFullYear(), minDate.getMonth(), 1) : null;
+		const maxMonth = maxDate ? new Date(maxDate.getFullYear(), maxDate.getMonth(), 1) : null;
+		let normalizedMonth = visibleMonthStart;
+		if (minMonth && normalizedMonth < minMonth) normalizedMonth = minMonth;
+		if (maxMonth && normalizedMonth > maxMonth) normalizedMonth = maxMonth;
+		if (normalizedMonth.getTime() !== visibleMonthStart.getTime()) {
+			setInternalMonth(normalizedMonth);
+			onVisibleMonthChange?.(normalizedMonth);
+		}
+	}, [minDate, maxDate, onVisibleMonthChange, visibleMonth]);
 
 	const changeVisibleMonth = (month: Date) => {
 		setInternalMonth(month);
@@ -66,9 +94,9 @@ export default function BookingCalendar({
 	};
 
 	const changeVisibleYear = (year: number) => {
-		const month = minDate && year === minDate.getFullYear()
-			? Math.max(visibleMonth.getMonth(), minDate.getMonth())
-			: visibleMonth.getMonth();
+		let month = visibleMonth.getMonth();
+		if (minDate && year === minDate.getFullYear()) month = Math.max(month, minDate.getMonth());
+		if (maxDate && year === maxDate.getFullYear()) month = Math.min(month, maxDate.getMonth());
 		changeVisibleMonth(new Date(year, month, 1));
 	};
 
@@ -108,7 +136,7 @@ export default function BookingCalendar({
 						options={yearOptions}
 						onValueChange={(value) => changeVisibleYear(Number(value))}
 					/>
-					<button type="button" aria-label="Bulan berikutnya" title="Bulan berikutnya" onClick={() => changeVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1))} className="grid size-8 place-items-center rounded-lg border border-obc-border text-obc-muted transition-colors hover:border-obc-green hover:bg-obc-ivory hover:text-obc-green"><ChevronRight size={16} /></button>
+					<button type="button" aria-label="Bulan berikutnya" title="Bulan berikutnya" disabled={!canGoToNextMonth} onClick={() => changeVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1))} className="grid size-8 place-items-center rounded-lg border border-obc-border text-obc-muted transition-colors hover:border-obc-green hover:bg-obc-ivory hover:text-obc-green disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight size={16} /></button>
 				</div>
 				<DayPicker
 					mode="single"

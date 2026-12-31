@@ -11,10 +11,10 @@ import guestHouseImage from '../../../assets/images/unit-bisnis/fasilitas-guest/
 import guestHouseImageMobile from '../../../assets/images/unit-bisnis/fasilitas-guest/fas2-mobile.webp'
 
 const heroSlides = [
-	{ key: 'obc', image: billiardImage, imageMobile: billiardImageMobile, width: 1448, height: 1086, primaryLink: 'https://sport.obcgroup.id/', secondaryLink: '#layanan' },
-	{ key: 'sportCenter', image: courtOneImage, imageMobile: courtOneImageMobile, width: 1440, height: 1078, primaryLink: 'https://sport.obcgroup.id/', secondaryLink: '#fasilitas' },
-	{ key: 'eventSpace', image: courtTwoImage, imageMobile: courtTwoImageMobile, width: 1086, height: 1448, primaryLink: '#event-space', secondaryLink: '#kontak' },
-	{ key: 'guestHouse', image: guestHouseImage, imageMobile: guestHouseImageMobile, width: 1360, height: 765, primaryLink: '#kontak', secondaryLink: '#layanan' },
+	{ key: 'obc', image: billiardImage, imageMobile: billiardImageMobile, width: 1448, height: 1086, mobileWidth: 720, primaryLink: 'https://sport.obcgroup.id/', secondaryLink: '#layanan' },
+	{ key: 'sportCenter', image: courtOneImage, imageMobile: courtOneImageMobile, width: 1440, height: 1078, mobileWidth: 800, primaryLink: 'https://sport.obcgroup.id/', secondaryLink: '#fasilitas' },
+	{ key: 'eventSpace', image: courtTwoImage, imageMobile: courtTwoImageMobile, width: 1086, height: 1448, mobileWidth: 720, primaryLink: '#event-space', secondaryLink: '#kontak' },
+	{ key: 'guestHouse', image: guestHouseImage, imageMobile: guestHouseImageMobile, width: 1360, height: 765, mobileWidth: 720, primaryLink: '#kontak', secondaryLink: '#layanan' },
 ] as const
 
 export default function Hero() {
@@ -28,6 +28,7 @@ export default function Hero() {
 			description: t(`${key}.description`),
 			image: slide.image,
 			imageMobile: slide.imageMobile,
+			mobileWidth: slide.mobileWidth,
 							width: slide.width,
 							height: slide.height,
 			primaryBtn: { text: t(`${key}.primaryBtn`), link: slide.primaryLink },
@@ -87,7 +88,11 @@ export default function Hero() {
 
 				return (
 					<picture key={index} className="absolute inset-0 block">
-						<source media="(max-width: 768px)" srcSet={slide.imageMobile} />
+						<source
+							media="(max-width: 768px)"
+							srcSet={`${slide.imageMobile} ${slide.mobileWidth}w, ${slide.image} ${slide.width}w`}
+							sizes="100svh"
+						/>
 						<img
 							src={slide.image}
 							alt=""
@@ -96,7 +101,9 @@ export default function Hero() {
 							loading={isActive ? 'eager' : 'lazy'}
 							decoding="async"
 							fetchPriority={isActive && heroIndex === 0 ? 'high' : 'auto'}
-							className={`absolute inset-0 h-full w-full object-cover object-[center_68%] transition-opacity duration-1000 ease-in-out ${
+							className={`absolute inset-0 h-full w-full object-cover object-center md:object-[center_68%] transition-opacity duration-1000 ease-in-out ${
+								slide.width > slide.height ? 'scale-[1.32] [transform-origin:center_78%] md:scale-100' : 'scale-[1.1] [transform-origin:center_72%] md:scale-100'
+							} ${
 								index === 0 ? 'hero-background-enter' : ''
 							} ${
 								isActive ? 'opacity-100' : 'pointer-events-none opacity-0'

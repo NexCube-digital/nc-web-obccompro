@@ -39,6 +39,19 @@ export const sportBookingService = {
 	getBookings(params: ListParams & { status?: BookingStatus }): Promise<Paginated<SportBooking>> {
 		return getPaginated("/admin/bookings", params);
 	},
+	async getBookingsByInvoiceNumber(invoiceNumber: string): Promise<SportBooking[]> {
+		const limit = 100;
+		const params = { limit, search: invoiceNumber };
+		const firstPage = await getPaginated<SportBooking>("/admin/bookings", { ...params, page: 1 });
+		const remainingPages = await Promise.all(
+			Array.from({ length: Math.max(0, firstPage.meta.totalPages - 1) }, (_, index) =>
+				getPaginated<SportBooking>("/admin/bookings", { ...params, page: index + 2 }),
+			),
+		);
+		return [firstPage, ...remainingPages]
+			.flatMap((page) => page.data)
+			.filter((booking) => booking.notes?.includes(invoiceNumber));
+	},
 	getBookingCalendar(date: string): Promise<BookingCalendarItem[]> {
 		return apiClient.get<ApiSuccess<BookingCalendarItem[]>>("/admin/bookings/calendar", { params: { date } })
 			.then((response) => response.data.data);

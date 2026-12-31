@@ -229,7 +229,7 @@ export default function useInvoiceBookingSchedule({
       return true;
     };
     const durationOptions = Array.from(
-      { length: 5 - minimumDurationSlots },
+      { length: 6 - minimumDurationSlots },
       (_, index) => 60 * (minimumDurationSlots + index),
     ).filter((duration) =>
       hourlySlots.some(
@@ -276,26 +276,58 @@ export default function useInvoiceBookingSchedule({
     todayKey,
   ]);
 
-  const clearSelectedTime = () => {
+  useEffect(() => {
+    if (loadingAvailability || scheduleOptions.durationOptions.length === 0) return;
+
+    const availableDurationSlots = scheduleOptions.durationOptions.map(
+      (duration) => duration / slotMinutes,
+    );
+    if (availableDurationSlots.includes(durationSlots)) return;
+
+    const fallbackSlots = availableDurationSlots.includes(minimumDurationSlots)
+      ? minimumDurationSlots
+      : availableDurationSlots[0];
+    setDurationSlots(fallbackSlots);
     setStartTime("");
     setEndTime("");
     setAmount(0);
     setServiceFee(0);
     setDiscountAmount(0);
     setItems([]);
-  };
+  }, [
+    durationSlots,
+    loadingAvailability,
+    minimumDurationSlots,
+    scheduleOptions.durationOptions,
+    setAmount,
+    setDiscountAmount,
+    setItems,
+    setServiceFee,
+    slotMinutes,
+  ]);
 
-  const chooseFacility = (id: string) => {
+  const clearSelectedTime = useCallback(() => {
+    setStartTime("");
+    setEndTime("");
+    setAmount(0);
+    setServiceFee(0);
+    setDiscountAmount(0);
+    setItems([]);
+  }, [setAmount, setDiscountAmount, setItems, setServiceFee]);
+
+  const chooseFacility = useCallback((id: string, preferredSportType?: string) => {
     const facility = facilities.find((item) => item.id === id);
-    const defaultSportType = facility?.sportTypes.includes("sepakbola")
-      ? "sepakbola"
-      : (facility?.sportTypes[0] ?? "");
+    const defaultSportType = preferredSportType && facility?.sportTypes.includes(preferredSportType)
+      ? preferredSportType
+      : facility?.sportTypes.includes("sepakbola")
+        ? "sepakbola"
+        : (facility?.sportTypes[0] ?? "");
     setResourceId(id);
     setSportTypeOverride(defaultSportType);
     setEditingBookingSchedule(null);
     setDurationSlots(defaultSportType === "sepakbola" ? 2 : 1);
     clearSelectedTime();
-  };
+  }, [clearSelectedTime, facilities]);
 
   const chooseSportType = (sportType: string) => {
     if (!selectedFacility?.sportTypes.includes(sportType)) return;

@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import DashboardLayout from "../../components/layouts/DashboardLayout";
 import { courtService, type CourtResource } from "../../services/sport/courtService";
 import { sportService } from "../../services/sport/SportService";
+import { invoiceService } from "../../services/admin/invoiceService";
+import { toLocalDateKey } from "../../../../utils/formatters";
 import BookingCalendar from "./BookingCalendar";
 import BookingList from "./BookingList";
 
@@ -16,6 +18,10 @@ export default function SportBooking() {
   const [resources, setResources] = useState<CourtResource[]>([]);
   const [resourcesLoading, setResourcesLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(getTodayDateValue);
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
 
   useEffect(() => {
     let active = true;
@@ -31,6 +37,16 @@ export default function SportBooking() {
   }, []);
 
   const resourceKey = resources.map((resource) => resource.id).sort().join(",");
+  const calendarFrom = toLocalDateKey(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1));
+  const calendarTo = toLocalDateKey(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0));
+  const bookingCalendarQuery = useQuery({
+    queryKey: ["sport-booking-calendar", resourceKey, calendarFrom, calendarTo],
+    queryFn: ({ signal }) => Promise.all(resources.map((resource) =>
+      invoiceService.getFacilityCalendar(resource.id, calendarFrom, calendarTo, signal),
+    )),
+    enabled: !resourcesLoading && resources.length > 0,
+    staleTime: 30_000,
+  });
   const dayQuery = useQuery({
     queryKey: ["sport-booking-day", selectedDate, resourceKey],
     queryFn: async () => {
@@ -55,8 +71,19 @@ export default function SportBooking() {
     }
   }, [dayQuery.error]);
 
+  useEffect(() => {
+    if (bookingCalendarQuery.error) {
+      toast.error(bookingCalendarQuery.error instanceof Error ? bookingCalendarQuery.error.message : "Penanda jadwal pada kalender gagal dimuat.");
+    }
+  }, [bookingCalendarQuery.error]);
+
   const bookings = dayQuery.data?.bookings ?? [];
   const availability = dayQuery.data?.availability ?? {};
+  const bookedDates = Array.from(new Set(
+    bookingCalendarQuery.data?.flatMap((calendar) =>
+      calendar.dates.filter((date) => date.hasBookings).map((date) => date.date),
+    ) ?? [],
+  ), (date) => new Date(`${date}T00:00:00`));
   const loading = resourcesLoading || (Boolean(selectedDate) && resources.length > 0 && dayQuery.isPending);
 
   const handleDateChange = (value: string) => {
@@ -75,7 +102,13 @@ export default function SportBooking() {
         </div>
 
         <div className="grid items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
-          <BookingCalendar selectedDate={selectedDate} onDateChange={handleDateChange} />
+          <BookingCalendar
+            selectedDate={selectedDate}
+            onDateChange={handleDateChange}
+            visibleMonth={calendarMonth}
+            onVisibleMonthChange={setCalendarMonth}
+            bookedDates={bookedDates}
+          />
           <BookingList
 				resources={resources}
 				availability={availability}

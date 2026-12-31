@@ -27,7 +27,7 @@ const locations = [
 	},
 	{
 		id: 'rancabentang-3a-sport',
-		address: 'Jl. Rancabentang, No. 3A',
+		address: 'Jl. Rancabentang I No. 12',
 		category: 'sport',
 		lat: -6.874663909611867, 
 		lng: 107.60723113689546,

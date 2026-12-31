@@ -14,16 +14,17 @@ export type ThemedSelectProps = {
 	disabled?: boolean;
 	className?: string;
 	capitalize?: boolean;
+	placeholder?: string;
 };
 
-export default function ThemedSelectImpl({ label, value, options, onValueChange, disabled = false, className = "", capitalize = false }: ThemedSelectProps) {
+export default function ThemedSelectImpl({ label, value, options, onValueChange, disabled = false, className = "", capitalize = false, placeholder }: ThemedSelectProps) {
 	return (
 		<Select.Root value={value} onValueChange={onValueChange} disabled={disabled}>
 			<Select.Trigger
 				aria-label={label}
 				className={`group flex h-9 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-obc-border bg-[#FDFCF7] px-2.5 text-[12px] font-medium text-obc-charcoal shadow-sm outline-none transition-colors hover:border-[#9AAD3E] hover:bg-[#F8FAF1] focus-visible:ring-2 focus-visible:ring-[#CDF178] data-[state=open]:border-obc-green data-[state=open]:bg-white disabled:cursor-not-allowed disabled:opacity-60 ${capitalize ? "capitalize" : ""} ${className}`}
 			>
-				<Select.Value className="min-w-0 flex-1 truncate" />
+				<Select.Value placeholder={placeholder} className="min-w-0 flex-1 truncate" />
 				<Select.Icon asChild>
 					<ChevronDown size={14} className="shrink-0 text-obc-green transition-transform group-data-[state=open]:rotate-180" />
 				</Select.Icon>

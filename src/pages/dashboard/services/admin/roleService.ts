@@ -28,6 +28,45 @@ export const ROLE_PERMISSION_OPTIONS = [
 	{ key: "memberships", label: "Membership" },
 ] as const;
 
+export const ROLE_PERMISSION_GROUPS = [
+	{
+		key: "dashboard",
+		label: "Dashboard",
+		items: [{ key: "dashboard", label: "Dashboard" }],
+	},
+	{
+		key: "content",
+		label: "Konten Website",
+		items: [
+			{ key: "portfolios", label: "Unit Bisnis" },
+			{ key: "portfolios", label: "Portfolio" },
+			{ key: "testimonials", label: "Testimoni" },
+			{ key: "contacts", label: "Kontak Situs" },
+		],
+	},
+	{
+		key: "master-data",
+		label: "Data master",
+		items: [
+			{ key: "bookings", label: "Booking" },
+			{ key: "resources", label: "Lapangan" },
+			{ key: "packages", label: "Harga, paket & promo" },
+			{ key: "memberships", label: "Membership" },
+			{ key: "teams", label: "Tim" },
+		],
+	},
+	{
+		key: "administration",
+		label: "Administrasi",
+		items: [
+			{ key: "invoices", label: "Invoice" },
+			{ key: "users", label: "Pelanggan" },
+			{ key: "finances", label: "Laporan" },
+			{ key: "settings", label: "Pengaturan" },
+		],
+	},
+] as const;
+
 export const ROLE_LABELS: Record<string, string> = {
 	super_admin: "Super admin",
 	admin: "Admin",

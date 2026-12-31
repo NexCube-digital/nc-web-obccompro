@@ -29,6 +29,7 @@ type RetriableRequest = InternalAxiosRequestConfig & { authRetry?: boolean };
 interface ApiErrorBody {
 	error?: string;
 	message?: string;
+	details?: Array<{ field?: string; message?: string }>;
 }
 
 export class ApiError extends Error {
@@ -134,7 +135,12 @@ export function clearAuthSession(): void {
 const apiClient = axios.create({
 	baseURL: import.meta.env.VITE_API_BASE_URL || "/api/v1",
 	timeout: 15_000,
-	headers: { "Content-Type": "application/json" },
+	headers: {
+		"Content-Type": "application/json",
+		...(import.meta.env.VITE_API_BASE_URL?.includes(".ngrok-free.app")
+			? { "ngrok-skip-browser-warning": "true" }
+			: {}),
+	},
 });
 
 let refreshInFlight: Promise<void> | null = null;
@@ -185,10 +191,16 @@ apiClient.interceptors.response.use(
 				}
 			}
 
-			const message = error.response?.data?.message ??
-				(error.response
+			const responseData = error.response?.data;
+			const detailMessage = responseData?.details
+				?.map((detail) => detail.message)
+				.filter(Boolean)
+				.join("\n");
+			const message = detailMessage
+				? detailMessage
+				: (responseData?.message ?? (error.response
 					? "Permintaan tidak dapat diproses. Silakan coba lagi."
-					: "Tidak dapat terhubung ke server. Periksa koneksi Anda.");
+					: "Tidak dapat terhubung ke server. Periksa koneksi Anda."));
 
 			return Promise.reject(
 				new ApiError(message, error.response?.status, error.response?.data?.error),

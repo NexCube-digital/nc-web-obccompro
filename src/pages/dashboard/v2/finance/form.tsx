@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { FileUp, Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
+import FormGuidelines from "../../../../components/ui/FormGuidelines";
 import { financeService, type FinanceInput, type FinanceRecord, type FinanceType } from "./financeService";
 
 type Props = {
@@ -133,6 +134,7 @@ export default function FinanceForm({ finance = null, onCreated, onCancel }: Pro
 		<form onSubmit={handleSubmit} className="rounded-xl border border-obc-border bg-white p-4 sm:p-5">
 			<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
 				<h2 className="font-heading text-[16px] font-semibold text-obc-charcoal">{finance ? "Ubah transaksi" : "Catat transaksi"}</h2>
+				<FormGuidelines sections={[{ title: "Pencatatan transaksi", items: ["Divisi wajib diisi dengan unit yang benar.", "Pilih jenis pemasukan atau pengeluaran dan isi nominal sebagai angka bulat lebih dari nol.", "Tanggal harus sesuai tanggal transaksi. Kategori, status, dan keterangan gunakan istilah yang konsisten."] }, { title: "Impor CSV", items: ["File harus berformat CSV dengan header type, amount, date.", "Kolom opsional: category, description, status. Nilai type hanya income atau expense.", "Periksa data dan tanggal pada file sebelum mengimpor; seluruh baris akan diproses sebagai satu impor."] }]} />
 				{!finance && <div role="tablist" aria-label="Mode pencatatan" className="flex rounded-lg border border-obc-border bg-[#FDFCF7] p-1">
 					<button type="button" role="tab" aria-selected={mode === "single"} onClick={() => setMode("single")} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium ${mode === "single" ? "bg-white text-obc-charcoal shadow-sm" : "text-obc-muted"}`}><Plus size={14} />Satu transaksi</button>
 					<button type="button" role="tab" aria-selected={mode === "bulk"} onClick={() => setMode("bulk")} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium ${mode === "bulk" ? "bg-white text-obc-charcoal shadow-sm" : "text-obc-muted"}`}><Upload size={14} />Impor CSV</button>

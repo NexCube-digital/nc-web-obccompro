@@ -13,7 +13,7 @@ export default function TentangKami() {
 	const { t } = useTranslation()
 	return (
 		<section
-			className="home-section-gap flex md:min-h-[100svh] items-center overflow-hidden py-[clamp(40px,5svh,56px)] md:pt-[clamp(80px,10svh,96px)] md:pb-[clamp(16px,2svh,32px)]"
+			className="home-section-gap flex md:min-h-[100svh] items-center overflow-hidden py-[clamp(40px,5svh,56px)] pt-[clamp(64px,8svh,80px)] md:pt-[clamp(80px,10svh,96px)] md:pb-[clamp(16px,2svh,32px)]"
 			id="tentang"
 		>
 			<div className="mx-auto grid w-[calc(100%-60px)] max-w-[1280px] gap-[28px] md:w-[calc(100%-48px)] md:grid-cols-[1.15fr_1fr] md:items-center md:gap-10 lg:translate-y-4 lg:gap-[60px]">
@@ -53,18 +53,23 @@ export default function TentangKami() {
 					
 					<TransitionLink
 						to="/tentang-kami"
-						className="inline-flex h-[25px] w-full items-center justify-end gap-2 font-['Montserrat'] text-right text-[16px] font-semibold leading-[25px] tracking-[0px] text-[#000000] opacity-100 transition-[gap] hover:gap-3 md:w-[min(600px,100%)] lg:text-[19px]"
+						className="group inline-flex min-h-11 w-full max-w-full cursor-pointer items-center justify-end gap-3 font-['Montserrat'] text-right text-[13px] font-semibold leading-5 text-obc-green transition-colors hover:text-[#009D00] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-obc-green md:w-[min(600px,100%)] md:text-[14px] lg:text-[15px]"
 					>
-						{t('aboutSection.seeMore')} <ArrowRight size={20} />
+						<span className="relative inline-block after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:bg-[#CDF178] after:content-['']">
+							{t('aboutSection.seeMore')}
+						</span>
+						<span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#CDF178] text-obc-green transition-colors group-hover:bg-obc-green group-hover:text-white">
+							<ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+						</span>
 					</TransitionLink>
 				</div>
 
-				<div className="relative order-first h-[175px] md:order-none md:h-[420px] md:min-h-0 lg:h-[480px] lg:min-h-[460px]">
-					<picture className="absolute left-0 top-0 h-[62%] w-[78%] md:left-[6%] md:h-[78%] md:w-[56%] lg:left-[18%] lg:w-[45%]">
+				<div className="relative order-first h-55 md:order-none md:h-[420px] md:min-h-0 lg:h-[480px] lg:min-h-[460px]">
+					<picture className="absolute left-0 top-0 h-[82%] w-[56%] md:left-[6%] md:h-[78%] md:w-[56%] lg:left-[18%] lg:w-[45%]">
 						<source media="(max-width: 768px)" srcSet={lapangF1ImageMobile} />
 						<img className="h-full w-full rounded-full object-cover shadow-[0_8px_24px_rgba(52,49,51,0.08)]" src={lapangF1Image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
 					</picture>
-					<picture className="absolute bottom-0 right-[7%] h-[53%] w-[78%] md:bottom-[10%] md:right-[6%] md:h-[60%] md:w-[50%] lg:right-[20%] lg:w-[38%]">
+					<picture className="absolute bottom-0 right-[7%] h-[68%] w-[56%] md:bottom-[10%] md:right-[6%] md:h-[60%] md:w-[50%] lg:right-[20%] lg:w-[38%]">
 						<source media="(max-width: 768px)" srcSet={lapangF2ImageMobile} />
 						<img className="h-full w-full rounded-full border-[4px] border-[#fffff7] object-cover shadow-[0_12px_36px_rgba(52,49,51,0.14)] md:border-[7px]" src={lapangF2Image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
 					</picture>

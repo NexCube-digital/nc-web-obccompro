@@ -12,6 +12,9 @@ export const sportMembershipService = {
 	getMembershipPackages(params: ListParams & { status?: ActiveStatus }): Promise<Paginated<MembershipPackage>> {
 		return getPaginated("/admin/membership-packages", params);
 	},
+	createMembershipPackage(input: MembershipPackageUpdateInput): Promise<MembershipPackage> {
+		return apiClient.post<ApiSuccess<MembershipPackage>>("/admin/membership-packages", input).then((response) => response.data.data);
+	},
 	updateMembershipPackageStatus(id: string, status: ActiveStatus): Promise<StatusUpdate<ActiveStatus>> {
 		return apiClient.put<ApiSuccess<StatusUpdate<ActiveStatus>>>(`/admin/membership-packages/${id}`, { status }).then((response) => response.data.data);
 	},

@@ -122,7 +122,7 @@ const SATUAN_ITEMS: SatuanItem[] = [
 	{ item: 'Duve', duration: '2 - 3 Hari', price: 'Rp 10.000 - 15.000' },
 	{ item: 'Bed Cover', duration: '2 - 3 Hari', price: 'Rp 22.000 - 25.000' },
 	{ item: 'Karpet', duration: '5 - 7 Hari', price: 'Start From Rp 40.000' },
-	{ item: 'Tas', duration: '2 - 3 Hari', price: 'Rp 11.000 - 15.000' },
+	{ item: 'Tas', duration: '5 - 7 Hari', price: 'Rp 11.000 - 15.000' },
 	{ item: 'Tas Gunung', duration: '5 - 7 Hari', price: 'Rp 30.000' },
 	{ item: 'Sleeping Bag', duration: '5 - 7 Hari', price: 'Rp 30.000' },
 ]

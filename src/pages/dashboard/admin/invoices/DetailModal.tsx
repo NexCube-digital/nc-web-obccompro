@@ -12,6 +12,7 @@ import type {
   InvoiceStatus,
 } from "../../services/admin/invoiceService";
 import { formatIdr as rupiah, formatLongIdDate as formatDate } from "../../../../utils/formatters";
+import DetailMembership, { isMembershipInvoiceDetails } from "./membership/DetailMembership";
 
 const statusLabels: Record<InvoiceStatus, string> = {
   draft: "Draft",
@@ -36,6 +37,7 @@ const statusClasses: Record<InvoiceStatus, string> = {
 interface InvoiceDetailModalProps {
   invoice: Invoice;
   booking: InvoiceBookingDetails | null;
+  membershipSessions?: Array<{ bookingDate: string; startTime: string; endTime: string }>;
   loadingBooking: boolean;
   onClose: () => void;
 }
@@ -43,6 +45,7 @@ interface InvoiceDetailModalProps {
 export default function InvoiceDetailModal({
   invoice,
   booking,
+  membershipSessions: relatedMembershipSessions = [],
   loadingBooking,
   onClose,
 }: InvoiceDetailModalProps) {
@@ -54,6 +57,7 @@ export default function InvoiceDetailModal({
     breakdown.find((item) => item.name === "Diskon")?.subtotal ?? 0;
   const serviceFee =
     breakdown.find((item) => item.name === "Biaya layanan")?.subtotal ?? 0;
+  const isMembershipInvoice = isMembershipInvoiceDetails(invoice, booking);
 
   return (
     <div
@@ -131,53 +135,50 @@ export default function InvoiceDetailModal({
               </dl>
             </section>
 
-            <section className="rounded-lg border border-obc-border p-4">
-              <h3 className="flex items-center gap-2 font-heading text-sm font-semibold text-obc-charcoal">
-                <MapPin size={16} className="text-obc-green" />
-                Detail booking
-              </h3>
-              {loadingBooking ? (
-                <p role="status" className="mt-3 text-[13px] text-obc-muted">
-                  Memuat booking...
-                </p>
-              ) : booking ? (
-                <dl className="mt-3 space-y-3 text-[13px]">
-                  <div>
-                    <dt className="text-[11px] text-obc-muted">Lapangan</dt>
-                    <dd className="mt-0.5 font-semibold text-obc-charcoal">
-                      {booking.resource.name}
-                    </dd>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <CalendarDays size={14} className="mt-0.5 text-obc-green" />
+            {isMembershipInvoice ? (
+              <DetailMembership
+                invoice={invoice}
+                booking={booking}
+                relatedSessions={relatedMembershipSessions}
+                loadingBooking={loadingBooking}
+              />
+            ) : (
+              <section className="rounded-lg border border-obc-border p-4">
+                <h3 className="flex items-center gap-2 font-heading text-sm font-semibold text-obc-charcoal">
+                  <MapPin size={16} className="text-obc-green" /> Detail booking
+                </h3>
+                {loadingBooking ? (
+                  <p role="status" className="mt-3 text-[13px] text-obc-muted">Memuat booking...</p>
+                ) : booking ? (
+                  <dl className="mt-3 space-y-3 text-[13px]">
                     <div>
-                      <dt className="text-[11px] text-obc-muted">Tanggal</dt>
-                      <dd className="mt-0.5 font-medium text-obc-charcoal">
-                        {formatDate(booking.bookingDate)}
-                      </dd>
+                      <dt className="text-[11px] text-obc-muted">Lapangan</dt>
+                      <dd className="mt-0.5 font-semibold text-obc-charcoal">{booking.resource.name}</dd>
                     </div>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Clock3 size={14} className="mt-0.5 text-obc-green" />
-                    <div>
-                      <dt className="text-[11px] text-obc-muted">
-                        Waktu & durasi
-                      </dt>
-                      <dd className="mt-0.5 font-medium text-obc-charcoal">
-                        {booking.startTime} - {booking.endTime} ·{" "}
-                        {booking.durationMinutes / 60} jam
-                      </dd>
+                    <div className="flex items-start gap-2">
+                      <CalendarDays size={14} className="mt-0.5 text-obc-green" />
+                      <div>
+                        <dt className="text-[11px] text-obc-muted">Tanggal</dt>
+                        <dd className="mt-0.5 font-medium text-obc-charcoal">{formatDate(booking.bookingDate)}</dd>
+                      </div>
                     </div>
-                  </div>
-                </dl>
-              ) : (
-                <p className="mt-3 text-[13px] text-obc-muted">
-                  {invoice.bookingId
-                    ? "Detail booking tidak tersedia."
-                    : "Invoice ini tidak tertaut ke booking."}
-                </p>
-              )}
-            </section>
+                    <div className="flex items-start gap-2">
+                      <Clock3 size={14} className="mt-0.5 text-obc-green" />
+                      <div>
+                        <dt className="text-[11px] text-obc-muted">Waktu &amp; durasi</dt>
+                        <dd className="mt-0.5 font-medium text-obc-charcoal">
+                          {booking.startTime} - {booking.endTime} · {booking.durationMinutes / 60} jam
+                        </dd>
+                      </div>
+                    </div>
+                  </dl>
+                ) : (
+                  <p className="mt-3 text-[13px] text-obc-muted">
+                    {invoice.bookingId ? "Detail booking tidak tersedia." : "Invoice ini tidak tertaut ke booking."}
+                  </p>
+                )}
+              </section>
+            )}
           </div>
 
           <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_250px]">
@@ -187,14 +188,25 @@ export default function InvoiceDetailModal({
               </h3>
               {breakdown.length ? (
                 <div className="mt-3 divide-y divide-obc-border">
-                  {baseAmount > 0 && (
+                  {isMembershipInvoice ? (
+                    breakdown
+                      .filter((item) => item.name !== "Biaya layanan" && item.name !== "Diskon")
+                      .map((item) => (
+                        <div key={item.name} className="flex justify-between gap-3 py-2 text-[13px]">
+                          <span className="text-obc-muted">{item.name}</span>
+                          <span className="shrink-0 font-medium text-obc-charcoal">
+                            {rupiah(item.subtotal)}
+                          </span>
+                        </div>
+                      ))
+                  ) : baseAmount > 0 ? (
                     <div className="flex justify-between gap-3 py-2 text-[13px]">
                       <span className="text-obc-muted">Harga lapangan</span>
                       <span className="font-medium text-obc-charcoal">
                         {rupiah(baseAmount)}
                       </span>
                     </div>
-                  )}
+                  ) : null}
                   {discount !== 0 && (
                     <div className="flex justify-between gap-3 py-2 text-[13px]">
                       <span className="text-obc-muted">Diskon</span>
